@@ -1,9 +1,9 @@
 ---
-title: "双语对照：两栏平行文本排版示例"
+title: "双语对照：两栏平行文本排版"
 date: 2026-11-16
 description: "介绍Chaos主题如何使用Markdown定义列表与{.bilingual}（及.even、.wide-ref修饰类）排印双语对照文章，并兼顾单栏选区复制与窄屏体验。"
 categories: ["指南"]
-tags: ["Chaos", "Markdown", "中文排版", "双语"]
+tags: ["Markdown", "中文排版", "双语"]
 series: "Chaos 主题指南"
 ---
 
