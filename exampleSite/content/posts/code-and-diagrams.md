@@ -1,9 +1,9 @@
 ---
 title: "代码语法高亮、交互参数与Mermaid图表"
-date: 2025-11-23
+date: 2026-11-08
 description: "介绍Chaos主题的静态代码语法高亮、行号悬停联动、可交互代码参数（code_vars）、一键复制与Mermaid矢量图表支持。"
 categories: ["指南"]
-tags: ["Chaos", "Go", "Mermaid", "Python", "代码参数", "代码高亮"]
+tags: ["Go", "Mermaid", "Python", "代码参数", "代码高亮"]
 series: "Chaos 主题指南"
 code_vars:
   - name: host
