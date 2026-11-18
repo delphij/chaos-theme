@@ -1,9 +1,9 @@
 ---
 title: "文章元数据与内容控制"
-date: 2026-09-15
+date: 2026-09-14
 description: "介绍Chaos主题在Front Matter中支持的内容控制字段：内容过时降权、站内检索过滤、系列导航面板与标题段落链接。"
 categories: ["指南"]
-tags: ["Chaos", "Markdown", "元数据", "配置"]
+tags: ["Hugo", "Markdown", "元数据", "配置"]
 series: "Chaos 主题指南"
 ---
 

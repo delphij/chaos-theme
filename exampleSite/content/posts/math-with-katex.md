@@ -1,9 +1,9 @@
 ---
 title: "用KaTeX书写数学公式"
-date: 2026-07-18
+date: 2025-10-02
 description: "介绍Chaos主题对KaTeX数学公式的支持：行内公式、块级方程式与站点解析配置。"
 categories: ["指南"]
-tags: ["Chaos", "KaTeX", "数学", "Markdown"]
+tags: ["KaTeX", "Markdown", "数学"]
 series: "Chaos 主题指南"
 ---
 
