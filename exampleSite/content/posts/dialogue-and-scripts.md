@@ -1,9 +1,9 @@
 ---
-title: "对谈与剧本：对话体排版示例"
+title: "对谈与剧本：对话体排版"
 date: 2026-11-15
 description: "介绍Chaos主题如何使用Markdown定义列表与{.dialogue}/{.dialogue .script}块属性排印人物访谈与剧本，并附公有领域剧本《过客》节选。"
 categories: ["指南"]
-tags: ["Chaos", "Markdown", "中文排版", "剧本", "访谈"]
+tags: ["Markdown", "中文排版", "剧本", "访谈"]
 series: "Chaos 主题指南"
 ---
 
