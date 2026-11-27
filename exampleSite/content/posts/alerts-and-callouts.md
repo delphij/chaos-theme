@@ -1,9 +1,9 @@
 ---
-title: "提示框的语义类型与语法"
-date: 2026-05-04
+title: "提示框、折叠卡片与选项卡语法"
+date: 2025-10-06
 description: "介绍Chaos主题支持的提示框类型：NOTE、TIP、IMPORTANT、WARNING、CAUTION、HISTORICAL、DISCLAIMER、可折叠的DETAILS与选项卡TAB，以及自定义标题与多语言适配。"
 categories: ["指南"]
-tags: ["Chaos", "Markdown", "提示框"]
+tags: ["Markdown", "折叠卡片", "提示框", "选项卡"]
 series: "Chaos 主题指南"
 ---
 

@@ -1,9 +1,9 @@
 ---
 title: "中文排版：汉字、西文与标点的混排处理"
-date: 2026-08-30
+date: 2025-10-17
 description: "介绍Chaos主题的中西文间距、标点挤压与悬挂、楷体与着重号、注音语法及源码断行净化机制。"
 categories: ["指南"]
-tags: ["Chaos", "中文排版", "CSS", "CJK", "注音"]
+tags: ["CJK", "CSS", "中文排版", "注音"]
 series: "Chaos 主题指南"
 ---
 

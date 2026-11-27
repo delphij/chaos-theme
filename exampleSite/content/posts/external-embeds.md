@@ -3,7 +3,7 @@ title: "引用外部数据：YouTube与X静态嵌入"
 date: 2026-11-18
 description: "介绍如何在Chaos主题中嵌入YouTube视频与静态缓存的X（Twitter）帖子，兼顾页面性能、打印二维码降级与访客隐私。"
 categories: ["指南"]
-tags: ["Chaos", "YouTube", "X", "短代码", "隐私"]
+tags: ["X", "YouTube", "短代码", "隐私"]
 series: "Chaos 主题指南"
 code_vars:
   - name: youtube_id
