@@ -1,0 +1,19 @@
+{
+  "name": "混沌札记 · Chaos Theme",
+  "short_name": "混沌札记",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "theme_color": "#FBFAF5",
+  "background_color": "#FBFAF5",
+  "display": "standalone"
+}
