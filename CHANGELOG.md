@@ -28,6 +28,20 @@ here.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-28
+
+Scoped vertical CJK typesetting (`{.vertical}`) with woodblock pagination and
+cinnabar KaiTi side notes; an opt-in self-hosted CJK webfont pipeline
+(`[params.webfonts]`); pure-Markdown `[!TAB]` panels, responsive `.table-wrap`
+scrolling, collapsible callouts / `[!DETAILS]`, and a native `<dialog>` image
+lightbox with pinch/wheel zoom; copybook character grids (`{.mizige}`),
+dialogue/script/bilingual layouts, and interactive task lists; versioned
+`/_data/v1/` static data endpoints with dynamic desktop sidebar and tag counts;
+active top-nav and sidebar indicators; native `color-scheme` + `light-dark()`
+dark mode; and cross-browser Safari/Android fixes. Requires Hugo 0.158.0 or
+later, as before. Sites using client-side search should review the `/_data/v1/`
+default path notes below when upgrading.
+
 ### Added
 
 - `pagerScope` and `pagerOrder`: control which regular pages an article's pager
@@ -706,7 +720,8 @@ First stable release. Requires Hugo 0.158.0 or later, standard edition.
 - `tools/check.py` no longer reports the feeds' own indentation as leaked
   template whitespace when the site is built without `--minify`.
 
-[Unreleased]: https://github.com/delphij/chaos-theme/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/delphij/chaos-theme/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/delphij/chaos-theme/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/delphij/chaos-theme/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/delphij/chaos-theme/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/delphij/chaos-theme/compare/v1.2.0...v1.3.0
