@@ -403,8 +403,17 @@ export function initVerticalSheets() {
     }
   };
 
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(relayoutAll);
+  if (document.fonts) {
+    let fontRaf = 0;
+    const scheduleFontRelayout = () => {
+      if (fontRaf) return;
+      fontRaf = requestAnimationFrame(() => {
+        fontRaf = 0;
+        relayoutAll();
+      });
+    };
+    document.fonts.ready.then(scheduleFontRelayout);
+    document.fonts.addEventListener?.('loadingdone', scheduleFontRelayout);
   }
 
   window.addEventListener('beforeprint', relayoutAll);
