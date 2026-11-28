@@ -2,7 +2,7 @@
      Reads the pinned descriptor in `assets/data/webfonts.json` (shared with
      `tools/fetch_webfonts.py`), loads each `assets/_fonts/<slug>/<version>/font.css`
      non-blocking via Hugo Pipes `fingerprint` + SRI `integrity` ONLY on pages
-     that actually use its role (`serif` -> `.vertical`; `kai` -> `<em>`/`<i>`/`.mizige`),
+     that actually use its role (`serif` -> `.vertical`; `kai` -> `<em>`/`<i>`/`.mizige`/`.pangpi`),
      and fills the `--webfont-*` slots in `tokens.css` / `prose.css` so font
      stacks stay DRY and locale `:lang()` rules stay intact. */ -}}
 {{- if site.Params.webfonts.enable -}}
@@ -11,10 +11,15 @@
     {{- with . | transform.Unmarshal -}}
       {{- $assetPrefix := strings.Trim (or .urlPrefix "_fonts") "/" -}}
       {{- $needSerif := partial "_funcs/has-feature.html" (dict "page" $page "markup" `class="vertical`) -}}
+      {{- $needPangpi := and $needSerif (or
+            (partial "_funcs/has-feature.html" (dict "page" $page "markup" "side-notes"))
+            (partial "_funcs/has-feature.html" (dict "page" $page "markup" "((:"))) -}}
       {{- $needKai := or
             (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<em"))
             (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<i>"))
-            (partial "_funcs/has-feature.html" (dict "page" $page "markup" `class="mizige"`)) -}}
+            (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<i "))
+            (partial "_funcs/has-feature.html" (dict "page" $page "markup" `class="mizige`))
+            $needPangpi -}}
       {{- $decls := slice -}}
       {{- range .fonts -}}
         {{- $needed := true -}}
