@@ -1157,7 +1157,8 @@ not work without them:
 **Content tooling**, run by hand while writing rather than by a build:
 `fetch_x_embed.py` caches an X embed into `data/x_embeds/`, `auxmark.py`
 preprocesses and expands Markdown under git control, and
-`generate_default_card.py` renders the default social sharing card.
+`generate_default_card.py` renders `exampleSite`'s blueprint social sharing
+card and raster favicons.
 
 **Diagnostics and maintenance**, never part of a build: `search_harness.mjs`,
 `check_chroma.py` and `take_screenshots.mjs`, below.

@@ -127,8 +127,49 @@ here.
 - **Opt-in `/llms.txt` outline (`LLMS` output format)**: Add `"LLMS"` to
   `[outputs] home` to publish a `llmstxt.org`-compatible Markdown site outline
   at `/llms.txt`, with an optional `[params.llms] limit` cap for large sites.
+- **Scoped vertical CJK typesetting (`{.vertical}`)**: Independent
+  `writing-mode: vertical-rl` containers with optional black/cinnabar column
+  rules (`.ruled`, `.red-ruled`), honorific elevation (`^`/`^^` 抬头 and
+  full-width U+3000 挪抬), balanced two-column warichu (`((...))`), cinnabar
+  KaiTi interlinear side notes (`((:...))` / `.side-notes`), hollow circle
+  marks (`[text]{o}`), inline size shifts (`[text]{+}` / `[text]{-}`), vertical
+  Pinyin and upright Bopomofo ruby (CLREQ 3.3.3.2), automatic multi-sheet
+  pagination (`modules/vertical-sheets.js`), and a one-click horizontal reading
+  toggle.
+- **Opt-in self-hosted CJK webfont pipeline (`[params.webfonts]`)**:
+  `tools/fetch_webfonts.py` slices Source Han Serif SC and Kaiyuan Kai SC in
+  parallel by deterministic `jieba` character frequency (cached by SHA-512
+  base32 digests, with `--cleanup`), while `_partials/head/webfonts.html` loads
+  fingerprinted `font.css` stylesheets non-blocking only on pages that use
+  `.vertical` or KaiTi (`<em>`, `<i>`, `.mizige`, `.pangpi`).
+- **Copybook character grids (`{.mizige}`)**, **dialogue/script & bilingual
+  layouts (`{.dialogue}`, `{.script}`, `{.bilingual}`, `{.quote}`)**, **inline
+  hex color swatches**, **soft code wrapping (`{.wrap}`, `{.nowrap}`,
+  `codeWrap`)**, **`{.keep-space}`**, **responsive YouTube embeds with print
+  QR**, **per-page author/license/copyright overrides**, and **index
+  `listStyle` / `hidePostDate` / `hideReadingStats` / `alwaysShowLastmod`**
+  options.
+- **Active navigation & browsing-guide sidebar indicators**: Desktop top
+  navigation links share the 2px `--primary` `::after` bottom indicator with
+  `[!TAB]` buttons (highlighting non-home ancestor sections for `/categories/*`,
+  `/tags/*`, and `/series/*` while keeping single article pages quiet, and
+  switching to the sidebar/TOC row highlight in the mobile drawer);
+  `modules/sidebar.js` highlights the active category or popular tag (folding
+  `/page/N/` pagination suffixes).
 
 ### Changed
+
+- **Stop bundling `favicon.ico` and `images/default-card.png` in theme
+  `static/`**: Moved the demo favicon suite and a new light drafting-blueprint
+  default social card to `exampleSite/static/` so downstream sites are no
+  longer polluted with theme-branded files in `public/`. `get-page-images.html`
+  now falls back to `images/default-card.png` only when the site provides
+  `static/images/default-card.png` (otherwise Open Graph / JSON-LD omit the
+  image and Twitter Cards degrade to `summary`).
+- **Native `color-scheme` & `light-dark()` dark mode**: Migrated theme palette
+  switching to `<meta name="color-scheme">` paired with CSS `light-dark()`,
+  aligned viewport units to `dvw`/`dvh`, and switched prose link underlines to
+  native `text-decoration` with `text-underline-offset`.
 
 - **Search index default output path moved to `assets/_data/v1/` and
   `params.search.fingerprint` now defaults to `false`**:
@@ -178,6 +219,25 @@ here.
   `{.wrap}` code counters, print line numbers, and `dl.dialogue` lists stay
   inside quote, callout, and `[!DETAILS]` disclosure cards instead of being
   clipped or crossing container borders.
+- **Horizontal & vertical ruby / Bopomofo typography**: added `ruby-align:
+  center`, `ruby-overhang: auto`, and `--font-bopomofo` so all four tone marks
+  stay on CJK sans-serif; replaced absolute `<rt>` positioning in `.vertical`
+  with column `inline-flex` + zero-size `flex` `<rt>` + `translateX()` to work
+  around WebKit forcing `<rt>` to `position: static` while preserving Blink
+  baselines and spacing; raised vertical Pinyin (`0.48em`), Bopomofo
+  (`0.36em`), and cinnabar side notes (`0.62em` KaiTi), and re-ran side-note
+  collision placement on `document.fonts` `loadingdone` to prevent overlaps
+  after deferred webfont slices load on mobile Safari and Chrome Android.
+- **Safari narrow table scrollbar**: added `overflow-x: clip` on
+  `.table-wrap > table` (restored to `visible` in print) so trailing full-width
+  CJK closing punctuation overhang no longer leaks ~4px into `.table-wrap`.
+- **Mobile navigation drawer background**: switched collapsed `nav.main-links`
+  from `--surface` (pure white in light mode) to `--ground` to match the warm
+  paper palette and mobile TOC drawer.
+- **Math & CJK typesetting edge cases**: shielded KaTeX subtrees from prose
+  regex passes, enabled inline math line-breaking, stripped orphan footnote
+  references from truncated summaries, and preserved Goldmark `css3draft` soft
+  breaks around ASCII punctuation and inline tags.
 
 ## [1.5.0] - 2026-11-14
 
