@@ -5,7 +5,7 @@ Search order:
 1. Front matter "images" param
 2. Page bundle image resources matching "feature*", "cover*", "thumbnail*", or first image
 3. Site params "defaultImage" or "images"
-4. Theme default fallback image ("/images/default-card.png")
+4. Site-provided fallback image ("static/images/default-card.png", if present)
 
 Bundle images are served as a derivative capped at 1200px rather than as the
 source file, both because social cards do not need more and because it keeps
@@ -54,7 +54,7 @@ the source unreferenced (see build.publishResources).
     {{- $images = $images | append (. | absURL) -}}
   {{- end -}}
 {{- end -}}
-{{- if eq (len $images) 0 -}}
+{{- if and (eq (len $images) 0) (fileExists "static/images/default-card.png") -}}
   {{- $images = $images | append ("images/default-card.png" | absURL) -}}
 {{- end -}}
 {{- return $images -}}
