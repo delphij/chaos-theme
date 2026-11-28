@@ -141,10 +141,29 @@ def contrast(x, y):
     return (a + 0.05) / (b + 0.05)
 
 
+def split_light_dark(value):
+    """Split a top-level `light-dark(a, b)` into (a, b); otherwise (v, v)."""
+    v = value.strip()
+    if not (v.startswith('light-dark(') and v.endswith(')')):
+        return v, v
+    inner = v[len('light-dark('):-1]
+    depth = 0
+    for i, ch in enumerate(inner):
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+        elif ch == ',' and depth == 0:
+            return inner[:i].strip(), inner[i + 1:].strip()
+    return v, v
+
+
 def check_contrast(tokens_css):
     tokens_css = re.sub(r'/\*.*?\*/', '', tokens_css, flags=re.S)
-    light = custom_properties(rule_block(tokens_css, ':root'))
-    dark = dict(light, **custom_properties(rule_block(tokens_css, 'html.dark')))
+    root = custom_properties(rule_block(tokens_css, ':root'))
+    light, dark = {}, {}
+    for k, v in root.items():
+        light[k], dark[k] = split_light_dark(v)
     inks = [p for p in light if p.startswith('--syntax-') and not p.endswith(('-bg', '-hl'))]
     for mode, props in (('light', light), ('dark', dark)):
         ground = rgba(resolve('--code-bg', props))
