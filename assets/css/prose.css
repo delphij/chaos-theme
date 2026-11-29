@@ -719,6 +719,11 @@
     color: var(--heading);
     padding: 0 3px;
     border-radius: var(--radius-sm);
+
+    @media print {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
   }
 
   /* Subscripts and superscripts (including footnote markers) - Lock line-height

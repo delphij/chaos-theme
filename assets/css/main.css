@@ -2065,7 +2065,8 @@
 
   dialog.image-lightbox {
     box-sizing: border-box;
-    width: min(94dvw, 1280px);
+    width: min(94dvw, 1600px);
+    height: 92dvh;
     max-width: 94dvw;
     max-height: 92dvh;
     margin: auto;
@@ -2170,7 +2171,7 @@
     display: block;
     flex-shrink: 0;
     max-width: 100%;
-    max-height: calc(92dvh - 5rem);
+    max-height: 100%;
     width: auto;
     height: auto;
     object-fit: contain;
@@ -2246,6 +2247,9 @@
       --heading: #000000;
       --muted: #444444;
       --border-color: #CCCCCC;
+      --table-head-bg: transparent;
+      --table-head-fg: var(--heading);
+      --table-stripe: transparent;
 
       /* Print typography scale */
       --line-height: 1.6;              /* Slightly tighter for print */
@@ -2359,9 +2363,14 @@
     }
 
     /* A table may break between rows, never inside one; the browser repeats
-       its <thead> on each page by default */
+       its <thead> on each page by default. Without the screen's inverted
+       header fill and zebra striping, a crisp rule separates the header. */
     tr {
       break-inside: avoid;
+    }
+
+    thead th {
+      border-bottom: 1.5px solid var(--text);
     }
 
     /* Smart breaking for code blocks using orphan/widow control
@@ -2493,14 +2502,20 @@
       }
     }
 
-    /* Disable CSS containment for proper print layout */
+    /* Disable CSS containment for proper print layout; frame non-collapsible
+       callouts with a subtle rule matching details.alert and .tabs when
+       background fills are omitted on paper. */
     .alert {
       contain: none;                   /* Prevent margin/spacing issues in print */
     }
 
+    blockquote.alert {
+      border: 1px solid var(--border-color);
+    }
+
     /* Quotes print as an indent, without the ground; callouts keep theirs.
        blockquote.quote is named because its padding outranks a bare element. */
-    blockquote,
+    blockquote:not(.alert),
     blockquote.quote {
       background: transparent;
       margin: 0.5em 0;
@@ -2526,22 +2541,15 @@
       border-radius: var(--radius-sm);
     }
 
-    /* Code styling - Consolidated styles for all code elements */
-    code {
-      background: var(--code-bg);
-    }
-
-    /* Remove background from code inside code blocks */
-    pre code {
-      background: transparent;
-    }
-
-    /* Code block containers - Shared margin and padding */
+    /* Code block containers - Shared margin, padding, and a hairline rule so
+       blocks stay bounded when browsers omit background fills on paper.
+       Inline <code>/<samp> already drops its tint in prose.css @media print. */
     .highlight,
     pre:not(.highlight pre, .mermaid) {
       margin: 0.5em 0;
       padding: 8px;
       background: var(--code-bg);
+      border: 1px solid var(--border-color);
     }
 
     /* Pre elements - Reset styles (container provides styling) */

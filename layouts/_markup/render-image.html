@@ -4,10 +4,12 @@ Renders a Markdown image.
 A page resource becomes a responsive WebP <img> (GIF stays GIF, as resizing
 would flatten its animation): 1x and 2x derivatives of each breakpoint the
 source is wide enough for, plus a full-width one when the source is wider
-still. The widest derivative is both the link target and the src, so the
-untouched source file is never referenced and a page can set
-build.publishResources = false. Every browser at the theme's floor reads
-WebP, so there is no <picture> with a same-format fallback.
+still. The link target (<a href>, used by lightbox zoom and direct download)
+is a full-width high-quality derivative — lossless PNG for PNG sources, WebP
+q90 for photos, and the original GIF — so the untouched source file is never
+referenced (compatible with build.publishResources = false) while inline
+srcset stays lightweight WebP. Every browser at the theme's floor reads WebP,
+so there is no <picture> with a same-format fallback.
 
 Breakpoints follow the article column (max 1280px, ~1232px of it content):
 360 small phones, 640 large phones, 960 tablets, 1232 the full column.
@@ -71,9 +73,10 @@ A remote URL, data URI or static file is rendered as given.
     {{- end -}}
     {{- $href = $imgSrc -}}
   {{- else -}}
-    {{- $format := cond (eq $src.MediaType.SubType "gif") "" "webp" -}}
+    {{- $isGif := eq $src.MediaType.SubType "gif" -}}
+    {{- $isPng := eq $src.MediaType.SubType "png" -}}
+    {{- $format := cond $isGif "" "webp" -}}
     {{- $srcset := slice -}}
-    {{- $largest := $src -}}
     {{- $largestWidth := 0 -}}
     {{- range $base := slice 360 640 960 1232 -}}
       {{- range $w := slice $base (mul $base 2) -}}
@@ -81,18 +84,23 @@ A remote URL, data URI or static file is rendered as given.
           {{- $img := $src.Resize (printf "%dx %s" $w $format) -}}
           {{- $srcset = $srcset | append (printf "%s %dw" $img.RelPermalink $w) -}}
           {{- if gt $w $largestWidth -}}
-            {{- $largest = $img -}}
             {{- $largestWidth = $w -}}
           {{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}
+    {{- /* Full-resolution derivative for lightbox zoom and direct download:
+           keep GIF untouched (preserves animation), PNG lossless (avoids 4:2:0
+           chroma blur on screenshots/diagrams), and photos at WebP q90. */ -}}
+    {{- $full := $src -}}
+    {{- if $isPng -}}
+      {{- $full = $src.Resize (printf "%dx png" $src.Width) -}}
+    {{- else if not $isGif -}}
+      {{- $full = $src.Resize (printf "%dx webp q90 photo" $src.Width) -}}
+    {{- end -}}
     {{- if gt $src.Width $largestWidth -}}
-      {{- $largest = $src -}}
-      {{- if $format -}}
-        {{- $largest = $src.Resize (printf "%dx %s" $src.Width $format) -}}
-      {{- end -}}
-      {{- $srcset = $srcset | append (printf "%s %dw" $largest.RelPermalink $src.Width) -}}
+      {{- $inlineFull := cond $isPng ($src.Resize (printf "%dx webp" $src.Width)) $full -}}
+      {{- $srcset = $srcset | append (printf "%s %dw" $inlineFull.RelPermalink $src.Width) -}}
     {{- end -}}
     {{- /* sizes: each viewport's column width, capped at the source's own. */ -}}
     {{- $sizes := slice -}}
@@ -100,8 +108,8 @@ A remote URL, data URI or static file is rendered as given.
       {{- $sizes = $sizes | append (printf "(max-width: %dpx) %dpx" (index . 0) (cond (lt $src.Width (index . 1)) $src.Width (index . 1))) -}}
     {{- end -}}
     {{- $sizes = $sizes | append (printf "%dpx" (cond (lt $src.Width 1232) $src.Width 1232)) -}}
-    {{- $imgSrc = $largest.RelPermalink -}}
-    {{- $href = $imgSrc -}}
+    {{- $imgSrc = $full.RelPermalink -}}
+    {{- $href = $full.RelPermalink -}}
     {{- $extraAttrs = printf ` srcset="%s" sizes="%s" width="%d" height="%d"` (delimit $srcset ", ") (delimit $sizes ", ") $src.Width $src.Height -}}
   {{- end -}}
 {{- else if $cleanDest -}}

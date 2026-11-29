@@ -18,6 +18,7 @@ export function initLightbox() {
 
   const MIN_SCALE = 1;
   const MAX_SCALE = 8;
+  const MAX_AUTO_UPSCALE = 3;
   const ds = document.body.dataset;
   const labels = {
     preview: ds.lightboxPreview || 'Image preview',
@@ -38,6 +39,8 @@ export function initLightbox() {
   let scale = 1;
   let baseW = 0;
   let baseH = 0;
+  let isVector = false;
+  let thumbW = 0;
   let tx = 0;
   let ty = 0;
   const activePointers = new Map();
@@ -68,22 +71,53 @@ export function initLightbox() {
     ty = Math.min(maxY, Math.max(-maxY, ty));
   };
 
+  const computeFitSize = () => {
+    if (!dialog?.open) return false;
+    const natW = imgEl.naturalWidth || (isVector ? imgEl.offsetWidth : 0);
+    const natH = imgEl.naturalHeight || (isVector ? imgEl.offsetHeight : 0);
+    if (!natW || !natH) return false;
+    const cs = getComputedStyle(stage);
+    const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (availW <= 0 || availH <= 0) return false;
+
+    const fitScale = Math.min(availW / natW, availH / natH);
+    let targetScale = fitScale;
+    if (!isVector && fitScale > 1) {
+      // Expand smaller rasters to fill the stage comfortably (and never smaller
+      // than their inline size), while capping extreme upscaling on tiny icons.
+      const maxAuto = Math.max(MAX_AUTO_UPSCALE, thumbW > 0 ? thumbW / natW : 1);
+      targetScale = Math.min(fitScale, maxAuto);
+    }
+
+    baseW = natW * targetScale;
+    baseH = natH * targetScale;
+    return true;
+  };
+
+  const refit = () => {
+    if (dialog?.open) {
+      computeFitSize();
+      applyTransform();
+    }
+  };
+
   const applyTransform = () => {
     clampPan();
-    if (scale <= 1) {
+    if (!baseW || !baseH) {
       imgEl.style.maxWidth = '';
       imgEl.style.maxHeight = '';
       imgEl.style.width = '';
       imgEl.style.height = '';
       imgEl.style.transform = '';
     } else {
-      // Resize layout dimensions rather than CSS scale() so browsers
-      // re-rasterize SVG vectors sharply at the zoomed resolution.
+      // Set explicit layout dimensions at both 1x and zoomed scales so small
+      // images and SVGs expand to fit the stage and vectors re-rasterize sharply.
       imgEl.style.maxWidth = 'none';
       imgEl.style.maxHeight = 'none';
       imgEl.style.width = `${baseW * scale}px`;
       imgEl.style.height = `${baseH * scale}px`;
-      imgEl.style.transform = `translate(${tx}px, ${ty}px)`;
+      imgEl.style.transform = scale > 1 ? `translate(${tx}px, ${ty}px)` : '';
     }
     stage.classList.toggle('is-zoomed', scale > 1);
     zoomResetBtn.textContent = `${Math.round(scale * 100)}%`;
@@ -91,10 +125,12 @@ export function initLightbox() {
 
   const resetZoom = () => {
     scale = 1;
-    baseW = 0;
-    baseH = 0;
     tx = 0;
     ty = 0;
+    if (!computeFitSize()) {
+      baseW = 0;
+      baseH = 0;
+    }
     applyTransform();
   };
 
@@ -105,9 +141,11 @@ export function initLightbox() {
       resetZoom();
       return;
     }
-    if (scale === 1) {
-      baseW = imgEl.offsetWidth;
-      baseH = imgEl.offsetHeight;
+    if (!baseW || !baseH) {
+      if (!computeFitSize()) {
+        baseW = imgEl.offsetWidth;
+        baseH = imgEl.offsetHeight;
+      }
       if (!baseW || !baseH) return;
     }
     if (typeof clientX === 'number' && typeof clientY === 'number') {
@@ -168,6 +206,7 @@ export function initLightbox() {
     openLink.setAttribute('aria-label', labels.open);
 
     const closeBtn = makeBtn('×', labels.close, () => dialog.close());
+    closeBtn.autofocus = true;
 
     actions.append(zoomOutBtn, zoomResetBtn, zoomInBtn, openLink, closeBtn);
     toolbar.append(captionEl, actions);
@@ -177,7 +216,9 @@ export function initLightbox() {
 
     imgEl = document.createElement('img');
     imgEl.className = 'image-lightbox-img';
+    imgEl.decoding = 'async';
     imgEl.draggable = false;
+    imgEl.addEventListener('load', refit);
     stage.append(imgEl);
 
     dialog.append(toolbar, stage);
@@ -366,14 +407,11 @@ export function initLightbox() {
       dragged = false;
       lastTapTime = 0;
       stage.classList.remove('is-dragging');
+      imgEl.removeAttribute('src');
       resetZoom();
     });
 
-    window.addEventListener('resize', () => {
-      if (dialog?.open && scale > 1) {
-        applyTransform();
-      }
-    });
+    window.addEventListener('resize', refit);
 
     document.body.append(dialog);
     return dialog;
@@ -391,12 +429,16 @@ export function initLightbox() {
 
     e.preventDefault();
     const dlg = ensureDialog();
+    isVector = thumb.classList.contains('svg-adapt') || /\.svg(?:$|[?#])/i.test(link.href);
+    thumbW = thumb.getBoundingClientRect().width;
+    baseW = 0;
+    baseH = 0;
     imgEl.src = link.href;
     imgEl.alt = thumb.alt || '';
     imgEl.classList.toggle('svg-adapt', thumb.classList.contains('svg-adapt'));
     captionEl.textContent = thumb.alt || '';
     openLink.href = link.href;
-    resetZoom();
     dlg.showModal();
+    resetZoom();
   });
 }
