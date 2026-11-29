@@ -46,4 +46,4 @@ series: "Chaos 主题指南"
 > - **正文与标题**：默认优先使用用户操作系统的无衬线字体，不依赖外部网络字体；若在配置中启用可选的衬线模式（`bodyFont = "serif"`），则按需预加载内置的[STIX Two Text](https://github.com/stipub/stixfonts)拉丁衬线可变子集（约37 KB）与[IBM Plex Mono](https://github.com/IBM/plex)等宽子集（约17 KB，替代`Noto Sans Mono`），中文部分配合自托管思源宋体（`font-display: fallback`）或系统宋体。
 > - **等宽字体**：默认无衬线模式下内置精简后的[Noto Sans Mono](https://fonts.google.com/noto/specimen/Noto+Sans+Mono)拉丁字母与数字子集（约16 KB），确保代码、日期、阅读统计数字与打印网址排版等宽；因每页都有日期，它随样式表一同预加载，中文注释则回退至系统内置字体。[WOFF2](https://en.wikipedia.org/wiki/Web_Open_Font_Format)格式内部已采用Brotli压缩，网络传输大小即为文件本身大小。
 > - **数学公式**：KaTeX样式表约24 KB；公式中的特殊符号（如积分号、希腊字母）由浏览器按需下载对应的WOFF2字体文件，单个切片约4 KB至27 KB不等，常规公式页面通常只需获取两至三个切片。
-> - **自托管中文字体（可选）**：若启用`[params.webfonts]`，思源宋体（Regular/Bold）按需在含竖排容器或启用衬线模式的页面加载，开源楷体仅在含楷体强调、米字格或竖排旁批的页面加载，且浏览器只会下载页面实际出现的汉字子集切片。
+> - **自托管中文字体（可选）**：若启用`[params.webfonts]`，思源宋体（Regular/Bold）按需在含竖排容器或启用衬线模式的页面加载，开元楷体仅在含楷体强调、米字格或竖排旁批的页面加载，且浏览器只会下载页面实际出现的汉字子集切片。

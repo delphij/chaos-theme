@@ -218,7 +218,7 @@ hasCJKLanguage = true
 python3 themes/chaos/tools/fetch_webfonts.py --cleanup
 ```
 
-脚本会按`themes/chaos/assets/data/webfonts.json`中锁定的SHA-512校验值下载开源楷体（米字格与`*...*`强调）及思源宋体（Regular 400 + Bold 700，用于竖排古籍与可选衬线模式），按常用字频次切分为按需加载的WOFF2子集并写入`static/_fonts/`与`assets/_fonts/`：
+脚本会按`themes/chaos/assets/data/webfonts.json`中锁定的SHA-512校验值下载开元楷体（米字格与`*...*`强调）及思源宋体（Regular 400 + Bold 700，用于竖排古籍与可选衬线模式），按常用字频次切分为按需加载的WOFF2子集并写入`static/_fonts/`与`assets/_fonts/`：
 
 - **首次运行**：需要Python的`fonttools`与`brotli`（如Debian/Ubuntu安装`python3-fonttools python3-brotli`，macOS可用`pip3 install fonttools brotli`）；上游字体包会缓存到`${XDG_CACHE_HOME:-~/.cache}/chaos-webfonts/`。
 - **后续运行**：已通过校验的切片会仅凭Python标准库直接跳过，不访问网络、也不重复切片；`--cleanup`会顺带清理旧版本的残留切片。
@@ -441,9 +441,9 @@ Chaos生成的是纯静态文件目录（`public/`），不依赖后端运行时
 - 运行`python3 themes/chaos/tools/check.py --public public`无报错。
 - 在浅色与深色模式下各检查一次首页、文章页、归档页与搜索弹窗，确认菜单高亮、字体与链接均正常。
 
-[^preview-example]: 如需在本地运行演示站，可在主题根目录执行`hugo server --source exampleSite`。`exampleSite/hugo.toml`默认开启了自托管中文字体（`[params.webfonts]`），缺失切片时会自动回退到系统字体；若希望看到完整的开源楷体（米字格、楷体强调）与思源宋体（竖排古籍）效果，可先执行`python3 tools/fetch_webfonts.py --out exampleSite/static/_fonts --css-out exampleSite/assets/_fonts`（如需体验站内检索，再执行`python3 tools/build_search_index.py --content exampleSite/content`）。
+[^preview-example]: 如需在本地运行演示站，可在主题根目录执行`hugo server --source exampleSite`。`exampleSite/hugo.toml`默认开启了自托管中文字体（`[params.webfonts]`），缺失切片时会自动回退到系统字体；若希望看到完整的开元楷体（米字格、楷体强调）与思源宋体（竖排古籍）效果，可先执行`python3 tools/fetch_webfonts.py --out exampleSite/static/_fonts --css-out exampleSite/assets/_fonts`（如需体验站内检索，再执行`python3 tools/build_search_index.py --content exampleSite/content`）。
 [^opt-search]: 启用后在导航栏展示搜索按钮并支持`/`快捷键；可追加`fingerprint = true`为索引文件附加内容哈希，详见[全文检索与阅读交互](../search-and-reading-experience/)。
-[^opt-webfonts]: 按字频切片自托管开源楷体（米字格与`*...*`强调）与思源宋体（Regular + Bold，用于竖排古籍与衬线模式），执行方式与依赖见上文[准备自托管中文字体](#webfonts)小节。
+[^opt-webfonts]: 按字频切片自托管开元楷体（米字格与`*...*`强调）与思源宋体（Regular + Bold，用于竖排古籍与衬线模式），执行方式与依赖见上文[准备自托管中文字体](#webfonts)小节。
 [^opt-bodyfont]: 设为`"serif"`后全站默认文字与标题切换为内置`STIX Two Text`+思源宋体（代码与日期同步切为内置`IBM Plex Mono`，不额外下载`Noto Sans Mono`），并支持单篇文章在Front Matter中以`bodyFont`单独覆写。
 [^opt-xsl]: 现代浏览器正逐步移除原生XSLT支持。订阅源（`atom.xml` / `index.xml`）由主题内嵌的`polyxslt`在浏览器端完成渲染；而`sitemap.xml`必须保持标准的sitemaps.org XML格式、不能夹带脚本，因此需要在构建时用`xsltproc`预生成`sitemap.xml.html`伴生页，再由Web服务器按`Sec-Fetch-Dest`请求头返回给浏览器。
 [^opt-remark]: 配置自托管[Remark42](https://remark42.com/)评论系统，常用字段为`remarkURL = "https://remark.example.org"`、`remarkSiteId = "remark"`、`remarkLocale = "zh"`与`remarkNoFooter = "true"`。
