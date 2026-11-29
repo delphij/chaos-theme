@@ -50,7 +50,7 @@ A remote URL, data URI or static file is rendered as given.
     {{- $h := replaceRE `(?s)^.*<svg[^>]*\bheight="([0-9.]+)".*$` `$1` $svg -}}
     {{- $hasDims := and (findRE `^[0-9.]+$` $w) (findRE `^[0-9.]+$` $h) -}}
     {{- $dimAttr := cond $hasDims (printf ` width="%s" height="%s"` $w $h) "" -}}
-    {{- $imgSrc = $src.RelPermalink -}}
+    {{- $svgRes := $src -}}
     {{- if $svgAdapt -}}
       {{- if and $hasDims (not (findRE `viewBox=` $svg)) -}}
         {{- $svg = replaceRE `(<svg\b)` (printf `$1 viewBox="0 0 %s %s"` $w $h) $svg 1 -}}
@@ -64,13 +64,16 @@ A remote URL, data URI or static file is rendered as given.
         {{- end -}}
       {{- end -}}
       {{- if ne $svg $src.Content -}}
-        {{- $adaptedPath := printf "%s.adapted.svg" (strings.TrimPrefix "/" (strings.TrimSuffix ".svg" $src.RelPermalink)) -}}
-        {{- $imgSrc = (resources.FromString $adaptedPath $svg).RelPermalink -}}
+        {{- $rel := strings.TrimPrefix site.Home.RelPermalink $src.RelPermalink -}}
+        {{- $adaptedPath := printf "%s.adapted.svg" (strings.TrimPrefix "/" (strings.TrimSuffix ".svg" $rel)) -}}
+        {{- $svgRes = resources.FromString $adaptedPath $svg -}}
       {{- end -}}
       {{- $extraAttrs = printf ` class="svg-adapt"%s` $dimAttr -}}
     {{- else -}}
       {{- $extraAttrs = $dimAttr -}}
     {{- end -}}
+    {{- /* Fingerprint SVG URLs so updated vector graphics bust immutable CDN/server caches. */ -}}
+    {{- $imgSrc = ($svgRes | fingerprint).RelPermalink -}}
     {{- $href = $imgSrc -}}
   {{- else -}}
     {{- $isGif := eq $src.MediaType.SubType "gif" -}}
@@ -95,7 +98,9 @@ A remote URL, data URI or static file is rendered as given.
     {{- $full := $src -}}
     {{- if $isPng -}}
       {{- $full = $src.Resize (printf "%dx png" $src.Width) -}}
-    {{- else if not $isGif -}}
+    {{- else if $isGif -}}
+      {{- $full = $src | fingerprint -}}
+    {{- else -}}
       {{- $full = $src.Resize (printf "%dx webp q90 photo" $src.Width) -}}
     {{- end -}}
     {{- if gt $src.Width $largestWidth -}}

@@ -25,7 +25,8 @@ published.
   <img src="{{ $dest }}" alt="{{ $alt }}">
 {{- else if $src -}}
   {{- if eq $src.MediaType.SubType "svg" -}}
-  <a href="{{ $src.Permalink }}"><img src="{{ $src.Permalink }}" alt="{{ $alt }}"></a>
+    {{- $svg := $src | fingerprint -}}
+  <a href="{{ $svg.Permalink }}"><img src="{{ $svg.Permalink }}" alt="{{ $alt }}"></a>
   {{- else -}}
     {{- $width := cond (le $src.Width 1232) $src.Width 1232 -}}
     {{- $format := cond (eq $src.MediaType.SubType "gif") "" "webp" -}}
