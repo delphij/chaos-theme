@@ -422,6 +422,33 @@
     text-decoration: none;
   }
 
+  /* Auto-fitting multi-column lists ({.cols} block attribute).
+     Flows items left-to-right into as many columns as fit; narrow screens
+     collapse automatically without media queries. Override `--col-min`
+     inline when items are unusually short or wide. */
+  ul.cols,
+  ol.cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--col-min, 10.5rem), 100%), 1fr));
+    gap: 0.35rem 1.25rem;
+    padding-left: 0;
+    font-variant-numeric: tabular-nums;
+
+    > li {
+      margin: 0;
+      padding: 0.25rem 0;
+      border-bottom: var(--border);
+    }
+  }
+
+  ul.cols {
+    list-style: none;
+  }
+
+  ol.cols {
+    list-style-position: inside;
+  }
+
   /* ==========================================================================
      TABLES
      Responsive table styling with striped rows and a strong header row.
