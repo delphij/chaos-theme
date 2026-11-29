@@ -57,6 +57,306 @@
   unicode-range: U+0030-0039;
 }
 
+/* Humanist slab-accented monospace face (verbatim official Latin1 split from
+   @ibm/plex-mono 2.5.0) paired with serif mode (`bodyFont = "serif"`). */
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("{{ "_3p/ibm-plex-mono/2.5.0/IBMPlexMono-Regular-Latin1.woff2" | relURL }}") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA,
+                 U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022,
+                 U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212,
+                 U+FB01-FB02;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("{{ "_3p/ibm-plex-mono/2.5.0/IBMPlexMono-Bold-Latin1.woff2" | relURL }}") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA,
+                 U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022,
+                 U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212,
+                 U+FB01-FB02;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("{{ "_3p/ibm-plex-mono/2.5.0/IBMPlexMono-Italic-Latin1.woff2" | relURL }}") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA,
+                 U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022,
+                 U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212,
+                 U+FB01-FB02;
+}
+
+/* Digits-only slice of the same preloaded IBM Plex Mono file (zero extra
+   network transfer) so .reading-stats never triggers Noto Sans Mono under
+   `bodyFont = "serif"`. */
+@font-face {
+  font-family: "Chaos Serif Mono Digits";
+  src: url("{{ "_3p/ibm-plex-mono/2.5.0/IBMPlexMono-Regular-Latin1.woff2" | relURL }}") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
+/* Metric-calibrated monospace fallbacks aligned to IBM Plex Mono (0.600em
+   advance, hhea 102.5% / -27.5%) to avoid horizontal/vertical CLS on slow
+   networks (notably Windows Consolas at 0.550em advance). */
+@font-face {
+  font-family: "Chaos Serif Mono Fallback";
+  src: local("Menlo Regular"), local("Menlo-Regular"), local("Menlo"),
+       local("Liberation Mono"), local("DejaVu Sans Mono");
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 99.7%;
+  ascent-override: 102.8%;
+  descent-override: 27.6%;
+  line-gap-override: 0%;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA,
+                 U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022,
+                 U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212,
+                 U+FB01-FB02;
+}
+
+@font-face {
+  font-family: "Chaos Serif Mono Fallback";
+  src: local("Menlo Bold"), local("Menlo-Bold"),
+       local("Liberation Mono Bold"), local("DejaVu Sans Mono Bold");
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 99.7%;
+  ascent-override: 102.8%;
+  descent-override: 27.6%;
+  line-gap-override: 0%;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA,
+                 U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022,
+                 U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212,
+                 U+FB01-FB02;
+}
+
+@font-face {
+  font-family: "Chaos Serif Mono Fallback Win";
+  src: local("Consolas");
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 109.1%;
+  ascent-override: 94%;
+  descent-override: 25.2%;
+  line-gap-override: 0%;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA,
+                 U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022,
+                 U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212,
+                 U+FB01-FB02;
+}
+
+@font-face {
+  font-family: "Chaos Serif Mono Fallback Win";
+  src: local("Consolas Bold");
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 109.1%;
+  ascent-override: 94%;
+  descent-override: 25.2%;
+  line-gap-override: 0%;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA,
+                 U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022,
+                 U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212,
+                 U+FB01-FB02;
+}
+
+/* Latin serif face for opt-in `bodyFont = "serif"` pages.
+   Restricted to Latin, Pinyin/romanization diacritics and common punctuation
+   so CJK ideographs and full-width CJK punctuation pass straight through to
+   Source Han Serif SC. size-adjust: 105% lifts STIX Two Text's x-height
+   (0.473 -> 0.497) and cap-height (0.657 -> 0.690) to match Source Han Serif
+   and KaTeX formulas optically. */
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("{{ "_3p/stix-two-text/2.13b171/stix-two-text-latin.woff2" | relURL }}") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 105%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("{{ "_3p/stix-two-text/2.13b171/stix-two-text-italic-latin.woff2" | relURL }}") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 105%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+/* Metric-calibrated local serif fallbacks aligned to STIX Two Text (at 105%)
+   to prevent horizontal reflow and vertical baseline jitter (CLS) during swap. */
+@font-face {
+  font-family: "Chaos Serif Latin Fallback";
+  src: local("Georgia"), local("Georgia-Regular");
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 100.8%;
+  ascent-override: 79.4%;
+  descent-override: 24.8%;
+  line-gap-override: 26%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+@font-face {
+  font-family: "Chaos Serif Latin Fallback";
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 100.8%;
+  ascent-override: 79.4%;
+  descent-override: 24.8%;
+  line-gap-override: 26%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+@font-face {
+  font-family: "Chaos Serif Latin Fallback";
+  src: local("Georgia Italic"), local("Georgia-Italic");
+  font-weight: 100 500;
+  font-style: italic;
+  size-adjust: 100.8%;
+  ascent-override: 79.4%;
+  descent-override: 24.8%;
+  line-gap-override: 26%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+@font-face {
+  font-family: "Chaos Serif Latin Fallback";
+  src: local("Georgia Bold Italic"), local("Georgia-BoldItalic");
+  font-weight: 600 900;
+  font-style: italic;
+  size-adjust: 100.8%;
+  ascent-override: 79.4%;
+  descent-override: 24.8%;
+  line-gap-override: 26%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+@font-face {
+  font-family: "Chaos Serif Latin Fallback TNR";
+  src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif");
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 110.7%;
+  ascent-override: 72.3%;
+  descent-override: 22.6%;
+  line-gap-override: 23.7%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+@font-face {
+  font-family: "Chaos Serif Latin Fallback TNR";
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold");
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 110.7%;
+  ascent-override: 72.3%;
+  descent-override: 22.6%;
+  line-gap-override: 23.7%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+@font-face {
+  font-family: "Chaos Serif Latin Fallback TNR";
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic");
+  font-weight: 100 500;
+  font-style: italic;
+  size-adjust: 110.7%;
+  ascent-override: 72.3%;
+  descent-override: 22.6%;
+  line-gap-override: 23.7%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+@font-face {
+  font-family: "Chaos Serif Latin Fallback TNR";
+  src: local("Times New Roman Bold Italic"), local("TimesNewRomanPS-BoldItalicMT"), local("Liberation Serif Bold Italic");
+  font-weight: 600 900;
+  font-style: italic;
+  size-adjust: 110.7%;
+  ascent-override: 72.3%;
+  descent-override: 22.6%;
+  line-gap-override: 23.7%;
+  unicode-range: U+0000-00FF, U+0100-017F, U+01CE, U+01D0, U+01D2, U+01D4,
+                 U+01D6, U+01D8, U+01DA, U+01DC, U+2010-2015, U+2018-2022,
+                 U+2026, U+2030, U+2032-2033, U+20AC, U+2122, U+2190-2193,
+                 U+2212, U+2248, U+2260, U+2264-2265;
+}
+
+/* Vertically metric-calibrated local Songti fallbacks aligned to Source Han
+   Serif SC (1.000em square advance, hhea/win 115.1% / -28.6%, line-gap 0%).
+   size-adjust stays at 100% intentionally so full-width CJK characters keep
+   exact 1em horizontal advance and never reflow lines on webfont swap. */
+@font-face {
+  font-family: "Chaos Serif CJK Fallback";
+  src: local("STSongti-SC-Regular"), local("Songti SC Regular"),
+       local("STSong"), local("SimSun"), local("NSimSun");
+  font-weight: 100 500;
+  font-style: normal;
+  ascent-override: 115.1%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF,
+                 U+F900-FAFF, U+FE10-FE19, U+FE30-FE4F, U+FF00-FFEF,
+                 U+20000-323AF;
+}
+
+@font-face {
+  font-family: "Chaos Serif CJK Fallback";
+  src: local("STSongti-SC-Bold"), local("Songti SC Bold");
+  font-weight: 600 900;
+  font-style: normal;
+  ascent-override: 115.1%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF,
+                 U+F900-FAFF, U+FE10-FE19, U+FE30-FE4F, U+FF00-FFEF,
+                 U+20000-323AF;
+}
+
 /* Optical weight and glyph-face compensation for CJK emphasis (--font-em).
    Traditional KaiTi and SongTi faces (~54-75 px^2 ink at 16px, ~82-84% glyph
    face) look thin or shrunken inside modern sans-serif prose (~87 px^2 ink,
@@ -563,10 +863,25 @@
     --small-size: var(--text-md);      /* Small text, captions */
 
     /* Body sans-serif stack - Noto Sans SC first, with platform UI and CJK
-       sans-serif fallbacks. */
+       sans-serif fallbacks. --font-body is the active prose/UI default
+       (switched to --font-serif under html[data-body-font="serif"]). */
     --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI",
                  Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
                  "WenQuanYi Micro Hei", sans-serif;
+    --font-body: var(--font-sans);
+
+    /* Serif body stack (opt-in via `bodyFont = "serif"`).
+       Latin/numerals/Pinyin hit the vendored STIX Two Text variable face (with
+       metric-calibrated Georgia / Times New Roman fallbacks to prevent CLS);
+       CJK ideographs and full-width punctuation fall through to local or
+       self-hosted Source Han Serif SC (Regular 400 + Bold 700, font-display:
+       fallback) with platform Songti fallbacks. */
+    --font-serif: "STIX Two Text", "Chaos Serif Latin Fallback",
+                  "Chaos Serif Latin Fallback TNR",
+                  "Source Han Serif SC", "Noto Serif CJK SC",
+                  var(--webfont-serif, "Chaos Serif CJK Fallback"),
+                  "Chaos Serif CJK Fallback", "Songti SC", "STSong",
+                  "Noto Serif SC", "SimSun", Georgia, "Times New Roman", serif;
 
     /* Bopomofo ruby stack - CJK sans-serif ahead of Latin UI fonts so
        -apple-system / Segoe UI cannot intercept U+02C7 (ˇ) and U+02D9 (˙)
@@ -581,6 +896,11 @@
        else, CJK included, falls through to the platform fonts listed after it. */
     --font-mono: "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
                  "Liberation Mono", monospace;
+    --font-mono-digits: "Chaos Mono Digits";
+    --font-mono-serif: "IBM Plex Mono", "Chaos Serif Mono Fallback",
+                       "Chaos Serif Mono Fallback Win", ui-monospace,
+                       SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+                       monospace;
 
     /* Emphasis stack - Han-scoped KaiTi and CJK serif @font-face families come
        first so -apple-system / BlinkMacSystemFont cannot intercept ideographs
@@ -638,9 +958,26 @@
     }
   }
 
-  /* Locale-specific emphasis stacks so Traditional Chinese, Japanese and Korean
-     pages (or lang-tagged passages) never mix regional glyph forms. */
+  /* Serif mode token overrides (`bodyFont = "serif"`). Switches the
+     site default body stack to STIX Two Text + Source Han Serif SC and pairs
+     it with humanist slab-accented IBM Plex Mono so prose, metadata, code and
+     dates harmonize without fetching Noto Sans Mono. */
+  html[data-body-font="serif"] {
+    --font-body: var(--font-serif);
+    --font-mono: var(--font-mono-serif);
+    --font-mono-digits: "Chaos Serif Mono Digits";
+    --font-em-latin: "STIX Two Text", "Chaos Serif Latin Fallback",
+                     "Chaos Serif Latin Fallback TNR", Georgia, serif;
+  }
+
+  /* Locale-specific emphasis and serif stacks so Traditional Chinese, Japanese
+     and Korean pages (or lang-tagged passages) never mix regional glyph forms. */
   :is(:lang(zh-TW), :lang(zh-HK), :lang(zh-MO), :lang(zh-Hant)) {
+    --font-serif: "STIX Two Text", "Chaos Serif Latin Fallback",
+                  "Chaos Serif Latin Fallback TNR",
+                  "Source Han Serif TC", "Noto Serif CJK TC",
+                  "Songti TC", "PMingLiU", "Noto Serif TC",
+                  Georgia, "Times New Roman", serif;
     --font-bopomofo: "Noto Sans TC", "PingFang TC", "PingFang HK",
                      "Microsoft JhengHei", "Noto Sans SC", "PingFang SC",
                      var(--font-sans);
@@ -654,6 +991,12 @@
   }
 
   :lang(ja) {
+    --font-serif: "STIX Two Text", "Chaos Serif Latin Fallback",
+                  "Chaos Serif Latin Fallback TNR",
+                  "Source Han Serif", "Noto Serif CJK JP",
+                  "Hiragino Mincho ProN", "Yu Mincho", "YuMincho",
+                  "BIZ UDMincho", "IPAexMincho",
+                  Georgia, "Times New Roman", serif;
     --font-em: "Chaos Mincho", "Chaos Mincho Fallback",
                var(--font-em-latin),
                "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
@@ -662,6 +1005,10 @@
   }
 
   :lang(ko) {
+    --font-serif: "STIX Two Text", "Chaos Serif Latin Fallback",
+                  "Chaos Serif Latin Fallback TNR",
+                  "Noto Serif KR", "AppleMyungjo", "Batang",
+                  Georgia, "Times New Roman", serif;
     --font-em: var(--font-em-latin),
                "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic",
                sans-serif;

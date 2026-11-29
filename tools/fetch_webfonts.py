@@ -471,11 +471,13 @@ def _init_slice_worker(source_path: str, features: list[str]) -> None:
     _WORKER_FEATURES = list(features)
 
 
-def _slice_one_chunk(task: tuple[int, list[int], str, str, str, str]) -> tuple[int, int, str]:
+def _slice_one_chunk(
+    task: tuple[int, list[int], str, str, str, str, str, str],
+) -> tuple[int, int, str]:
     from fontTools import subset as ft_subset
     from fontTools.ttLib import TTFont
 
-    idx, cps, tmp_dir_str, family, filename, size_adjust = task
+    idx, cps, tmp_dir_str, family, filename, size_adjust, font_weight, font_display = task
     out_woff2 = Path(tmp_dir_str) / filename
     options = ft_subset.Options(
         flavor="woff2",
@@ -495,8 +497,8 @@ def _slice_one_chunk(task: tuple[int, list[int], str, str, str, str]) -> tuple[i
     urange = format_unicode_range(cps)
     sa = f"size-adjust:{size_adjust};" if size_adjust else ""
     rule = (
-        f"@font-face{{font-family:'{family}';font-style:normal;font-weight:400;"
-        f"{sa}font-display:swap;src:url('{filename}') format('woff2');unicode-range:{urange}}}"
+        f"@font-face{{font-family:'{family}';font-style:normal;font-weight:{font_weight};"
+        f"{sa}font-display:{font_display};src:url('{filename}') format('woff2');unicode-range:{urange}}}"
     )
     return idx, size, rule
 
@@ -547,8 +549,19 @@ def assemble_from_otf(
 
     size_adjust = str(spec.get("sizeAdjust", ""))
     em_size_adjust = str(spec.get("emSizeAdjust", "106%"))
+    font_weight = str(spec.get("fontWeight", "400"))
+    font_display = str(spec.get("fontDisplay", "swap"))
     tasks = [
-        (idx, cps, str(tmp_dir), family, f"{encode_base32hex(idx)}.woff2", size_adjust)
+        (
+            idx,
+            cps,
+            str(tmp_dir),
+            family,
+            f"{encode_base32hex(idx)}.woff2",
+            size_adjust,
+            font_weight,
+            font_display,
+        )
         for idx, cps in enumerate(slices)
     ]
 
@@ -623,6 +636,8 @@ def install_font(
     sha512 = str(spec.get("sha512", ""))
     size_adjust = str(spec.get("sizeAdjust", ""))
     em_size_adjust = str(spec.get("emSizeAdjust", "106%"))
+    font_weight = str(spec.get("fontWeight", "400"))
+    font_display = str(spec.get("fontDisplay", "swap"))
 
     target_dir = out_dir / slug / version
     css_path = css_out_dir / slug / version / "font.css"
@@ -640,6 +655,8 @@ def install_font(
                 and existing.get("css_schema") == CSS_SCHEMA
                 and existing.get("size_adjust") == size_adjust
                 and existing.get("em_size_adjust") == em_size_adjust
+                and existing.get("font_weight", "400") == font_weight
+                and existing.get("font_display", "swap") == font_display
             ):
                 print(f"SKIP {slug}@{version} (verified at {target_dir})")
                 return existing
@@ -687,6 +704,8 @@ def install_font(
             "css_schema": CSS_SCHEMA,
             "size_adjust": size_adjust,
             "em_size_adjust": em_size_adjust,
+            "font_weight": font_weight,
+            "font_display": font_display,
             "css_path": str(css_path),
             "slices": slice_count,
             "woff2_bytes": total_bytes,

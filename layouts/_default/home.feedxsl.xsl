@@ -20,7 +20,8 @@
     <xsl:variable name="is-atom" select="boolean(/atom:feed)" />
     <xsl:variable name="feed-title" select="atom:feed/atom:title | rss/channel/title" />
 
-    <html{{ with site.Language.Locale }} lang="{{ . }}"{{ end }}>
+    {{- $isSerifFeed := eq (site.Params.bodyFont | default "sans") "serif" -}}
+    <html{{ with site.Language.Locale }} lang="{{ . }}"{{ end }}{{ if $isSerifFeed }} data-body-font="serif"{{ end }}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -38,6 +39,9 @@
           </xsl:choose>
         </title>
         {{ partial "xml-xsl-theme.html" . }}
+        {{- if $isSerifFeed -}}
+        {{ partial "head/webfont-links.html" (dict "isSerif" true "needSerif" true "needSerifBold" true "needKai" false "xsl" true) }}
+        {{- end }}
         {{- /* Minified: the source of these styles is documented, the copy that
                reaches every reader of the feed does not need to be. */ -}}
         <style>{{ partial "_funcs/get-xsl-css.html" (dict "page" . "name" "feed" "sheets" (slice "css/syntax.css" "css/xml-xsl-feed.css")) }}</style>

@@ -17,7 +17,8 @@
   <xsl:output method="html" encoding="UTF-8" indent="yes" doctype-system="about:legacy-compat" />
 
   <xsl:template match="/">
-    <html{{ with site.Language.Locale }} lang="{{ . }}"{{ end }}>
+    {{- $isSerifSitemap := eq (site.Params.bodyFont | default "sans") "serif" -}}
+    <html{{ with site.Language.Locale }} lang="{{ . }}"{{ end }}{{ if $isSerifSitemap }} data-body-font="serif"{{ end }}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,6 +29,9 @@
         <meta name="robots" content="noindex, follow" />
         <title>{{ T "sitemapPageTitle" }} — {{ site.Title }}</title>
         {{ partial "xml-xsl-theme.html" . }}
+        {{- if $isSerifSitemap -}}
+        {{ partial "head/webfont-links.html" (dict "isSerif" true "needSerif" true "needSerifBold" true "needKai" false "xsl" true) }}
+        {{- end }}
         {{- /* Minified: the source of these styles is documented, the copy that
                reaches every reader of the sitemap does not need to be. */ -}}
         <style>{{ partial "_funcs/get-xsl-css.html" (dict "page" . "name" "sitemap" "sheets" (slice "css/xml-xsl-sitemap.css")) }}</style>

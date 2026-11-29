@@ -45,8 +45,9 @@
   body {
     height: 100%;                      /* Full viewport height */
 
-    /* Font stack: Noto Sans SC for Chinese, with high quality CJK system font fallbacks */
-    font-family: var(--font-sans);
+    /* Default body stack: --font-sans by default, or --font-serif under
+       html[data-body-font="serif"]. */
+    font-family: var(--font-body);
     background: var(--bg);
     color: var(--text);
     font-size: var(--font-size-base);
@@ -624,9 +625,9 @@
   /* ==========================================================================
      TIMESTAMPS
      Dates and times share the monospace stack, so the digits line up from
-     one row to the next. Every page shows a date, so this makes Noto Sans
-     Mono a base resource rather than an on-demand one (head/css.html
-     preloads it).
+     one row to the next. Every page shows a date, so head/webfonts.html
+     preloads the active Latin monospace subset (Noto Sans Mono in sans mode,
+     IBM Plex Mono in serif mode).
      ========================================================================== */
 
   time {
@@ -752,6 +753,19 @@
   u {
     text-underline-offset: 0.18em;
     text-decoration-thickness: from-font;
+  }
+
+  /* Normalize inline monospace x-height under serif mode (`bodyFont =
+     "serif"`): reset prose.css's 0.9em sans optical reduction before scaling
+     IBM Plex Mono (x-height 0.516) to match STIX Two Text at 105% (0.497),
+     without applying font-size-adjust to the CJK prose container. */
+  html[data-body-font="serif"] :not(pre) > :is(code, kbd, samp) {
+    font-size: 1em;
+    font-size-adjust: 0.497;
+
+    @supports not (font-size-adjust: from-font) {
+      font-size: 0.96em;
+    }
   }
 }
 

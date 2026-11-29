@@ -1,0 +1,9 @@
+{{- /* Loads and unmarshals `assets/data/webfonts.json` once per build when
+       called via partialCached. */ -}}
+{{- $res := dict -}}
+{{- with resources.Get "data/webfonts.json" -}}
+  {{- with . | transform.Unmarshal -}}
+    {{- $res = . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $res -}}

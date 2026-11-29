@@ -4,8 +4,9 @@
        does not paginate, that would build Hugo's own unfiltered paginator
        and emit pager URLs for it. */ -}}
 {{- .Store.Set "paginator" (partial "_funcs/get-paginator.html" .) -}}
+{{- $bodyFont := partial "_funcs/get-body-font.html" . -}}
 <!DOCTYPE html>
-<html lang="{{ site.Language.Locale }}" dir="{{ or site.Language.Direction `ltr` }}">
+<html lang="{{ site.Language.Locale }}" dir="{{ or site.Language.Direction `ltr` }}"{{ if eq $bodyFont "serif" }} data-body-font="serif"{{ end }}>
 <head>
   {{ partial "head.html" . }}
 </head>

@@ -1017,7 +1017,7 @@
   }
 
   .reading-stats {
-    font-family: "Chaos Mono Digits", var(--font-sans);
+    font-family: var(--font-mono-digits), var(--font-body);
   }
 
   /* Post footer metadata at the end of article (tags & last modified date).

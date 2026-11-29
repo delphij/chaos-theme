@@ -1,0 +1,8 @@
+{{- /* Resolves the active article body font style ("sans" or "serif") for a page.
+       Front matter `bodyFont` overrides site `params.bodyFont`; unknown or unset
+       values fall back to "sans". */ -}}
+{{- $val := .Params.bodyFont | default site.Params.bodyFont | default "sans" -}}
+{{- if eq $val "serif" -}}
+  {{- return "serif" -}}
+{{- end -}}
+{{- return "sans" -}}

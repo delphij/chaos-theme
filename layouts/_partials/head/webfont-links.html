@@ -1,0 +1,66 @@
+{{- /* Shared font preload & opt-in self-hosted CJK webfont link emitter.
+       Consumed by head/webfonts.html (HTML5) and home.{feed,sitemap}xsl.xsl
+       (XML/XSLT) so preload URLs, SRI links and --webfont-* CSS custom
+       properties stay in one place.
+
+       @param {bool} isSerif        Active bodyFont is "serif".
+       @param {bool} needKai        Load `kai` CJK slices.
+       @param {bool} needSerif      Load `serif` (400) CJK slices.
+       @param {bool} needSerifBold  Load `serif-bold` (700) CJK slices.
+       @param {bool} xsl            Emit well-formed XML (<link ... />). */ -}}
+{{- $isSerif := .isSerif | default false -}}
+{{- $needKai := .needKai | default false -}}
+{{- $needSerif := .needSerif | default false -}}
+{{- $needSerifBold := .needSerifBold | default false -}}
+{{- $xsl := .xsl | default false -}}
+{{- if $isSerif -}}
+  {{- $stix := "_3p/stix-two-text/2.13b171/stix-two-text-latin.woff2" | relURL -}}
+  {{- $plex := "_3p/ibm-plex-mono/2.5.0/IBMPlexMono-Regular-Latin1.woff2" | relURL -}}
+  {{- if $xsl }}
+<link rel="preload" href="{{ $stix }}" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="{{ $plex }}" as="font" type="font/woff2" crossorigin="anonymous" />
+  {{- else }}
+<link rel="preload" href="{{ $stix }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ $plex }}" as="font" type="font/woff2" crossorigin>
+  {{- end -}}
+{{- else if not $xsl }}
+<link rel="preload" href="{{ "_3p/noto-sans-mono/2.014/noto-sans-mono-latin.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+{{- end -}}
+{{- if and site.Params.webfonts.enable (or $needKai $needSerif $needSerifBold) -}}
+  {{- with partialCached "_funcs/get-webfonts-manifest.html" site -}}
+    {{- $assetPrefix := strings.Trim (or .urlPrefix "_fonts") "/" -}}
+    {{- $decls := slice -}}
+    {{- range .fonts -}}
+      {{- $needed := false -}}
+      {{- if eq .role "kai" -}}
+        {{- $needed = $needKai -}}
+        {{- if $needed -}}
+          {{- $decls = $decls | append (printf `--webfont-kai:%q` .family) (printf `--webfont-kai-em:"%s Em"` .family) -}}
+        {{- end -}}
+      {{- else if eq .role "serif" -}}
+        {{- $needed = $needSerif -}}
+        {{- if $needed -}}
+          {{- $decls = $decls | append (printf `--webfont-serif:%q` .family) (printf `--webfont-serif-em:"%s Em"` .family) -}}
+        {{- end -}}
+      {{- else if eq .role "serif-bold" -}}
+        {{- $needed = $needSerifBold -}}
+      {{- end -}}
+      {{- if $needed -}}
+        {{- with resources.Get (printf "%s/%s/%s/font.css" $assetPrefix .slug .version) -}}
+          {{- with . | fingerprint -}}
+            {{- if $xsl }}
+<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" /></noscript>
+            {{- else }}
+<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></noscript>
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $decls }}
+<style>{{ printf `:root{%s}` (delimit $decls ";") | safeCSS }}</style>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

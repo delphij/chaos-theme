@@ -1,51 +1,25 @@
-{{- /* Opt-in self-hosted CJK webfonts (enabled via `[params.webfonts] enable = true`).
-     Reads the pinned descriptor in `assets/data/webfonts.json` (shared with
-     `tools/fetch_webfonts.py`), loads each `assets/_fonts/<slug>/<version>/font.css`
-     non-blocking via Hugo Pipes `fingerprint` + SRI `integrity` ONLY on pages
-     that actually use its role (`serif` -> `.vertical`; `kai` -> `<em>`/`<i>`/`.mizige`/`.pangpi`),
-     and fills the `--webfont-*` slots in `tokens.css` / `prose.css` so font
-     stacks stay DRY and locale `:lang()` rules stay intact. */ -}}
+{{- /* Page-scoped font preloads & opt-in self-hosted CJK webfonts.
+       Computes which roles this page needs and delegates tag emission to
+       head/webfont-links.html (shared with feed.xsl and sitemap.xsl). */ -}}
+{{- $page := . -}}
+{{- $isSerif := eq (partial "_funcs/get-body-font.html" $page) "serif" -}}
+{{- $hasVertical := false -}}
+{{- $needKai := false -}}
 {{- if site.Params.webfonts.enable -}}
-  {{- $page := . -}}
-  {{- with resources.Get "data/webfonts.json" -}}
-    {{- with . | transform.Unmarshal -}}
-      {{- $assetPrefix := strings.Trim (or .urlPrefix "_fonts") "/" -}}
-      {{- $needSerif := partial "_funcs/has-feature.html" (dict "page" $page "markup" `class="vertical`) -}}
-      {{- $needPangpi := and $needSerif (or
-            (partial "_funcs/has-feature.html" (dict "page" $page "markup" "side-notes"))
-            (partial "_funcs/has-feature.html" (dict "page" $page "markup" "((:"))) -}}
-      {{- $needKai := or
-            (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<em"))
-            (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<i>"))
-            (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<i "))
-            (partial "_funcs/has-feature.html" (dict "page" $page "markup" `class="mizige`))
-            $needPangpi -}}
-      {{- $decls := slice -}}
-      {{- range .fonts -}}
-        {{- $needed := true -}}
-        {{- if eq .role "kai" -}}
-          {{- $needed = $needKai -}}
-          {{- if $needed -}}
-            {{- $decls = $decls | append (printf `--webfont-kai:%q` .family) (printf `--webfont-kai-em:"%s Em"` .family) -}}
-          {{- end -}}
-        {{- else if eq .role "serif" -}}
-          {{- $needed = $needSerif -}}
-          {{- if $needed -}}
-            {{- $decls = $decls | append (printf `--webfont-serif:%q` .family) (printf `--webfont-serif-em:"%s Em"` .family) -}}
-          {{- end -}}
-        {{- end -}}
-        {{- if $needed -}}
-          {{- with resources.Get (printf "%s/%s/%s/font.css" $assetPrefix .slug .version) -}}
-            {{- with . | fingerprint -}}
-<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></noscript>
-            {{- end -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-      {{- if $decls }}
-<style>{{ printf `:root{%s}` (delimit $decls ";") | safeCSS }}</style>
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
+  {{- $hasVertical = partial "_funcs/has-feature.html" (dict "page" $page "markup" `class="vertical`) -}}
+  {{- $needPangpi := and $hasVertical (or
+        (partial "_funcs/has-feature.html" (dict "page" $page "markup" "side-notes"))
+        (partial "_funcs/has-feature.html" (dict "page" $page "markup" "((:"))) -}}
+  {{- $needKai = or
+        (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<em"))
+        (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<i>"))
+        (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<i "))
+        (partial "_funcs/has-feature.html" (dict "page" $page "markup" `class="mizige`))
+        $needPangpi -}}
 {{- end -}}
+{{- partial "head/webfont-links.html" (dict
+      "isSerif" $isSerif
+      "needKai" $needKai
+      "needSerif" (or $isSerif $hasVertical)
+      "needSerifBold" $isSerif
+      "xsl" false) -}}
