@@ -28,6 +28,41 @@ here.
 
 ## [Unreleased]
 
+### Added
+
+- **Serif typography mode (`bodyFont = "serif"`)**: Opt-in site-wide (or per-page
+  front matter) serif typography (`--font-body`) pairing vendored **STIX Two
+  Text 2.13b171** (Roman & Italic variable Latin/Pinyin subsets) and **Source
+  Han Serif SC** (plus locale-specific Traditional Chinese, Japanese, and Korean
+  serif stacks) with vendored **IBM Plex Mono 2.5.0** (verbatim official Latin1
+  split) for code, dates, and reading-stats numerals, backed by metric-calibrated
+  local Latin, CJK, and monospace CLS fallback overrides. Preloads only the active
+  mode's Latin faces (`STIX Two Text` + `IBM Plex Mono` in serif mode, `Noto
+  Sans Mono` in default sans mode), normalizes inline monospace x-height via
+  `font-size-adjust`, and stays in sync across HTML pages, `feed.xsl`, and
+  `sitemap.xsl`.
+- **Source Han Serif SC Bold (700) webfont slicing**: Added `fontWeight` and
+  `fontDisplay` support to `tools/fetch_webfonts.py` (with `.ready` verification
+  parity) and a pinned `SourceHanSerifCN-Bold.otf` entry in
+  `assets/data/webfonts.json` (`fontDisplay: "fallback"` for both Regular and
+  Bold serif slices).
+
+### Changed
+
+- **Fingerprinted SVG and GIF image URLs**: Page-bundle SVGs (original or
+  `svgAdapt`-transformed) and unresized GIFs in `render-image.html` and
+  `feed/image.html` are now fingerprinted via Hugo's `fingerprint` pipe so
+  updated diagrams bust `immutable` caches without manual file renames.
+- **Updated vendored and self-hosted dependencies**: Upgraded **KaTeX** from
+  `0.19.0` to `0.19.1` and **Kaiyuan Kai SC** (`webfonts.json`) from `v0.0.1`
+  to `v0.0.3` (slice version bumped to `1` for clean cache invalidation).
+
+### Fixed
+
+- **Subpath `baseURL` handling for `.adapted.svg`**: Stripped
+  `site.Home.RelPermalink` before calling `resources.FromString` in
+  `render-image.html` so adapted SVG URLs do not duplicate a subpath prefix.
+
 ## [1.6.0] - 2026-11-28
 
 Scoped vertical CJK typesetting (`{.vertical}`) with woodblock pagination and

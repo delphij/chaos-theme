@@ -13,8 +13,8 @@ This theme includes the following third-party software:
 KaTeX
 Copyright (c) 2013-2020 Khan Academy and other contributors
 Licensed under the MIT License
-Location: static/_3p/katex/0.19.0/
-See static/_3p/katex/0.19.0/LICENSE for full license text
+Location: static/_3p/katex/0.19.1/
+See static/_3p/katex/0.19.1/LICENSE for full license text
 Website: https://katex.org/
 
 Remark42 embed script
@@ -45,6 +45,28 @@ Provides the monospace layer for code, taxonomy count pills, timestamps,
 reading-stats digits and print URLs.
 The upstream copyright line declares no Reserved Font Name, so the subset keeps
 the original family name.
+
+STIX Two Text
+Copyright 2001-2021 The STIX Fonts Project Authors
+  (https://github.com/stipub/stixfonts)
+Licensed under the SIL Open Font License, Version 1.1
+Location: static/_3p/stix-two-text/2.13b171/
+See static/_3p/stix-two-text/2.13b171/LICENSE for full license text
+Website: https://github.com/stipub/stixfonts
+Shipped as Roman and Italic Latin/Pinyin variable subsets (see the README in
+that directory for the exact subsetting command); the glyph outlines are
+upstream's, unmodified. The upstream copyright line reserves only "TM Math", so
+the subsets keep the "STIX Two Text" family name.
+
+IBM Plex Mono
+Copyright © 2017 IBM Corp.
+Licensed under the SIL Open Font License, Version 1.1
+Location: static/_3p/ibm-plex-mono/2.5.0/
+See static/_3p/ibm-plex-mono/2.5.0/LICENSE for full license text
+Website: https://github.com/IBM/plex
+Redistributed verbatim from the official @ibm/plex-mono 2.5.0 Latin1 split
+release (unmodified Original Version), complying with the "Plex" Reserved Font
+Name condition in SIL OFL 1.1.
 
 Mermaid
 Copyright (c) 2014 - present Knut Sveidqvist
