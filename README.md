@@ -1148,10 +1148,14 @@ not work without them:
 - `build_search_index.py` — the offline search index, without which the search
   dialog has nothing to read (see *Client-Side Full-Text Search* above)
 - `fetch_webfonts.py` — optional, only needed when `[params.webfonts] enable = true`
-  is set in site config. Run it **before `hugo`** so `static/_fonts/` is ready
-  when Hugo copies `static/` into `public/`. Verified slices skip offline with
-  stdlib-only Python; upstream archives are cached with SHA-512 verification in
-  `${XDG_CACHE_HOME:-~/.cache}/chaos-webfonts/`
+  is set in site config. Run it **before `hugo`** so `static/_fonts/` and
+  `assets/_fonts/` (including `manifest.json`) are ready before Hugo builds
+  fingerprinted `font.css` sheets and `/_fonts/` license/directory `index.html`
+  pages (via the theme's Content Adapter). Preserves upstream license filenames
+  verbatim (`ARPHICPL.TXT`, `LICENSE.txt`) and embeds a dated per-file
+  modification notice in OpenType `nameID 10` of every `.woff2` slice. Verified
+  slices skip offline with stdlib-only Python; upstream archives are cached with
+  SHA-512 verification in `${XDG_CACHE_HOME:-~/.cache}/chaos-webfonts/`
 - `post_build.sh` — the single post-build entry point, which runs
   `strip_xsl_space.sh` and `render_xsl_companions.sh` (see *Readable XML in a
   Post-XSLT Browser* above)

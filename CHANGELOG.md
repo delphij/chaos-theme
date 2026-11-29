@@ -46,6 +46,23 @@ here.
   parity) and a pinned `SourceHanSerifCN-Bold.otf` entry in
   `assets/data/webfonts.json` (`fontDisplay: "fallback"` for both Regular and
   Bold serif slices).
+- **Webfont license compliance & `/_fonts/` index pages**: Strengthened Arphic
+  Public License (1999) and SIL OFL 1.1 compliance in `tools/fetch_webfonts.py`
+  (`CSS_SCHEMA = 2`, per-font `minorRev` + localized `label` support in
+  `assets/data/webfonts.json`): preserves upstream license filenames verbatim
+  (e.g., `ARPHICPL.TXT` for Kaiyuan Kai SC instead of renaming to `LICENSE.txt`),
+  retains OpenType `nameID` `0–6, 10, 13, 14` and embeds a dated per-file
+  modification notice in `nameID 10` of every `.woff2` slice (plus a `/*! ... */`
+  provenance header in `font.css`), and writes `assets/_fonts/manifest.json` so
+  a Hugo Content Adapter (`content/_content.gotmpl`) renders Chaos-styled
+  `/_fonts/index.html` and `/_fonts/<slug>/<version>/index.html` pages
+  (`robots: noindex, follow`, `sitemap.disable`, `build.list = "never"`) reusing
+  `dl.dialogue.script` and `em.stage` (zero extra CSS) with direct links to
+  verbatim license files, `README.txt`, upstream source/version, and complete
+  downloadable `.woff2` slice listings. Moved `.ready` build markers into
+  `assets/_fonts/<slug>/<version>/.ready` (atomically replacing both `static`
+  and `assets` version directories on rebuild) so `public/_fonts/` stays free of
+  build dotfiles.
 
 ### Changed
 

@@ -1,0 +1,48 @@
+{{ define "main" }}
+  {{- $f := .Params.font -}}
+  {{- $assetPrefix := .Params.assetPrefix | default "_fonts" -}}
+  {{- $mib := div (float $f.woff2_bytes) 1048576.0 -}}
+  <p><a href="{{ printf "%s/" $assetPrefix | relURL }}">{{ T "webfontsBackToIndex" }}</a></p>
+  <h1 class="post-title">{{ .Title }}</h1>
+
+  <blockquote class="alert alert-note">
+    <p class="alert-heading">{{ T "webfontsModNoticeTitle" }}</p>
+    <p>{{ T "webfontsModNoticeBody" }}</p>
+  </blockquote>
+
+  <dl class="dialogue script">
+    <dt>{{ T "webfontsFamily" }}</dt>
+    <dd><code>{{ $f.family }}</code>{{ with $f.font_weight }} (weight <code>{{ . }}</code>){{ end }}</dd>
+    {{- with $f.modified_date }}
+    <dt>{{ T "webfontsModified" }}</dt>
+    <dd><code>{{ . }}</code></dd>
+    {{- end }}
+    {{- with $f.source_url }}
+    <dt>{{ T "webfontsSource" }}</dt>
+    <dd>
+      <a href="{{ . }}" title="{{ . }}" rel="noopener noreferrer"><code>{{ path.Base . }}</code></a>
+      {{- with $f.upstream_version }} (<code>{{ . }}</code>){{ end }}
+      {{- with $f.upstream_repo }} — <a href="{{ $f.upstream_repo_url }}" rel="noopener noreferrer"><code>{{ . }}</code></a>{{ end }}
+    </dd>
+    {{- end }}
+    {{- with $f.sha512 }}
+    <dt>{{ T "webfontsSha512" }}</dt>
+    <dd><code>{{ . }}</code></dd>
+    {{- end }}
+    <dt>{{ T "webfontsSlices" }}</dt>
+    <dd>{{ $f.slices }} ({{ printf "%.2f MiB" $mib }})</dd>
+    <dt>{{ T "webfontsDocuments" }}</dt>
+    <dd>
+      {{- range $f.licenses }}<a href="{{ . }}"><code>{{ . }}</code></a> · {{ end }}<a href="README.txt"><code>README.txt</code></a>
+    </dd>
+    {{- if $f.files }}
+    <dt>{{ T "webfontsSliceFiles" }}</dt>
+      {{- range $f.files }}
+    <dd>
+      <a href="{{ .name }}"><code>{{ .name }}</code></a> ({{ printf "%.1f KiB" (div (float .bytes) 1024.0) }}{{ with .codepoints }}, {{ . }} {{ T "webfontsCodepoints" }}{{ end }})
+      {{- with .unicode_range }}<br><em class="stage">{{ . }}</em>{{ end }}
+    </dd>
+      {{- end }}
+    {{- end }}
+  </dl>
+{{ end }}

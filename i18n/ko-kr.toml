@@ -175,6 +175,21 @@ verticalToVertical = '세로쓰기로 전환'
 tabsLabel = '옵션'
 tabsMore = '더 많은 탭'
 
+# Self-hosted webfonts directory & license index
+webfontsTitle = '자체 호스팅 웹폰트'
+webfontsIntro = '이 사이트에서 자체 호스팅하는 WOFF2 폰트 슬라이스 목록입니다. 원본 라이선스, 수정 고지 및 전체 슬라이스 다운로드 목록을 함께 제공합니다.'
+webfontsBackToIndex = '← 전체 자체 호스팅 웹폰트'
+webfontsFamily = '글꼴 이름'
+webfontsModified = '수정일'
+webfontsSource = '원본 출처'
+webfontsSha512 = 'SHA-512'
+webfontsSlices = '슬라이스'
+webfontsModNoticeTitle = '수정 고지'
+webfontsModNoticeBody = 'Chaos 테마의 tools/fetch_webfonts.py로 OpenType 레이아웃 기능을 유지한 채 빈도 계층별 WOFF2 unicode-range 슬라이스로 서브셋화했습니다. 글리프 윤곽은 변경하지 않았으며 각 .woff2 파일의 OpenType name 테이블(nameID 10)에 수정 고지를 포함했습니다.'
+webfontsDocuments = '관련 문서'
+webfontsSliceFiles = 'WOFF2 파일'
+webfontsCodepoints = '코드포인트'
+
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]
   other = '{{ .Name }} ({{ .Count }}개의 글)'

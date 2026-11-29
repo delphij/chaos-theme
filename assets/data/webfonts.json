@@ -4,9 +4,17 @@
     {
       "slug": "kai",
       "family": "Kaiyuan Kai SC",
+      "label": {
+        "zh-cn": "开元楷体（简体中文，Regular 400）",
+        "zh-tw": "開元楷體（簡體中文，Regular 400）",
+        "en-us": "Kaiyuan Kai SC (Simplified Chinese KaiTi, Regular 400)",
+        "ja-jp": "開元楷体（簡体字中国語・Regular 400）",
+        "ko-kr": "카이위안 해서체 (간체 중국어, Regular 400)"
+      },
       "role": "kai",
       "type": "otf",
       "version": "1",
+      "minorRev": 0,
       "sizeAdjust": "108%",
       "emSizeAdjust": "112%",
       "url": "https://github.com/daizhige-org/kaiyuan-kai/releases/download/v0.0.3/kaiyuan-kai-sc.ttf",
@@ -16,9 +24,17 @@
     {
       "slug": "serif",
       "family": "Source Han Serif SC Web",
+      "label": {
+        "zh-cn": "思源宋体（简体中文，Regular 400）",
+        "zh-tw": "思源宋體（簡體中文，Regular 400）",
+        "en-us": "Source Han Serif SC (Simplified Chinese, Regular 400)",
+        "ja-jp": "源ノ明朝（簡体字中国語・Regular 400）",
+        "ko-kr": "본명조 (간체 중국어, Regular 400)"
+      },
       "role": "serif",
       "type": "otf",
       "version": "0",
+      "minorRev": 0,
       "fontWeight": "400",
       "fontDisplay": "fallback",
       "url": "https://github.com/adobe-fonts/source-han-serif/raw/2.003R/SubsetOTF/CN/SourceHanSerifCN-Regular.otf",
@@ -28,9 +44,17 @@
     {
       "slug": "serif-bold",
       "family": "Source Han Serif SC Web",
+      "label": {
+        "zh-cn": "思源宋体（简体中文，Bold 700）",
+        "zh-tw": "思源宋體（簡體中文，Bold 700）",
+        "en-us": "Source Han Serif SC (Simplified Chinese, Bold 700)",
+        "ja-jp": "源ノ明朝（簡体字中国語・Bold 700）",
+        "ko-kr": "본명조 (간체 중국어, Bold 700)"
+      },
       "role": "serif-bold",
       "type": "otf",
       "version": "0",
+      "minorRev": 0,
       "fontWeight": "700",
       "fontDisplay": "fallback",
       "url": "https://github.com/adobe-fonts/source-han-serif/raw/2.003R/SubsetOTF/CN/SourceHanSerifCN-Bold.otf",

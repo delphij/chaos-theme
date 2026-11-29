@@ -1,0 +1,27 @@
+{{ define "main" }}
+  <div class="page-title-group">
+    <h1 class="page-title">{{ T "webfontsTitle" }}</h1>
+    <p class="page-subtitle">{{ T "webfontsIntro" }}</p>
+  </div>
+  <dl class="dialogue script">
+    {{- range .Params.fonts }}
+      {{- $dirHref := printf "%s/%s/" .slug .version -}}
+      {{- $mib := div (float .woff2_bytes) 1048576.0 -}}
+    <dt><code>{{ .slug }}/{{ .version }}</code></dt>
+    <dd>
+      {{- $meta := slice -}}
+      {{- if and .family (ne .display_name .family) -}}
+        {{- $meta = $meta | append (printf "<code>%s</code>" (htmlEscape .family)) -}}
+      {{- end -}}
+      {{- with .upstream_version -}}
+        {{- $meta = $meta | append (printf "<code>%s</code>" (htmlEscape .)) -}}
+      {{- end -}}
+      <a href="{{ $dirHref }}"><strong>{{ .display_name | default .family }}</strong></a>
+      {{- if $meta }} ({{ delimit $meta ", " | safeHTML }}){{ end }}<br>
+      {{ T "webfontsSlices" }}{{ T "labelColon" }}{{ .slices }} ({{ printf "%.2f MiB" $mib }})
+      {{- range .licenses }} · <a href="{{ printf "%s%s" $dirHref . }}"><code>{{ . }}</code></a>{{ end }}
+      {{- with .modified_date }} · <code>{{ . }}</code>{{ end }}
+    </dd>
+    {{- end }}
+  </dl>
+{{ end }}

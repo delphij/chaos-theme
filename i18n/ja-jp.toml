@@ -175,6 +175,21 @@ verticalToVertical = '縦書きに切替'
 tabsLabel = 'オプション'
 tabsMore = 'その他のタブ'
 
+# Self-hosted webfonts directory & license index
+webfontsTitle = 'セルフホストWebフォント'
+webfontsIntro = 'このサイトで配信しているWOFF2フォントスライスの一覧です。各フォントの原文ライセンス、改変履歴、およびダウンロード可能な全スライスを掲載しています。'
+webfontsBackToIndex = '← すべてのセルフホストWebフォント'
+webfontsFamily = 'フォント名'
+webfontsModified = '改変日'
+webfontsSource = '配布元'
+webfontsSha512 = 'SHA-512'
+webfontsSlices = 'スライス数'
+webfontsModNoticeTitle = '改変に関する注記'
+webfontsModNoticeBody = 'Chaosテーマのtools/fetch_webfonts.pyにより、OpenTypeレイアウト機能を保持したまま頻度階層別のWOFF2 unicode-rangeスライスへサブセット化しています。グリフ輪郭の変更はありません。各.woff2ファイルのOpenType nameテーブル（nameID 10）に改変注記を埋め込んでいます。'
+webfontsDocuments = '関連文書'
+webfontsSliceFiles = 'WOFF2ファイル'
+webfontsCodepoints = 'コードポイント'
+
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]
   other = '{{ .Name }}（{{ .Count }}件の記事）'

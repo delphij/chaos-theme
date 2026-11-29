@@ -38,7 +38,7 @@ Generates Schema.org structured data in JSON-LD format.
 </script>
 {{- end -}}
 
-{{- if .IsPage -}}
+{{- if and .IsPage (ne .Type "webfonts") -}}
   {{- $ISO8601 := "2006-01-02T15:04:05-07:00" -}}
   {{- $images := partialCached "_funcs/get-page-images.html" . .RelPermalink -}}
   {{- $keywords := slice -}}

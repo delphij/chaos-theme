@@ -174,6 +174,21 @@ verticalToVertical = '切换为竖排阅读'
 tabsLabel = '选项'
 tabsMore = '更多选项'
 
+# Self-hosted webfonts directory & license index
+webfontsTitle = '自托管Web字体'
+webfontsIntro = '本站自托管的WOFF2字体切片清单，附带上游原始许可协议、修改说明及完整可下载的切片文件列表。'
+webfontsBackToIndex = '← 全部自托管Web字体'
+webfontsFamily = '字体名称'
+webfontsModified = '修改日期'
+webfontsSource = '上游来源'
+webfontsSha512 = 'SHA-512'
+webfontsSlices = '切片数'
+webfontsModNoticeTitle = '修改说明'
+webfontsModNoticeBody = '使用Chaos主题的tools/fetch_webfonts.py按字频分层切分为WOFF2 unicode-range子集，并保留OpenType排版特性；未修改任何字形轮廓。每个.woff2切片文件的OpenType name表（nameID 10）中均嵌入了单文件修改说明。'
+webfontsDocuments = '许可文件'
+webfontsSliceFiles = 'WOFF2字体文件'
+webfontsCodepoints = '码点'
+
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]
   other = '{{ .Name }}（{{ .Count }}篇文章）'
