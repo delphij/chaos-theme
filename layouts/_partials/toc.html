@@ -14,6 +14,26 @@ Provides sticky sidebar on desktop, collapsible on tablet, and overlay on mobile
 {{- /* Hugo wraps .TableOfContents in an unnamed <nav id="TableOfContents">;
        strip that outer wrapper so #tableOfContents is the single landmark. */ -}}
 {{- $tocList := replaceRE `^(?s)\s*<nav[^>]*>(.*)</nav>\s*$` `$1` $toc -}}
+{{- if in $tocList `\(` }}
+  {{- /* Goldmark's TOC leaves inline passthrough (\(...\)) unrendered.
+         Split on <code>...</code> so literal code spans stay untouched. */ -}}
+  {{- $out := slice }}
+  {{- range $i, $seg := split $tocList "<code" }}
+    {{- $text := $seg }}
+    {{- if gt $i 0 }}
+      {{- $pair := split $seg "</code>" }}
+      {{- $out = $out | append (printf "<code%s</code>" (index $pair 0)) }}
+      {{- $text = index $pair 1 }}
+    {{- end }}
+    {{- range findRE `\\\((?s:.*?)\\\)` $text }}
+      {{- $inner := strings.TrimSuffix `\)` (strings.TrimPrefix `\(` .) | htmlUnescape }}
+      {{- $rendered := partial "_funcs/render-math.html" (dict "inner" $inner "displayMode" false "position" $.File) }}
+      {{- $text = strings.Replace $text . (string $rendered) 1 }}
+    {{- end }}
+    {{- $out = $out | append $text }}
+  {{- end }}
+  {{- $tocList = delimit $out "" }}
+{{- end }}
 <div class="toc-wrapper" id="tocWrapper">
   <button type="button" class="toc-toggle" id="tocToggle" aria-label="{{ T "tocToggle" }}" aria-expanded="false" aria-controls="tableOfContents" title="{{ T "tableOfContents" }}">
     <svg class="toc-icon-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

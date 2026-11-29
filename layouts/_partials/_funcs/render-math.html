@@ -1,0 +1,21 @@
+{{- /*
+Renders a LaTeX math expression to KaTeX HTML + MathML via Hugo's
+server-side transform.ToMath, wrapping inline expressions in
+<span class="math-inline">.
+
+@param {string} inner        Raw LaTeX source (without delimiters).
+@param {bool}   displayMode  True for block/display math, false for inline.
+@param {any}    position     Source location for error reporting.
+@returns {template.HTML}
+*/ -}}
+{{- $display := or .displayMode false -}}
+{{- $opts := dict "output" "htmlAndMathml" "displayMode" $display -}}
+{{- $html := "" -}}
+{{- with try (transform.ToMath .inner $opts) -}}
+  {{- with .Err -}}
+    {{- errorf "Unable to render mathematical markup to HTML using the transform.ToMath function. The KaTeX display engine threw the following error: %s: see %s." . $.position -}}
+  {{- else -}}
+    {{- $html = cond $display .Value (printf `<span class="math-inline">%s</span>` .Value) -}}
+  {{- end -}}
+{{- end -}}
+{{- return ($html | safeHTML) -}}

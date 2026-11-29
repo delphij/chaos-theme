@@ -1,10 +1,1 @@
-{{- $opts := dict "output" "htmlAndMathml" "displayMode" (eq .Type "block") }}
-{{- with try (transform.ToMath .Inner $opts) }}
-  {{- with .Err }}
-    {{- errorf "Unable to render mathematical markup to HTML using the transform.ToMath function. The KaTeX display engine threw the following error: %s: see %s." . $.Position }}
-  {{- else }}
-    {{- if eq $.Type "inline" }}<span class="math-inline">{{- end }}
-    {{- .Value }}
-    {{- if eq $.Type "inline" }}</span>{{- end }}
-  {{- end }}
-{{- end -}}
+{{- partial "_funcs/render-math.html" (dict "inner" .Inner "displayMode" (eq .Type "block") "position" .Position) -}}
