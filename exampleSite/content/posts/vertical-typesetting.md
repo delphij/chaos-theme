@@ -3,7 +3,7 @@ title: "竖排与古籍引文：直排、界栏、抬头与双行夹注"
 date: 2026-11-26
 description: "介绍Chaos主题的{.vertical}独立竖排容器，以范仲淹《岳阳楼记》为例演示乌丝栏、朱丝栏、双行夹注、圈点与抬头排印。"
 categories: ["指南"]
-tags: ["Chaos", "Markdown", "中文排版", "古籍"]
+tags: ["Markdown", "中文排版", "古籍", "竖排"]
 series: "Chaos 主题指南"
 ---
 

@@ -1,9 +1,9 @@
 ---
-title: "米字格与注音：字词展示排版示例"
+title: "米字格与注音：字词展示排版"
 date: 2026-11-17
 description: "介绍Chaos主题如何使用现有的注音语法与{.mizige}块属性排印米字格字词展示，兼及整词拼音切分、民间舞教材词条与《千字文》蒙学选段。"
 categories: ["指南"]
-tags: ["Chaos", "Markdown", "中文排版", "注音"]
+tags: ["Markdown", "中文排版", "注音", "米字格"]
 series: "Chaos 主题指南"
 ---
 
