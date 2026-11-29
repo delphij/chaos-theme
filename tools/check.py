@@ -19,6 +19,7 @@ Hugo has no opinion about.
 """
 
 import argparse
+import html.entities
 from html.parser import HTMLParser
 import json
 import re
@@ -30,11 +31,16 @@ from pathlib import Path
 CJK = re.compile(r'[㐀-䶿一-鿿぀-ヿ가-힯]')
 
 failures = []
+warnings = []
 notes = []
 
 
 def fail(check, message):
     failures.append((check, message))
+
+
+def warn(check, message):
+    warnings.append((check, message))
 
 
 def strip_comments(text, suffix):
@@ -704,6 +710,138 @@ def check_data_api_schemas(theme: Path, public: Path):
         notes.append(f'data-api-schema: v{version}, {len(targets)} file(s) clean')
 
 
+def check_display_math_width(public, max_em=26.0):
+    """Warn on wide KaTeX display equations likely to overflow narrow viewports.
+
+    KaTeX sets white-space: nowrap on display math, so long single-line chains
+    force horizontal scrolling on phones (where a ~375px viewport fits roughly
+    18-20em of display math). Because KaTeX embeds a complete MathML tree
+    inside every .katex-display block, we can estimate visual width in em
+    without a headless browser: <mfrac> takes max(num, den), <mtable> takes
+    the sum of column maxima across aligned rows, and scripts scale by 0.7.
+
+    This is an advisory check (warnings only, never fails the build), because
+    font metrics are approximate and some formulas (wide roots or matrices)
+    cannot be split.
+    """
+    if max_em <= 0:
+        notes.append('display-math-width: skipped (--max-math-em <= 0)')
+        return
+
+    xml_entities = {'amp', 'lt', 'gt', 'quot', 'apos'}
+    named_ent_re = re.compile(r'&([A-Za-z][A-Za-z0-9]+);')
+    unquoted_attr_re = re.compile(r'(\s[\w:-]+)=([^"\'\s>]+)')
+    display_re = re.compile(r'<span class="?katex-display"?>.*?(<math\b.*?</math>)', re.S)
+
+    def _fix_entity(m):
+        name = m.group(1)
+        if name in xml_entities:
+            return m.group(0)
+        ch = html.entities.html5.get(name + ';')
+        if ch and len(ch) == 1:
+            return f'&#{ord(ch)};'
+        return m.group(0)
+
+    def _text_em(s):
+        w = 0.0
+        for ch in s:
+            if ch.isspace():
+                w += 0.25
+            elif CJK.match(ch):
+                w += 1.0
+            elif ch in 'il1.,|!:;':
+                w += 0.32
+            elif ch in 'mwMW':
+                w += 0.78
+            else:
+                w += 0.54
+        return w
+
+    def _mml_em(el, scale=1.0):
+        tag = el.tag.split('}')[-1]
+        if tag == 'annotation':
+            return 0.0
+        if tag == 'mspace':
+            m = re.match(r'([0-9.]+)em', el.attrib.get('width', ''))
+            return float(m.group(1)) * scale if m else 0.0
+        if tag in ('mi', 'mn', 'mtext'):
+            return _text_em((el.text or '').strip()) * scale
+        if tag == 'mo':
+            t = (el.text or '').strip()
+            if t in ('=', '≈', '≠', '≤', '≥', '<', '>', '∈', '→', '⇒', '⟺', '≡'):
+                return (_text_em(t) + 0.55) * scale
+            if t in ('+', '−', '-', '×', '⋅', '·', '±'):
+                return (_text_em(t) + 0.44) * scale
+            if t in (',', ';'):
+                return 0.45 * scale
+            return (_text_em(t) + 0.1) * scale
+        kids = list(el)
+        if tag == 'mfrac':
+            return max((_mml_em(k, scale * 0.9) for k in kids), default=0.0) + 0.3 * scale
+        if tag == 'msqrt':
+            return sum(_mml_em(k, scale) for k in kids) + 0.9 * scale
+        if tag == 'mroot':
+            return (_mml_em(kids[0], scale) if kids else 0.0) + 1.0 * scale
+        if tag in ('msub', 'msup'):
+            base = _mml_em(kids[0], scale) if len(kids) > 0 else 0.0
+            scr = _mml_em(kids[1], scale * 0.7) if len(kids) > 1 else 0.0
+            return base + scr
+        if tag == 'msubsup':
+            base = _mml_em(kids[0], scale) if len(kids) > 0 else 0.0
+            s1 = _mml_em(kids[1], scale * 0.7) if len(kids) > 1 else 0.0
+            s2 = _mml_em(kids[2], scale * 0.7) if len(kids) > 2 else 0.0
+            return base + max(s1, s2)
+        if tag in ('mover', 'munder', 'munderover'):
+            return max((_mml_em(k, scale * (1.0 if i == 0 else 0.7)) for i, k in enumerate(kids)), default=0.0)
+        if tag == 'mtable':
+            rows = [r for r in kids if r.tag.split('}')[-1] == 'mtr']
+            if not rows:
+                return 0.0
+            col_w = []
+            for r in rows:
+                cells = [c for c in r if c.tag.split('}')[-1] == 'mtd']
+                for ci, c in enumerate(cells):
+                    cw = _mml_em(c, scale)
+                    if ci >= len(col_w):
+                        col_w.append(cw)
+                    else:
+                        col_w[ci] = max(col_w[ci], cw)
+            return sum(col_w) + max(0, len(col_w) - 1) * 0.4 * scale
+        return sum(_mml_em(k, scale) for k in kids)
+
+    total = 0
+    wide = []
+    for f in sorted(public.rglob('index.html')):
+        text = f.read_text(encoding='utf-8', errors='replace')
+        if 'katex-display' not in text:
+            continue
+        rel = f.parent.relative_to(public).as_posix() + '/' if f.parent != public else '/'
+        for m in display_re.finditer(text):
+            total += 1
+            mml = unquoted_attr_re.sub(r'\1="\2"', m.group(1))
+            mml = named_ent_re.sub(_fix_entity, mml)
+            try:
+                root = ET.fromstring(mml)
+            except ET.ParseError:
+                continue
+            w = _mml_em(root)
+            if w > max_em:
+                ann = root.find('.//{*}annotation')
+                tex = ' '.join((ann.text or '').split()) if ann is not None else ''
+                if len(tex) > 64:
+                    tex = tex[:61] + '...'
+                wide.append((w, rel, tex))
+
+    if wide:
+        wide.sort(reverse=True)
+        for w, rel, tex in wide:
+            warn('display-math-width', f'{rel} (~{w:.1f}em > {max_em:g}em): {tex}')
+    elif total:
+        notes.append(f'display-math-width: {total} display equation(s) <= ~{max_em:g}em')
+    else:
+        notes.append('display-math-width: no display equations')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -711,6 +849,8 @@ def main():
                     help='built site, for the checks that read output (default: skip them)')
     ap.add_argument('--content', type=Path, default=None,
                     help='site content directory, to allow intentional \\*\\* escapes (default: <public>/../content if present)')
+    ap.add_argument('--max-math-em', type=float, default=26.0,
+                    help='advisory width threshold in em for KaTeX display equations (0 disables; default: 26)')
     args = ap.parse_args()
 
     theme = Path(__file__).resolve().parent.parent
@@ -733,6 +873,7 @@ def main():
         check_data_api_schemas(theme, public)
         check_unparsed_strong(public, content)
         check_schema_jsonld(public)
+        check_display_math_width(public, args.max_math_em)
     else:
         notes.append('feed-whitespace: skipped (no --public)')
         notes.append('xsl-wellformed: skipped (no --public)')
@@ -741,16 +882,22 @@ def main():
         notes.append('data-api-schema: skipped (no --public)')
         notes.append('unparsed-strong: skipped (no --public)')
         notes.append('schema-jsonld: skipped (no --public)')
+        notes.append('display-math-width: skipped (no --public)')
 
     for n in notes:
         print(f'  ok    {n}')
+    for check, message in warnings:
+        print(f'  warn  {check}: {message}')
     for check, message in failures:
         print(f'  FAIL  {check}: {message}', file=sys.stderr)
 
     if failures:
         print(f'\n{len(failures)} check(s) failed', file=sys.stderr)
         return 1
-    print(f'\nall checks passed')
+    if warnings:
+        print(f'\nall checks passed ({len(warnings)} warning(s))')
+    else:
+        print(f'\nall checks passed')
     return 0
 
 
