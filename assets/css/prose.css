@@ -730,7 +730,7 @@
      (only padding/margin/position lifts it). Use transform by default for
      Blink/WebKit and scope padding-bottom to Gecko so Blink never double-lifts. */
   rt {
-    font-family: var(--font-sans);
+    font-family: var(--font-ruby);
     font-size: 0.58em;
     font-style: normal;
     line-height: 1;

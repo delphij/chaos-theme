@@ -883,6 +883,14 @@
                   "Chaos Serif CJK Fallback", "Songti SC", "STSong",
                   "Noto Serif SC", "SimSun", Georgia, "Times New Roman", serif;
 
+    /* Phonetic ruby stack (Pinyin, Tâi-lô, POJ, romaji) - place full-diacritic
+       Latin sans-serif faces ahead of -apple-system / CJK UI fonts so combining
+       tone marks like Tâi-lô U+030D (o̍ / a̍) shape in the same font as their
+       base vowel instead of falling back to a broken CJK/symbol glyph. Kana
+       and CJK glosses fall through cleanly to var(--font-sans). */
+    --font-ruby: "Noto Sans", "Helvetica Neue", "Segoe UI", Roboto, Arial,
+                 "Liberation Sans", "DejaVu Sans", var(--font-sans);
+
     /* Bopomofo ruby stack - CJK sans-serif ahead of Latin UI fonts so
        -apple-system / Segoe UI cannot intercept U+02C7 (ˇ) and U+02D9 (˙)
        as high Latin diacritics while U+02CA (ˊ) and U+02CB (ˋ) fall through
