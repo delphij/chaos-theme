@@ -2336,8 +2336,27 @@
       break-inside: avoid;
     }
 
+    /* Switch vertical sheet containers from flex-column to block flow in print:
+       Blink miscomputes a fragmented flex-column's block-size when a child with
+       break-inside: avoid is pushed to the next page (causing following prose
+       to overlap the pushed sheet), and WebKit treats flex containers as
+       monolithic (kicking the entire multi-sheet book onto the next page). */
+    .vertical-book,
     .vertical-stage {
-      gap: 1.25em;
+      display: block;
+    }
+
+    .vertical-stage > .vertical {
+      margin: 0 auto;
+    }
+
+    .vertical-book.is-paged > .vertical-stage > .vertical {
+      margin-left: auto;
+      margin-right: 0;
+    }
+
+    .vertical-stage > .vertical + .vertical {
+      margin-top: 1.25em;
     }
 
     .vertical-toolbar {
@@ -2513,9 +2532,10 @@
       border: 1px solid var(--border-color);
     }
 
-    /* Quotes print as an indent, without the ground; callouts keep theirs.
-       blockquote.quote is named because its padding outranks a bare element. */
-    blockquote:not(.alert),
+    /* Quotes print as an indent, without the ground; callouts and vertical
+       sheets keep theirs. blockquote.quote is named because its padding
+       outranks a bare element. */
+    blockquote:not(.alert, .vertical),
     blockquote.quote {
       background: transparent;
       margin: 0.5em 0;
