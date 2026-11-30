@@ -450,6 +450,48 @@
     list-style-position: inside;
   }
 
+  /* Responsive side-by-side image row ({.cols} on a paragraph of images).
+     Fits 2 images side-by-side on wide viewports (18rem floor) or 3+ images
+     at a tighter 13rem floor, and stacks full-width on narrow screens so
+     diagram details stay legible. Override `--col-min` inline if needed. */
+  p.cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--col-min, 18rem), 100%), 1fr));
+    gap: 1rem;
+    align-items: start;
+    justify-items: center;
+
+    &:has(> :nth-child(3)) {
+      --col-min: 13rem;
+    }
+
+    @media print {
+      --col-min: 14rem;
+      break-inside: avoid;
+
+      &:has(> :nth-child(3)) {
+        --col-min: 10rem;
+      }
+    }
+
+    > a,
+    > img {
+      display: block;
+      margin: 0;
+    }
+
+    > a:has(> :is(img.svg-adapt, img[src$=".svg"])),
+    img.svg-adapt,
+    img[src$=".svg"] {
+      width: 100%;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+
   /* ==========================================================================
      TABLES
      Responsive table styling with striped rows and a strong header row.
@@ -1798,7 +1840,7 @@
     @media print {
       contain: none;
       overflow: visible;
-      border: 1px solid var(--border-color);
+      border: var(--border);
 
       &::details-content {
         content-visibility: visible;
@@ -1813,8 +1855,38 @@
         }
       }
 
-      &.alert-details > summary.alert-heading {
-        border-bottom: 1px solid var(--border-color);
+      /* Bookish sidebar rules for [!DETAILS] on paper: open sides framed only
+         by top/bottom hairlines, without background fills. */
+      &.alert-details {
+        border: none;
+        border-block: var(--border);
+        border-radius: 0;
+        background: transparent;
+
+        > summary.alert-heading {
+          background: transparent;
+          padding-inline: 0;
+          border-bottom: var(--border);
+        }
+
+        > .alert-body {
+          padding-inline: 0;
+        }
+      }
+
+      /* Nested [!DETAILS] in print: drop outer rules to avoid stacked borders,
+         inheriting only the subheading hairline from &.alert-details above. */
+      & details.alert-details {
+        margin: 0.9em 0;
+        border-block: none;
+
+        > summary.alert-heading {
+          padding-block: 0.25em;
+        }
+
+        > .alert-body {
+          padding: 8px 0 0;
+        }
       }
     }
   }

@@ -2561,15 +2561,17 @@
       border-radius: var(--radius-sm);
     }
 
-    /* Code block containers - Shared margin, padding, and a hairline rule so
-       blocks stay bounded when browsers omit background fills on paper.
-       Inline <code>/<samp> already drops its tint in prose.css @media print. */
+    /* Code block containers on paper: drop box borders and background tint so
+       serif prose and monospace listings stay uncluttered. Unnumbered blocks
+       rely on monospace + slight indent; numbered blocks keep a single left
+       hairline separating the hanging line numbers from the code. */
     .highlight,
     pre:not(.highlight pre, .mermaid) {
-      margin: 0.5em 0;
-      padding: 8px;
-      background: var(--code-bg);
-      border: 1px solid var(--border-color);
+      margin: 0.75em 0;
+      padding: 2px 0 2px 1em;
+      background: transparent;
+      border: none;
+      border-radius: 0;
     }
 
     /* Pre elements - Reset styles (container provides styling) */
@@ -2579,13 +2581,11 @@
       background: transparent;
     }
 
-    /* Code blocks WITHOUT line numbers - restore padding */
-    .highlight pre:not(.chroma) {
-      padding: 8px;
-    }
-
-    /* Keep hanging line numbers inside bounded quote/callout/disclosure cards */
+    /* Numbered code blocks: draw a single vertical divider between the hanging
+       line numbers and the code, and keep hanging numbers inside callout cards. */
     .highlight:has(.lntable) {
+      padding: 2px 0 2px 8px;
+      border-left: var(--border);
       margin-left: calc(1.5em * (1 - var(--prose-outdent, 1)));
     }
 
