@@ -369,6 +369,31 @@ def check_search_links(public):
             notes.append(f'search-links: {f.name}, {len(docs)} result(s)')
 
 
+def _source_markdown_prose(public, content, html_file):
+    """Return Markdown source text for `html_file` with code blocks/spans stripped."""
+    if not content:
+        return ''
+    rel = html_file.relative_to(public)
+    parts = rel.parts[:-1] if rel.name == 'index.html' else rel.with_suffix('').parts
+    candidates = []
+    base = content.joinpath(*parts) if parts else content
+    if base.is_dir():
+        candidates.extend(sorted(base.glob('index*.md')))
+        candidates.extend(sorted(base.glob('_index*.md')))
+    md_file = base.with_suffix('.md') if parts else None
+    if md_file and md_file.is_file():
+        candidates.append(md_file)
+    chunks = []
+    for src in candidates:
+        if not src.is_file():
+            continue
+        raw = src.read_text(encoding='utf-8', errors='replace')
+        raw = re.sub(r'(?m)^```.*?^```', '', raw, flags=re.S)
+        raw = re.sub(r'`[^`\n]+`', '', raw)
+        chunks.append(raw)
+    return '\n'.join(chunks)
+
+
 def check_unparsed_strong(public, content=None):
     """No unparsed Markdown `**` or misparsed nested `<strong>` in rendered prose.
 
@@ -464,28 +489,8 @@ def check_unparsed_strong(public, content=None):
                     self.strong_stack[-1][0].append(data)
 
     def count_escaped_in_source(html_file):
-        if not content:
-            return 0
-        rel = html_file.relative_to(public)
-        parts = rel.parts[:-1] if rel.name == 'index.html' else rel.with_suffix('').parts
-        candidates = []
-        base = content.joinpath(*parts) if parts else content
-        if base.is_dir():
-            candidates.extend(sorted(base.glob('index*.md')))
-            candidates.extend(sorted(base.glob('_index*.md')))
-        md_file = base.with_suffix('.md') if parts else None
-        if md_file and md_file.is_file():
-            candidates.append(md_file)
-        total = 0
-        for src in candidates:
-            if not src.is_file():
-                continue
-            raw = src.read_text(encoding='utf-8', errors='replace')
-            # Strip fenced code blocks and inline code spans before counting \*\*
-            raw = re.sub(r'(?m)^```.*?^```', '', raw, flags=re.S)
-            raw = re.sub(r'`[^`\n]+`', '', raw)
-            total += len(re.findall(r'\\\*\\\*', raw))
-        return total
+        raw = _source_markdown_prose(public, content, html_file)
+        return len(re.findall(r'\\\*\\\*', raw)) if raw else 0
 
     checked = 0
     offenders = []
@@ -514,6 +519,81 @@ def check_unparsed_strong(public, content=None):
              f'{"; ".join(nested_offenders[:5])}')
     if not offenders and not nested_offenders:
         notes.append(f'unparsed-strong: {checked} page(s) clean')
+
+
+def check_unparsed_math(public, content=None):
+    """No unparsed math delimiters or LaTeX environments in rendered prose.
+
+    Goldmark's passthrough block parser can be interrupted by Markdown block
+    constructs inside a `$$...$$` block (for example a line starting with
+    `- `, `* `, `> `, `# `, or a blank line), splitting the formula into raw
+    paragraphs/lists and leaking literal `$$` and `\\begin{...}` into the HTML
+    without any Hugo warning.
+
+    To avoid false positives:
+    - Code, pre, script, style, textarea, title, math, svg, and `.katex`
+      subtrees are skipped.
+    - `(?<!$)\\$\\$(?!$)` ignores `$$$` runs (such as price ratings).
+    - When `content/` is available, escaped `\\$\\$` in the corresponding
+      Markdown source is subtracted so intentional `\\$\\$` in prose is allowed.
+    """
+    skip_tags = {'code', 'pre', 'script', 'style', 'textarea', 'title', 'math', 'svg'}
+    dollar_re = re.compile(r'(?<!\$)\$\$(?!\$)')
+    latex_re = re.compile(r'\\(?:begin|end)\{[A-Za-z*]+\}|\\[()]')
+
+    class MathLeakParser(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.skip_depth = 0
+            self.skip_stack = []
+            self.dollar_hits = []
+            self.latex_hits = []
+
+        def handle_starttag(self, tag, attrs):
+            classes = set((dict(attrs).get('class') or '').split())
+            is_skip = tag in skip_tags or 'katex' in classes
+            self.skip_stack.append(is_skip)
+            if is_skip:
+                self.skip_depth += 1
+
+        def handle_endtag(self, tag):
+            if self.skip_stack:
+                if self.skip_stack.pop():
+                    self.skip_depth = max(0, self.skip_depth - 1)
+
+        def handle_data(self, data):
+            if self.skip_depth != 0:
+                return
+            for m in dollar_re.finditer(data):
+                snippet = data[max(0, m.start() - 16):min(len(data), m.end() + 24)].strip()
+                self.dollar_hits.append(re.sub(r'\s+', ' ', snippet))
+            for m in latex_re.finditer(data):
+                snippet = data[max(0, m.start() - 16):min(len(data), m.end() + 24)].strip()
+                self.latex_hits.append(re.sub(r'\s+', ' ', snippet))
+
+    checked = 0
+    offenders = []
+    for f in sorted(public.rglob('*.html')):
+        checked += 1
+        parser = MathLeakParser()
+        parser.feed(f.read_text(encoding='utf-8', errors='replace'))
+        where = f.relative_to(public)
+        hits = list(parser.latex_hits)
+        if parser.dollar_hits:
+            raw = _source_markdown_prose(public, content, f)
+            escaped = len(re.findall(r'\\\$\\\$', raw)) if raw else 0
+            if len(parser.dollar_hits) > escaped:
+                hits = parser.dollar_hits + hits
+        if hits:
+            offenders.append(f'{where} ({hits[0]!r})')
+
+    if offenders:
+        fail('unparsed-math',
+             f'{len(offenders)} page(s) have unparsed math delimiters or LaTeX in prose '
+             f'(check for Markdown block markers like `- ` inside `$$...$$`): '
+             f'{"; ".join(offenders[:5])}')
+    else:
+        notes.append(f'unparsed-math: {checked} page(s) clean')
 
 
 def check_schema_jsonld(public):
@@ -872,6 +952,7 @@ def main():
         check_search_links(public)
         check_data_api_schemas(theme, public)
         check_unparsed_strong(public, content)
+        check_unparsed_math(public, content)
         check_schema_jsonld(public)
         check_display_math_width(public, args.max_math_em)
     else:
@@ -881,6 +962,7 @@ def main():
         notes.append('search-links: skipped (no --public)')
         notes.append('data-api-schema: skipped (no --public)')
         notes.append('unparsed-strong: skipped (no --public)')
+        notes.append('unparsed-math: skipped (no --public)')
         notes.append('schema-jsonld: skipped (no --public)')
         notes.append('display-math-width: skipped (no --public)')
 
