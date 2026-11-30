@@ -22,7 +22,7 @@ tags: ["Chaos", "Markdown", "样张"]
 中文与English、数字2026之间不手动加空格，由CSS自动留出间距。
 注音有[漢字]{かんじ}、[汉字]^(hàn zì)、长拼音（浩浩[汤汤]{shāng shāng}）、注音符号四声（[山]^(ㄕㄢ)[明]^(ㄇㄧㄥˊ)[水]^(ㄕㄨㄟˇ)[秀]^(ㄒㄧㄡˋ)与轻声[朋]^(ㄆㄥˊ)[友]^(˙ㄧㄡ)）以及宽于基字的义训（这套[方案]{临时凑合的永久架构}）等用法。
 行内色卡支持在文字前展示[蘇芳色]{#9E3D3F}与[半透山吹]{#F8B50055}，也支持贴在色号旁的独立色块[]{#165E83}`#165E83`。
-脚注标记出现在句末[^note]，正文末尾会列出脚注内容；脚注里也可以有链接[^link]。
+脚注标记出现在逗号或句号前时自动借用标点上方空白[^note]，在右引号「示例」[^quote-fn]。或书名号《样张》[^book-fn]。后则落入闭标点右上角；正文末尾会列出脚注内容，脚注里也可以有链接[^link]。
 
 A paragraph in English checks the Latin side of the type: quotation
 marks "like these", an em dash --- like this --- and an ellipsis... all pass through the typographer.
@@ -471,4 +471,6 @@ X（Twitter）的帖子从构建时缓存的数据渲染成静态卡片，不加
 分隔线下方的段落。
 
 [^note]: 脚注的内容出现在文章末尾，带有返回正文的链接。
+[^quote-fn]: 紧跟在右引号或右括号之后、句号之前的角标会左移入闭标点自身的右上空白处，避免压在句号正上方。
+[^book-fn]: 书名号等全角闭标点遵循同一借位规则。
 [^link]: 脚注语法见[CommonMark的扩展说明](https://github.github.com/gfm/)。打印时，脚注与正文中的链接合编为同一组「注释」。

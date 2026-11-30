@@ -724,17 +724,27 @@
     font-variant-east-asian: ruby;
   }
 
-  /* Ruby text - The small pronunciation guide */
+  /* Ruby text - The small pronunciation guide.
+     WebKit ignores vertical margins, padding, and position on <rt> (only
+     transform lifts it), while Gecko ignores transform on display: ruby-text
+     (only padding/margin/position lifts it). Use transform by default for
+     Blink/WebKit and scope padding-bottom to Gecko so Blink never double-lifts. */
   rt {
     font-family: var(--font-sans);
     font-size: 0.58em;
+    font-style: normal;
     line-height: 1;
-    margin-bottom: -0.1em;
+    margin-bottom: 0;
+    transform: translateY(-0.18em);
     color: color-mix(in srgb, var(--text) 78%, var(--muted));
     font-weight: normal;
     letter-spacing: 0;
     padding: 0;
     text-emphasis: none;               /* Never draw emphasis marks on ruby glosses */
+
+    @supports (-moz-osx-font-smoothing: grayscale) {
+      padding-bottom: 0.18em;
+    }
   }
 
   /* Bopomofo ruby annotations - Keep letters and all four tone marks (ˊ ˇ ˋ ˙)
@@ -783,8 +793,45 @@
     top: -0.45em;
   }
 
+  /* Footnote and print-note markers: smaller and set near the CJK cap line
+     so they read like traditional Chinese book note numbers without fusing
+     into trailing punctuation, and stay upright inside <em> (KaiTi) passages. */
+  sup:has(> a.footnote-ref),
+  sup.print-note-ref {
+    font-size: 0.56em;
+    top: -0.85em;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Borrow the empty upper-right space of a trailing full-width CJK comma,
+     period, or ideographic comma (，。、) so 1-2 digit note markers occupy
+     zero horizontal advance instead of opening gaps inside prose or couplets.
+     When preceded by a closing quote/bracket (」』）》), shift left into the
+     closing mark's own empty upper-right quadrant rather than sitting over 。. */
+  sup.fn-punct {
+    display: inline-block;
+    width: 0;
+    overflow: visible;
+    white-space: nowrap;
+    text-indent: 0;
+    left: 0.05em;
+    z-index: 1;
+  }
+
+  sup.fn-punct.fn-after-close {
+    left: -0.75em;
+  }
+
   a.footnote-ref {
     font-family: var(--font-sans);
+    font-style: normal;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
   }
 
   sub {
@@ -1509,7 +1556,11 @@
     }
 
     sup {
+      display: inline;
       position: relative;
+      width: auto;
+      left: auto;
+      top: auto;
       inset-block-start: -0.9em;
       vertical-align: baseline;
       text-combine-upright: all;

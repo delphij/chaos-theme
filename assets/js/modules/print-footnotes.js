@@ -104,11 +104,15 @@ function numberNotes() {
         notes.push({ backId: mark.parentElement.id, body: footnoteBody(item, pageUrl) });
       }
       const text = mark.textContent;
+      const sup = mark.parentElement;
+      const hadFnPunct = sup.classList.contains('fn-punct');
       mark.textContent = String(num);
       mark.setAttribute('href', `#print-note-${num}`);
+      if (hadFnPunct && num >= 100) sup.classList.remove('fn-punct');
       restore.push(() => {
         mark.textContent = text;
         mark.setAttribute('href', target);
+        if (hadFnPunct) sup.classList.add('fn-punct');
       });
       continue;
     }
@@ -122,6 +126,10 @@ function numberNotes() {
     const sup = document.createElement('sup');
     sup.id = backId;
     sup.className = 'print-note-ref';
+    if (num < 100 && mark.nextSibling?.nodeType === Node.TEXT_NODE &&
+        /^[，。、](?:[^」』）》】〕〉”’「『（《【〔〈“‘]|$)/.test(mark.nextSibling.textContent)) {
+      sup.classList.add('fn-punct');
+    }
     const ref = document.createElement('a');
     ref.href = `#print-note-${num}`;
     ref.textContent = String(num);
