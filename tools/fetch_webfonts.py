@@ -272,15 +272,17 @@ def load_static_han_freq(dict_path: Path = DEFAULT_FREQ_DICT) -> dict[int, int]:
     return freq
 
 
+HAN_TIERS: tuple[tuple[int | None, int], ...] = (
+    (1000, 250),  # Tier 1: top 1000 most common Han (hit on almost every post)
+    (2500, 128),  # Tier 2: next 2500 common vocabulary
+    (None, 64),   # Tier 3: remaining rare Han (tiny fetch per rare char)
+)
+OTHER_SLICE_SIZE = 128
+
+
 def build_tiered_slices(all_cps: list[int], corpus_freq: dict[int, int]) -> list[list[int]]:
-    """Build frequency-tiered unicode slices:
-    - Slice 0: Core ASCII + all CJK/vertical punctuation (locked together for
-      OpenType `vert`/`vrt2`/`vhal`/`vkrn` across adjacent punctuation).
-    - Han Tier 1 (top 1000): 250-char chunks (hit on almost every post, cached).
-    - Han Tier 2 (next 2500): 128-char chunks (common vocabulary).
-    - Han Tier 3 (remaining rare Han): 64-char chunks (tiny fetch on rare chars).
-    - Last slice: Remaining non-Han symbols (Kana, Cyrillic, box-drawing, etc.).
-    """
+    """Build frequency-tiered unicode slices (slice 0: core ASCII/punct, then
+    `HAN_TIERS`, then remaining non-Han symbols in `OTHER_SLICE_SIZE` chunks)."""
     core_punct = [cp for cp in all_cps if is_core_punct_or_ascii(cp)]
     other_non_han = [
         cp for cp in all_cps if not is_cjk_ideograph(cp) and not is_core_punct_or_ascii(cp)
@@ -290,23 +292,16 @@ def build_tiered_slices(all_cps: list[int], corpus_freq: dict[int, int]) -> list
     # Sort Han by: corpus frequency descending, then GB2312 tier ascending, then codepoint.
     han.sort(key=lambda cp: (-corpus_freq.get(cp, 0), gb2312_tier(cp), cp))
 
-    slices: list[list[int]] = []
-    if core_punct:
-        slices.append(sorted(core_punct))
-
-    tier1 = han[:1000]
-    tier2 = han[1000:3500]
-    tier3 = han[3500:]
-
-    for i in range(0, len(tier1), 250):
-        slices.append(sorted(tier1[i : i + 250]))
-    for i in range(0, len(tier2), 128):
-        slices.append(sorted(tier2[i : i + 128]))
-    for i in range(0, len(tier3), 64):
-        slices.append(sorted(tier3[i : i + 64]))
+    slices: list[list[int]] = [sorted(core_punct)] if core_punct else []
+    pos = 0
+    for count, per_slice in HAN_TIERS:
+        end = len(han) if count is None else min(pos + count, len(han))
+        for i in range(pos, end, per_slice):
+            slices.append(sorted(han[i : min(i + per_slice, end)]))
+        pos = end
     other_non_han.sort()
-    for i in range(0, len(other_non_han), 128):
-        slices.append(other_non_han[i : i + 128])
+    for i in range(0, len(other_non_han), OTHER_SLICE_SIZE):
+        slices.append(other_non_han[i : i + OTHER_SLICE_SIZE])
     return slices
 
 
@@ -586,7 +581,7 @@ def assemble_from_otf(
     source_path = cache_dir / cache_key_from_sha512(sha512)
     fetch_verified_bytes(otf_url, sha512, source_path, label)
 
-    base_font = TTFont(str(source_path))
+    base_font = TTFont(str(source_path), lazy=True)
     all_cps = sorted(base_font.getBestCmap().keys())
     base_font.close()
 
