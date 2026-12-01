@@ -26,21 +26,50 @@ Usage:
     ./fetch_x_embed.py <tweet_url_or_id>
     ./fetch_x_embed.py --batch <file_with_urls>
     ./fetch_x_embed.py --refresh <tweet_id>
+    ./fetch_x_embed.py --from-clipboard
+    ./fetch_x_embed.py --from-json <file_or_->
+    ./fetch_x_embed.py --print-bookmarklet
 
 Examples:
     ./fetch_x_embed.py https://x.com/username/status/1234567890
     ./fetch_x_embed.py 1234567890
     ./fetch_x_embed.py --batch tweets.txt
+    ./fetch_x_embed.py --from-clipboard
 """
 
 import argparse
+import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 # Add auxmark to path and import core functions
 sys.path.insert(0, str(Path(__file__).parent))
-from auxmark.modules.tweet_downloader import process_single_tweet, process_batch
+from auxmark.modules.tweet_downloader import (
+    BOOKMARKLET_JS,
+    process_batch,
+    process_captured_tweet,
+    process_single_tweet,
+)
+
+
+def read_clipboard() -> str:
+    """Read UTF-8 text from the OS clipboard (macOS / Linux)."""
+    candidates = [
+        ['pbpaste'],
+        ['wl-paste', '--no-newline'],
+        ['xclip', '-o', '-selection', 'clipboard'],
+        ['xsel', '--clipboard', '--output'],
+    ]
+    for cmd in candidates:
+        if shutil.which(cmd[0]):
+            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            return result.stdout
+    raise RuntimeError(
+        "No clipboard reader found (tried pbpaste, wl-paste, xclip, xsel). "
+        "Use --from-json - instead."
+    )
 
 
 def find_git_root() -> Path | None:
@@ -66,6 +95,14 @@ def main() -> int:
     )
     parser.add_argument('input', nargs='?', help='Tweet URL or ID')
     parser.add_argument('--batch', type=Path, help='Process multiple tweets from file')
+    parser.add_argument('--from-clipboard', action='store_true',
+                        help='Import browser-captured tweet JSON from clipboard (prompts to confirm)')
+    parser.add_argument('--from-json', type=str, default=None,
+                        help='Import browser-captured tweet JSON from file path or "-" for stdin')
+    parser.add_argument('--print-bookmarklet', action='store_true',
+                        help='Print the browser bookmarklet URL for capturing protected tweets')
+    parser.add_argument('--yes', '-y', action='store_true',
+                        help='Skip interactive confirmation when importing captured JSON')
     parser.add_argument('--refresh', action='store_true', help='Refresh existing cache')
     parser.add_argument('--no-defang', action='store_true', help='Keep scripts (not recommended)')
     parser.add_argument('--no-expand-links', action='store_true',
@@ -74,6 +111,10 @@ def main() -> int:
                         help='Data directory (default: auto-detect Hugo site root)')
 
     args = parser.parse_args()
+
+    if args.print_bookmarklet:
+        print(BOOKMARKLET_JS)
+        return 0
 
     # Auto-detect Hugo site root
     if args.data_dir is None:
@@ -98,7 +139,33 @@ def main() -> int:
     # Process input
     success = False
 
-    if args.batch:
+    if args.from_clipboard or args.from_json is not None:
+        try:
+            if args.from_clipboard:
+                raw_json = read_clipboard()
+            elif args.from_json == '-':
+                raw_json = sys.stdin.read()
+            else:
+                raw_json = Path(args.from_json).read_text(encoding='utf-8')
+            capture = json.loads(raw_json)
+        except Exception as e:
+            print(f"Error reading captured tweet JSON: {e}", file=sys.stderr)
+            return 1
+
+        if not isinstance(capture, dict):
+            print("Error: Captured JSON must be an object", file=sys.stderr)
+            return 1
+
+        success = process_captured_tweet(
+            capture=capture,
+            data_dir=data_dir,
+            site_root=site_root,
+            defang=defang,
+            force=args.refresh,
+            expand_links=not args.no_expand_links,
+            assume_yes=args.yes
+        )
+    elif args.batch:
         success = process_batch(
             batch_file=args.batch,
             data_dir=data_dir,

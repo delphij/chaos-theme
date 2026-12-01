@@ -466,6 +466,152 @@ def save_embed_data(
             f.write(html_content)
 
 
+# Compact browser bookmarklet that extracts the focused tweet from a logged-in
+# X/Twitter page's DOM and copies a clean JSON payload to the clipboard.
+# Touches only visible DOM text (no cookies, no network requests, no API calls).
+BOOKMARKLET_JS = (
+    "javascript:(()=>{const m=location.pathname.match(/^\\/([^/]+)\\/status\\/(\\d+)/);"
+    "if(!m){alert('Open a single X status page first.');return;}"
+    "const[,h,id]=m;"
+    "const arts=[...document.querySelectorAll('article[data-testid=\"tweet\"]')];"
+    "const art=arts.find(a=>a.querySelector(`a[href*=\"/status/${id}\"] time`))||"
+    "arts.find(a=>a.querySelector(`a[href*=\"/status/${id}\"]`))||arts[0];"
+    "if(!art){alert('Could not find tweet element on this page.');return;}"
+    "const txt=el=>{if(!el)return'';let s='';const w=n=>{"
+    "if(n.nodeType===3)s+=n.nodeValue;"
+    "else if(n.nodeName==='IMG')s+=n.getAttribute('alt')||'';"
+    "else if(n.nodeName==='BR')s+='\\n';"
+    "else for(const c of n.childNodes)w(c);};w(el);return s.trim();};"
+    "const uEl=art.querySelector('[data-testid=\"User-Name\"] a');"
+    "const tEl=art.querySelector('[data-testid=\"tweetText\"]');"
+    "const tm=art.querySelector(`a[href*=\"/status/${id}\"] time`)||art.querySelector('time');"
+    "const data={url:`https://x.com/${h}/status/${id}`,author_name:txt(uEl)||h,"
+    "author_handle:h,text:txt(tEl),datetime:tm?.getAttribute('datetime')||'',"
+    "date_text:tm?.textContent?.trim()||'',lang:tEl?.getAttribute('lang')||''};"
+    "const out=JSON.stringify(data,null,2);"
+    "(navigator.clipboard?.writeText(out)||Promise.reject())"
+    ".then(()=>alert(`Copied X embed JSON for @${h}/${id}`))"
+    ".catch(()=>prompt('Copy X embed JSON:',out));})()"
+)
+
+
+def build_oembed_from_capture(
+    capture: dict,
+    site_lang: str | None = None
+) -> tuple[str, dict]:
+    """
+    Build a standard oEmbed-compatible dict from browser-captured tweet JSON.
+
+    Expected keys: url (or id), text; optional: author_name, author_handle,
+    datetime, date_text, lang.
+    """
+    raw_url = str(capture.get('url') or capture.get('id') or '').strip()
+    tweet_id = extract_tweet_id(raw_url)
+    if not tweet_id:
+        raise ValueError(f"Could not extract tweet ID from '{raw_url}'")
+
+    handle = str(capture.get('author_handle') or '').strip().lstrip('@')
+    if not handle:
+        m = re.search(r'(?:x\.com|twitter\.com)/([^/]+)/status/\d+', raw_url)
+        handle = m.group(1) if m else 'unknown'
+
+    canonical_url = f'https://x.com/{handle}/status/{tweet_id}'
+    author_url = f'https://x.com/{handle}'
+    author_name = str(capture.get('author_name') or handle).strip()
+    text = str(capture.get('text') or '').strip()
+    if not text:
+        raise ValueError("Captured tweet JSON has empty 'text'")
+
+    tweet_lang = str(capture.get('lang') or '').strip()
+    data_lang = site_lang or tweet_lang or 'en'
+
+    date_label = str(capture.get('date_text') or '').strip()
+    iso_dt = str(capture.get('datetime') or '').strip()
+    if not date_label and iso_dt:
+        date_label = iso_dt[:10]
+    if not date_label:
+        date_label = canonical_url
+
+    p_lang_attr = f' lang="{html.escape(tweet_lang, quote=True)}"' if tweet_lang else ''
+    escaped_text = html.escape(text).replace('\r\n', '\n').replace('\n', '<br>')
+    embed_html = (
+        f'<blockquote class="twitter-tweet" data-lang="{html.escape(data_lang, quote=True)}">'
+        f'<p{p_lang_attr} dir="ltr">{escaped_text}</p>'
+        f'&mdash; {html.escape(author_name)} (@{html.escape(handle)}) '
+        f'<a href="{html.escape(canonical_url, quote=True)}">{html.escape(date_label)}</a>'
+        f'</blockquote>\n\n'
+    )
+
+    oembed_data = {
+        'url': canonical_url,
+        'author_name': author_name,
+        'author_url': author_url,
+        'html': embed_html,
+        'width': 550,
+        'height': None,
+        'type': 'rich',
+        'provider_name': 'X',
+        'provider_url': 'https://x.com',
+        'version': '1.0',
+        'source': 'browser-capture',
+    }
+    if iso_dt:
+        oembed_data['datetime'] = iso_dt
+    return tweet_id, oembed_data
+
+
+def process_captured_tweet(
+    capture: dict,
+    data_dir: Path,
+    site_root: Path | None = None,
+    defang: bool = True,
+    force: bool = False,
+    expand_links: bool = True,
+    assume_yes: bool = False
+) -> bool:
+    """
+    Preview, confirm, and save a browser-captured tweet into `data_dir`.
+    """
+    site_lang = detect_hugo_language(site_root) if site_root else None
+    try:
+        tweet_id, oembed_data = build_oembed_from_capture(capture, site_lang=site_lang)
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return False
+
+    json_path = data_dir / f'{tweet_id}.json'
+    if json_path.exists() and not force:
+        print(f"Tweet {tweet_id} already cached. Use --refresh to overwrite.")
+        return True
+
+    handle = oembed_data['author_url'].rsplit('/', 1)[-1]
+    date_preview = capture.get('date_text') or capture.get('datetime') or '(unknown)'
+    print(f"Tweet:  {oembed_data['url']}")
+    print(f"Author: {oembed_data['author_name']} (@{handle})")
+    print(f"Date:   {date_preview}")
+    print(f"Text:\n{capture.get('text', '').strip()}\n")
+
+    if not assume_yes:
+        try:
+            answer = input(f"Save to {data_dir / f'{tweet_id}.{{json,html}}'}? [y/N] ").strip().lower()
+        except EOFError:
+            answer = ''
+        if answer not in ('y', 'yes'):
+            print("Cancelled.")
+            return False
+
+    save_embed_data(
+        tweet_id,
+        oembed_data,
+        data_dir,
+        defang=defang,
+        expand_links=expand_links
+    )
+    print(f"Saved JSON: {data_dir / f'{tweet_id}.json'}")
+    print(f"Saved HTML: {data_dir / f'{tweet_id}.html'} (defanged={defang})")
+    return True
+
+
 def process_single_tweet(
     tweet_input: str,
     data_dir: Path,
