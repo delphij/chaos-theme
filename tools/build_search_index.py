@@ -15,17 +15,20 @@ index for search.js to fold the query with.
 """
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 import csv
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 import warnings
 from collections import defaultdict
 from urllib.parse import urlsplit
 
-from _progress import Progress, add_progress_args
+from _progress import Progress, add_progress_args, report_elapsed
 
 # Suppress invalid escape sequence warnings from vendored jieba on Python 3.12+
 warnings.filterwarnings("ignore", category=SyntaxWarning, module=".*jieba.*")
@@ -360,8 +363,6 @@ def git_lastmod_dates(site_dir: str) -> dict:
 TECH_SYMBOLS = [
     "google+", "c++", "c#", ".net", "notepad++", "g++", "clang++", "tcp/ip"
 ]
-for _ts in TECH_SYMBOLS:
-    jieba.add_word(_ts)
 
 
 def is_valid_token(w: str, stop_words: set) -> bool:
@@ -449,6 +450,11 @@ def pack_index(index: dict, fold: dict = None, credit: str = "", sent: set = Non
     return packed
 
 
+_TECH_SYM_RE = re.compile(r"\b[a-zA-Z0-9_\-\.]+(?:\+\+|[+#])")
+
+_WORKER_STATE: dict = {}
+
+
 def tokenize(text: str, stop_words: set, fold: dict = None) -> set:
     """Segments text into lowercase searchable tokens, skipping stop words and invalid tokens.
 
@@ -462,7 +468,7 @@ def tokenize(text: str, stop_words: set, fold: dict = None) -> set:
         text = text.translate(fold)
 
     # Pre-extract alphanumeric tokens with technical symbols (e.g. Google+, C++, C#, .NET)
-    for sym in re.findall(r"\b[a-zA-Z0-9_\-\.]+(?:\+\+|[+#])", text):
+    for sym in _TECH_SYM_RE.findall(text):
         s = sym.lower()
         if is_valid_token(s, stop_words):
             tokens.add(s)
@@ -472,6 +478,38 @@ def tokenize(text: str, stop_words: set, fold: dict = None) -> set:
         if is_valid_token(w, stop_words):
             tokens.add(w)
     return tokens
+
+
+def _init_tokenize_worker(
+    stop_words: set,
+    fold_ords: dict,
+    custom_words: list[str],
+    max_body_chars: int,
+) -> None:
+    jieba.setLogLevel(30)  # logging.WARNING: keep stderr clean for progress bar
+    for w in TECH_SYMBOLS:
+        jieba.add_word(w)
+    for w in custom_words:
+        jieba.add_word(w)
+    _WORKER_STATE["stop_words"] = stop_words
+    _WORKER_STATE["fold_ords"] = fold_ords
+    _WORKER_STATE["max_body_chars"] = max_body_chars
+
+
+def _tokenize_chunk(chunk: list[tuple[int, tuple[str, ...], str]]) -> list[tuple[int, set, set]]:
+    stop_words = _WORKER_STATE["stop_words"]
+    fold_ords = _WORKER_STATE["fold_ords"]
+    max_body_chars = _WORKER_STATE["max_body_chars"]
+    out = []
+    for doc_id, tier1_texts, body in chunk:
+        tier1_tokens = set()
+        for text in tier1_texts:
+            tier1_tokens |= tokenize(text, stop_words, fold_ords)
+        if max_body_chars > 0:
+            body = body[:max_body_chars]
+        body_tokens = tokenize(body, stop_words, fold_ords)
+        out.append((doc_id, tier1_tokens, body_tokens - tier1_tokens))
+    return out
 
 
 
@@ -488,8 +526,10 @@ def main():
     parser.add_argument("--extra-stopwords", default="", help="Path to extra stopwords file (augments default)")
     parser.add_argument("--keep-traditional", action="store_true", help="Index Traditional Chinese characters as written instead of as their Simplified forms")
     parser.add_argument("--use-lastmod", action="store_true", help="Store lastmod instead of creation date in search results (auto-enabled when params.hidePostDate = true)")
+    parser.add_argument("--jobs", "-j", type=int, default=os.cpu_count() or 1, help="Parallel worker processes for tokenization (default: CPU count)")
     add_progress_args(parser)
     args = parser.parse_args()
+    started = time.monotonic()
 
     content_dir = os.path.abspath(args.content)
     if not os.path.isdir(content_dir):
@@ -556,6 +596,7 @@ def main():
     print(f"Reading the {len(pages)} pages Hugo publishes from {site_dir}...")
 
     parsed_posts = []
+    custom_words = set()
     with Progress("reading", total=len(pages), mode=args.progress, unit="pages") as prog:
         for page in prog.iter(pages):
             filepath = os.path.join(site_dir, page["path"])
@@ -584,7 +625,7 @@ def main():
             # in all of them, whichever post carried the tag.
             for tag in tags:
                 if any(ch in tag for ch in "+#"):
-                    jieba.add_word(tag.strip().lower())
+                    custom_words.add(tag.strip().lower())
             categories = meta.get("categories", [])
 
             clean_body = clean_markdown(body)
@@ -616,37 +657,49 @@ def main():
     docs = []
     tier1_index = defaultdict(list)
     tier2_index = defaultdict(list)
+    work_items = []
+
+    for doc_id, post in enumerate(parsed_posts):
+        doc_entry = {
+            "title": post["title"],
+            "url": post["url"],
+            "date": post["date"],
+            "tags": post["tags"],
+        }
+        if post["summary"]:
+            doc_entry["summary"] = post["summary"]
+        if post.get("deprecated"):
+            doc_entry["deprecated"] = True
+        docs.append(doc_entry)
+        work_items.append((doc_id, (post["title"], *post["tags"], *post["categories"]), post["clean_body"]))
+
+    sorted_custom = sorted(custom_words)
+    chunk_size = 32
+    chunks = [work_items[i:i + chunk_size] for i in range(0, len(work_items), chunk_size)]
+    worker_count = 1 if len(work_items) < 128 or args.jobs <= 1 else min(args.jobs, len(chunks))
 
     with Progress("indexing", total=len(parsed_posts), mode=args.progress, unit="posts") as prog:
-        for doc_id, post in enumerate(prog.iter(parsed_posts)):
-            doc_entry = {
-                "title": post["title"],
-                "url": post["url"],
-                "date": post["date"],
-                "tags": post["tags"],
-            }
-            if post["summary"]:
-                doc_entry["summary"] = post["summary"]
-            if post.get("deprecated"):
-                doc_entry["deprecated"] = True
-            docs.append(doc_entry)
-
-            tier1_tokens = set()
-            for text in (post["title"], *post["tags"], *post["categories"]):
-                tier1_tokens |= tokenize(text, stop_words, fold_ords)
-            # The whole body unless the site asks for a limit: a word past the
-            # limit cannot be found, however plainly the post says it.
-            body = post["clean_body"]
-            if args.max_body_chars > 0:
-                body = body[: args.max_body_chars]
-            body_tokens = tokenize(body, stop_words, fold_ords)
-
-            for token in tier1_tokens:
-                tier1_index[token].append(doc_id)
-            # A term the post has in tier 1 stays out of its tier 2 list: search.js
-            # joins a term's two lists, and a doc id in both would be counted twice.
-            for token in body_tokens - tier1_tokens:
-                tier2_index[token].append(doc_id)
+        if worker_count == 1:
+            _init_tokenize_worker(stop_words, fold_ords, sorted_custom, args.max_body_chars)
+        with (
+            ProcessPoolExecutor(
+                max_workers=worker_count,
+                initializer=_init_tokenize_worker,
+                initargs=(stop_words, fold_ords, sorted_custom, args.max_body_chars),
+            )
+            if worker_count > 1
+            else nullcontext()
+        ) as pool:
+            stream = map(_tokenize_chunk, chunks) if pool is None else pool.map(_tokenize_chunk, chunks)
+            for chunk_res in stream:
+                for doc_id, tier1_tokens, tier2_tokens in chunk_res:
+                    for token in tier1_tokens:
+                        tier1_index[token].append(doc_id)
+                    # A term the post has in tier 1 stays out of its tier 2 list: search.js
+                    # joins a term's two lists, and a doc id in both would be counted twice.
+                    for token in tier2_tokens:
+                        tier2_index[token].append(doc_id)
+                prog.update(len(chunk_res))
 
     if args.single_file:
         # The same two tiers in one file. A term's lists do not overlap, but
@@ -677,6 +730,7 @@ def main():
         print(f"  - Total indexed posts: {len(docs)}")
         print(f"  - Tier 1 (Core):       {output_path} ({t1_size_kb:.1f} KB, {len(tier1_index)} terms)")
         print(f"  - Tier 2 (Body):       {output_body_path} ({t2_size_kb:.1f} KB, {len(tier2_index)} terms)")
+    report_elapsed(started)
 
 
 if __name__ == "__main__":

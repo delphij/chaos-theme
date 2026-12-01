@@ -39,11 +39,27 @@ def add_progress_args(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _format_elapsed(seconds: float) -> str:
-    if seconds < 60:
+def format_elapsed(seconds: float) -> str:
+    seconds = max(0.0, seconds)
+    ms = int(round(seconds * 1000))
+    if ms < 1000:
+        return f"{ms}ms"
+    if seconds < 9.995:
+        return f"{seconds:.2f}s"
+    if seconds < 59.95:
         return f"{seconds:.1f}s"
-    mins, secs = divmod(int(seconds), 60)
-    return f"{mins}m{secs:02d}s"
+    mins, secs = divmod(int(round(seconds)), 60)
+    if mins < 60:
+        return f"{mins}m{secs:02d}s"
+    hours, mins = divmod(mins, 60)
+    return f"{hours}h{mins:02d}m{secs:02d}s"
+
+
+def report_elapsed(start: float, stream: TextIO | None = None) -> None:
+    """Print total wall-clock duration since `start` (from `time.monotonic()`)."""
+    out = stream or sys.stderr
+    out.write(f"Elapsed: {format_elapsed(time.monotonic() - start)}\n")
+    out.flush()
 
 
 class Progress:
@@ -126,7 +142,7 @@ class Progress:
             self.stream.flush()
 
     def _format_line(self, detail: str = "", with_bar: bool = True) -> str:
-        elapsed = _format_elapsed(time.monotonic() - self._start)
+        elapsed = format_elapsed(time.monotonic() - self._start)
         unit_suffix = f" {self.unit}" if self.unit else ""
         if self.total > 0:
             ratio = min(1.0, self.current / self.total)

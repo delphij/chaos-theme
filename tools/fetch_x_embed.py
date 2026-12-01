@@ -42,11 +42,12 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 # Add auxmark to path and import core functions
 sys.path.insert(0, str(Path(__file__).parent))
-from _progress import Progress, add_progress_args
+from _progress import Progress, add_progress_args, report_elapsed
 from auxmark.modules.tweet_downloader import (
     BOOKMARKLET_JS,
     process_batch,
@@ -117,6 +118,8 @@ def main() -> int:
     if args.print_bookmarklet:
         print(BOOKMARKLET_JS)
         return 0
+
+    started = time.monotonic()
 
     # Auto-detect Hugo site root
     if args.data_dir is None:
@@ -192,6 +195,7 @@ def main() -> int:
         parser.print_help()
         return 1
 
+    report_elapsed(started)
     return 0 if success else 1
 
 

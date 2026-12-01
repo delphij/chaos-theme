@@ -47,11 +47,12 @@ import shutil
 import sys
 import tarfile
 import tempfile
+import time
 from urllib.parse import urlsplit
 import urllib.request
 from pathlib import Path
 
-from _progress import Progress, add_progress_args
+from _progress import Progress, add_progress_args, report_elapsed
 
 USER_AGENT = "chaos-fetch-webfonts/1.0 (+https://github.com/delphij/chaos-theme)"
 DEFAULT_DESCRIPTOR = Path(__file__).resolve().parent.parent / "assets" / "data" / "webfonts.json"
@@ -892,6 +893,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     add_progress_args(parser)
     args = parser.parse_args(argv)
+    started = time.monotonic()
 
     descriptor = json.loads(args.descriptor.read_text(encoding="utf-8"))
     url_prefix = descriptor.get("urlPrefix", "/_fonts") if args.url_prefix is None else args.url_prefix
@@ -924,6 +926,7 @@ def main(argv: list[str] | None = None) -> int:
     (args.css_out / "manifest.json").write_text(manifest_json, encoding="utf-8")
     if args.cleanup:
         cleanup_stale(specs, args.out, args.css_out)
+    report_elapsed(started)
     return 0
 
 

@@ -20,17 +20,19 @@ Hugo has no opinion about.
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 import html.entities
 from html.parser import HTMLParser
 import json
 import os
 import re
 import sys
+import time
 import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from _progress import Progress, add_progress_args
+from _progress import Progress, add_progress_args, report_elapsed
 
 CJK = re.compile(r'[㐀-䶿一-鿿぀-ヿ가-힯]')
 
@@ -842,18 +844,12 @@ def check_html_pages(public, content=None, max_em=26.0, jobs=1, progress_mode='a
     totals = _empty_html_stats()
     worker_count = max(1, min(jobs, len(chunks))) if chunks else 1
     with Progress('html-checks', total=total_files, mode=progress_mode, unit='pages') as prog:
-        if worker_count == 1:
-            stream = map(_scan_html_chunk, chunks)
+        with (ProcessPoolExecutor(max_workers=worker_count) if worker_count > 1 else nullcontext()) as pool:
+            stream = map(_scan_html_chunk, chunks) if pool is None else pool.map(_scan_html_chunk, chunks)
             for res in stream:
                 for k, v in res.items():
                     totals[k] += v
                 prog.update(res['count'])
-        else:
-            with ProcessPoolExecutor(max_workers=worker_count) as pool:
-                for res in pool.map(_scan_html_chunk, chunks):
-                    for k, v in res.items():
-                        totals[k] += v
-                    prog.update(res['count'])
 
     if totals['nav_wrong']:
         fail('nav-active', f'{len(totals["nav_wrong"])} page(s) mark a menu entry that is not their own '
@@ -915,6 +911,7 @@ def main():
                     help='parallel worker processes for HTML page checks (default: CPU count)')
     add_progress_args(ap)
     args = ap.parse_args()
+    started = time.monotonic()
 
     theme = Path(__file__).resolve().parent.parent
 
@@ -954,12 +951,13 @@ def main():
 
     if failures:
         print(f'\n{len(failures)} check(s) failed', file=sys.stderr)
-        return 1
-    if warnings:
-        print(f'\nall checks passed ({len(warnings)} warning(s))')
+        rc = 1
     else:
-        print(f'\nall checks passed')
-    return 0
+        suffix = f' ({len(warnings)} warning(s))' if warnings else ''
+        print(f'\nall checks passed{suffix}')
+        rc = 0
+    report_elapsed(started)
+    return rc
 
 
 if __name__ == '__main__':
