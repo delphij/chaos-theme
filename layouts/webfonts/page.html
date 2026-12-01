@@ -6,8 +6,13 @@
   <h1 class="post-title">{{ .Title }}</h1>
 
   <blockquote class="alert alert-note">
+    {{- if eq $f.type "npm" }}
+    <p class="alert-heading">{{ T "webfontsNpmNoticeTitle" }}</p>
+    <p>{{ T "webfontsNpmNoticeBody" }}</p>
+    {{- else }}
     <p class="alert-heading">{{ T "webfontsModNoticeTitle" }}</p>
     <p>{{ T "webfontsModNoticeBody" }}</p>
+    {{- end }}
   </blockquote>
 
   <dl class="dialogue script">

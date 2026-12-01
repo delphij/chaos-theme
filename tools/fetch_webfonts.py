@@ -681,6 +681,21 @@ def build_readme_txt(
 ) -> str:
     """Generate a plain-text provenance & modification notice for the font directory."""
     source_url = str(spec.get("url") or spec.get("tarball") or "")
+    if spec.get("type") == "npm":
+        notice_heading = "Distribution Notice:"
+        mod_lines = [
+            "Repackaged from upstream pre-sliced WOFF2 npm tarball by Chaos theme's",
+            "tools/fetch_webfonts.py (WOFF2 binary slices are distributed verbatim;",
+            "filenames shortened to base32hex and CSS normalized for Hugo Pipes).",
+        ]
+    else:
+        notice_heading = "Modification Notice:"
+        mod_lines = [
+            "Subsetted into frequency-tiered WOFF2 unicode-range slices with OpenType",
+            "layout features preserved by Chaos theme's tools/fetch_webfonts.py.",
+            "No glyph outlines were altered. Each .woff2 slice carries a per-file",
+            "modification notice in its OpenType name table (nameID 10).",
+        ]
     lines = [
         f"Font Family: {spec.get('family', '')}",
         f"Version:     {spec.get('version', '')}",
@@ -689,11 +704,8 @@ def build_readme_txt(
         f"SHA-512:     {spec.get('sha512', '')}",
         f"Slices:      {slice_count} WOFF2 unicode-range subsets (base32hex named)",
         "",
-        "Modification Notice:",
-        "Subsetted into frequency-tiered WOFF2 unicode-range slices with OpenType",
-        "layout features preserved by Chaos theme's tools/fetch_webfonts.py.",
-        "No glyph outlines were altered. Each .woff2 slice carries a per-file",
-        "modification notice in its OpenType name table (nameID 10).",
+        notice_heading,
+        *mod_lines,
         "",
         "Directory Index:",
         "See index.html in this directory for the complete slice listing and",

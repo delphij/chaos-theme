@@ -12,14 +12,14 @@
         "ko-kr": "카이위안 해서체 (간체 중국어, Regular 400)"
       },
       "role": "kai",
-      "type": "otf",
-      "version": "1",
+      "type": "npm",
+      "version": "2",
       "minorRev": 0,
       "sizeAdjust": "108%",
       "emSizeAdjust": "112%",
-      "url": "https://github.com/daizhige-org/kaiyuan-kai/releases/download/v0.0.3/kaiyuan-kai-sc.ttf",
-      "sha512": "sha512-VqLbeMpLrPDsbLTCDgix6HSd131kPE9N44xEmad6ea3bAGg6Yb+4AjZg+Z+YuSyJ9mLwLqzlRRpPryApMDlMgQ==",
-      "licenseUrl": "https://raw.githubusercontent.com/daizhige-org/kaiyuan-kai/v0.0.3/ARPHICPL.TXT"
+      "css": "kaiyuan-kai-sc.css",
+      "tarball": "https://registry.npmjs.org/@free-fonts/kaiyuan-kai-sc/-/kaiyuan-kai-sc-0.0.3.tgz",
+      "sha512": "sha512-wKUbOPUA2CSwfvTA4YJk/VpXOQytZjdm+b2OcS8aQFq9+rw2XulZ+xmWPiXEgQ8C849z8pTLt9v9qY9OnLHL3g=="
     },
     {
       "slug": "serif",
