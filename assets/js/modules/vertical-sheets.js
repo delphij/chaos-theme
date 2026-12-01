@@ -7,20 +7,44 @@
 // Re-paginates smoothly on container resize; degrades cleanly to a single
 // scrollable block when JS is unavailable.
 
-function getSheetBudget(el, availWidth) {
+// Measure the actual rendered pixel pitch of a single vertical-rl column using
+// a hidden `white-space: nowrap` clone of a body paragraph's text. Keeping the
+// full text length ensures Blink's TextAutosizer (as well as Android WeChat
+// `setTextZoom`, iOS WeChat `-webkit-text-size-adjust`, and Vivo font scaling)
+// applies identically, while `white-space: nowrap` guarantees exactly one
+// column—avoiding `Range.getClientRects()` quirks in WebKit vertical-rl.
+function measureRenderedColumnPitch(sheet) {
+  const sample = Array.from(sheet.children).find(
+    (c) => c.nodeName === 'P' && !c.classList.contains('v-title') && !c.classList.contains('quote-by')
+  ) || sheet.querySelector('p');
+  if (!sample) return parseFloat(getComputedStyle(sheet).lineHeight) || 0;
+
+  const probe = document.createElement('p');
+  probe.textContent = sample.textContent || '\u4e00';
+  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;white-space:nowrap;';
+  sheet.appendChild(probe);
+  const w = probe.getBoundingClientRect().width;
+  probe.remove();
+  return w > 0 ? w : (parseFloat(getComputedStyle(sheet).lineHeight) || 0);
+}
+
+function getSheetBudget(el, availWidth, colPx) {
   const cols = parseInt(el.dataset.cols || '', 10);
   if (cols > 0) {
     const cs = getComputedStyle(el);
-    const colW = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 2.3;
+    const colW = colPx || parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 2.3;
     const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
     return Math.min(availWidth, Math.floor(cols * colW + padX));
   }
   return availWidth;
 }
 
-function makeSheet(template, maxW, hasColCap) {
+function makeSheet(template, maxW, hasColCap, colPx) {
   const sheet = template.cloneNode(false);
   sheet.innerHTML = '';
+  if (colPx > 0) {
+    sheet.style.setProperty('--vertical-rule-pitch', `${colPx}px`);
+  }
   if (hasColCap) {
     sheet.style.width = `${maxW}px`;
   } else {
@@ -268,15 +292,23 @@ function layoutBook(entry) {
   const availW = Math.floor(book.clientWidth);
   if (availW <= 0) return;
 
-  const maxW = getSheetBudget(template, availW);
   const hasColCap = parseInt(template.dataset.cols || '', 10) > 0;
 
-  // Fast path: render all children in a single sheet first.
-  const firstSheet = makeSheet(template, maxW, false);
+  // Fast path: render all children in a single sheet first so we can measure
+  // the actual rendered column pitch (handling WebView text-zoom / TextAutosizer
+  // where `<p>` line-height may inflate independently of the container's `em`).
+  const firstSheet = makeSheet(template, availW, false, 0);
   for (const child of originalChildren) {
     firstSheet.appendChild(child.cloneNode(true));
   }
   stage.replaceChildren(firstSheet);
+
+  const colPx = measureRenderedColumnPitch(firstSheet);
+  if (colPx > 0) {
+    firstSheet.style.setProperty('--vertical-rule-pitch', `${colPx}px`);
+  }
+  const maxW = getSheetBudget(firstSheet, availW, colPx);
+  firstSheet.style.maxWidth = `${maxW}px`;
 
   if (!overflows(firstSheet, maxW)) {
     firstSheet.style.removeProperty('max-width');
@@ -290,7 +322,7 @@ function layoutBook(entry) {
   book.classList.add('is-paged');
   const sheets = [];
   const pushSheet = () => {
-    const s = makeSheet(template, maxW, hasColCap);
+    const s = makeSheet(template, maxW, hasColCap, colPx);
     sheets.push(s);
     stage.appendChild(s);
     return s;
@@ -380,17 +412,22 @@ export function initVerticalSheets() {
       originalChildren,
       horizontal: false,
       lastWidth: 0,
+      lastHeight: 0,
+    };
+    const recordSize = () => {
+      entry.lastWidth = Math.floor(book.clientWidth);
+      entry.lastHeight = Math.floor(book.clientHeight);
     };
     toggleBtn.addEventListener('click', () => {
       entry.horizontal = !entry.horizontal;
       syncToggleButton(entry);
       layoutBook(entry);
-      entry.lastWidth = Math.floor(book.clientWidth);
+      recordSize();
     });
     entries.push(entry);
     syncToggleButton(entry);
     layoutBook(entry);
-    entry.lastWidth = Math.floor(book.clientWidth);
+    recordSize();
   }
 
   if (!entries.length) return;
@@ -400,6 +437,7 @@ export function initVerticalSheets() {
       if (entry.horizontal) continue;
       layoutBook(entry);
       entry.lastWidth = Math.floor(entry.book.clientWidth);
+      entry.lastHeight = Math.floor(entry.book.clientHeight);
     }
   };
 
@@ -426,9 +464,11 @@ export function initVerticalSheets() {
       const entry = entries.find((e) => e.book === item.target);
       if (!entry || entry.horizontal) continue;
       const w = Math.floor(item.contentRect.width);
-      if (Math.abs(w - entry.lastWidth) < 2) continue;
-      entry.lastWidth = w;
+      const h = Math.floor(item.contentRect.height);
+      if (Math.abs(w - entry.lastWidth) < 2 && Math.abs(h - entry.lastHeight) < 2) continue;
       layoutBook(entry);
+      entry.lastWidth = Math.floor(entry.book.clientWidth);
+      entry.lastHeight = Math.floor(entry.book.clientHeight);
     }
   });
 

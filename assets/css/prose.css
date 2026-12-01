@@ -1486,13 +1486,14 @@
       /* Two layers so the column rules clip strictly to content-box (below
          the 天头 top margin and inside the generous side margins) while the
          paper tint fills the entire border-box card. */
+      --_rule-pitch: var(--vertical-rule-pitch, var(--vertical-col));
       background-image:
         repeating-linear-gradient(
           to left,
           transparent 0,
-          transparent calc(var(--vertical-col) - 1px),
-          var(--vertical-rule) calc(var(--vertical-col) - 1px),
-          var(--vertical-rule) var(--vertical-col)
+          transparent calc(var(--_rule-pitch) - 1px),
+          var(--vertical-rule) calc(var(--_rule-pitch) - 1px),
+          var(--vertical-rule) var(--_rule-pitch)
         ),
         linear-gradient(var(--blockquote-bg), var(--blockquote-bg));
       background-position: right top, 0 0;
@@ -1522,17 +1523,16 @@
 
     > p {
       margin: 0;
-      /* Explicit line-height overrides `:is(p, dd):has(ruby)` (prose.css) so
-         paragraphs with ruby keep the exact `--vertical-col` column pitch. */
-      line-height: var(--vertical-col);
+      /* Inherit the container's computed length line-height so paragraphs
+         (including ruby, `.v-title`, `.quote-by`, and WebView-inflated `<p>`)
+         stay locked to the exact `--vertical-col` column pitch. */
+      line-height: inherit;
     }
 
     > p.v-title {
-      margin: 0;
       color: var(--heading);
       font-size: 1.2em;
       font-weight: 600;
-      line-height: calc(var(--vertical-col) / 1.2);
       letter-spacing: 0.12em;
       text-indent: 1.75em;
     }
@@ -1542,10 +1542,8 @@
     }
 
     > p.quote-by {
-      margin: 0;
       color: var(--muted);
       font-size: 0.85em;
-      line-height: calc(var(--vertical-col) / 0.85);
       text-align: end;
     }
 
