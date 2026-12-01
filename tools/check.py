@@ -28,6 +28,8 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from _progress import Progress, add_progress_args
+
 CJK = re.compile(r'[㐀-䶿一-鿿぀-ヿ가-힯]')
 
 failures = []
@@ -931,30 +933,35 @@ def main():
                     help='site content directory, to allow intentional \\*\\* escapes (default: <public>/../content if present)')
     ap.add_argument('--max-math-em', type=float, default=26.0,
                     help='advisory width threshold in em for KaTeX display equations (0 disables; default: 26)')
+    add_progress_args(ap)
     args = ap.parse_args()
 
     theme = Path(__file__).resolve().parent.parent
 
-    check_i18n_parity(theme)
-    check_i18n_unused(theme)
-    check_version_parity(theme)
-    check_no_cjk_literals(theme)
-    check_no_url_attr_i18n(theme)
-    check_no_authored_inline_js(theme)
+    tasks = [
+        ('i18n-parity', lambda: check_i18n_parity(theme)),
+        ('i18n-unused', lambda: check_i18n_unused(theme)),
+        ('version-parity', lambda: check_version_parity(theme)),
+        ('cjk-literal', lambda: check_no_cjk_literals(theme)),
+        ('url-attr-i18n', lambda: check_no_url_attr_i18n(theme)),
+        ('authored-inline-js', lambda: check_no_authored_inline_js(theme)),
+    ]
     if args.public:
         public = args.public.resolve()
         content = args.content.resolve() if args.content else (
             public.parent / 'content' if (public.parent / 'content').is_dir() else None
         )
-        check_feed_whitespace(public)
-        check_xsl_wellformed(public)
-        check_nav_active(public)
-        check_search_links(public)
-        check_data_api_schemas(theme, public)
-        check_unparsed_strong(public, content)
-        check_unparsed_math(public, content)
-        check_schema_jsonld(public)
-        check_display_math_width(public, args.max_math_em)
+        tasks.extend([
+            ('feed-whitespace', lambda: check_feed_whitespace(public)),
+            ('xsl-wellformed', lambda: check_xsl_wellformed(public)),
+            ('nav-active', lambda: check_nav_active(public)),
+            ('search-links', lambda: check_search_links(public)),
+            ('data-api-schema', lambda: check_data_api_schemas(theme, public)),
+            ('unparsed-strong', lambda: check_unparsed_strong(public, content)),
+            ('unparsed-math', lambda: check_unparsed_math(public, content)),
+            ('schema-jsonld', lambda: check_schema_jsonld(public)),
+            ('display-math-width', lambda: check_display_math_width(public, args.max_math_em)),
+        ])
     else:
         notes.append('feed-whitespace: skipped (no --public)')
         notes.append('xsl-wellformed: skipped (no --public)')
@@ -965,6 +972,12 @@ def main():
         notes.append('unparsed-math: skipped (no --public)')
         notes.append('schema-jsonld: skipped (no --public)')
         notes.append('display-math-width: skipped (no --public)')
+
+    with Progress('check', total=len(tasks), mode=args.progress, unit='checks') as prog:
+        for name, fn in tasks:
+            prog.set_detail(name)
+            fn()
+            prog.update(1, detail=name)
 
     for n in notes:
         print(f'  ok    {n}')

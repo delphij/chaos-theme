@@ -25,6 +25,8 @@ import warnings
 from collections import defaultdict
 from urllib.parse import urlsplit
 
+from _progress import Progress, add_progress_args
+
 # Suppress invalid escape sequence warnings from vendored jieba on Python 3.12+
 warnings.filterwarnings("ignore", category=SyntaxWarning, module=".*jieba.*")
 
@@ -486,6 +488,7 @@ def main():
     parser.add_argument("--extra-stopwords", default="", help="Path to extra stopwords file (augments default)")
     parser.add_argument("--keep-traditional", action="store_true", help="Index Traditional Chinese characters as written instead of as their Simplified forms")
     parser.add_argument("--use-lastmod", action="store_true", help="Store lastmod instead of creation date in search results (auto-enabled when params.hidePostDate = true)")
+    add_progress_args(parser)
     args = parser.parse_args()
 
     content_dir = os.path.abspath(args.content)
@@ -553,51 +556,52 @@ def main():
     print(f"Reading the {len(pages)} pages Hugo publishes from {site_dir}...")
 
     parsed_posts = []
-    for page in pages:
-        filepath = os.path.join(site_dir, page["path"])
-        try:
-            with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
-                content = f.read()
-        except Exception as e:
-            sys.stderr.write(f"Warning: Failed to read {filepath}: {e}\n")
-            continue
+    with Progress("reading", total=len(pages), mode=args.progress, unit="pages") as prog:
+        for page in prog.iter(pages):
+            filepath = os.path.join(site_dir, page["path"])
+            try:
+                with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
+                    content = f.read()
+            except Exception as e:
+                sys.stderr.write(f"Warning: Failed to read {filepath}: {e}\n")
+                continue
 
-        meta, body = parse_frontmatter(content)
-        if meta.get("noindex", False) or meta.get("search_hidden", False):
-            continue
+            meta, body = parse_frontmatter(content)
+            if meta.get("noindex", False) or meta.get("search_hidden", False):
+                continue
 
-        title = page["title"].strip() or os.path.splitext(os.path.basename(filepath))[0]
-        # Hugo's zero date is a page without one. When hidePostDate is active,
-        # prefer front-matter lastmod, then git's last commit date, then date.
-        date = "" if page["date"].startswith("0001-") else page["date"][:10]
-        if use_lastmod:
-            fm_mod = meta.get("lastmod", "").strip()[:10]
-            git_mod = git_dates.get(page["path"], "")
-            date = fm_mod or git_mod or date
-        tags = meta.get("tags", [])
-        # A tag with a symbol in it (C++, C#) is taught to jieba as one word.
-        # Every post is read before any is tokenized below, so the word holds
-        # in all of them, whichever post carried the tag.
-        for tag in tags:
-            if any(ch in tag for ch in "+#"):
-                jieba.add_word(tag.strip().lower())
-        categories = meta.get("categories", [])
+            title = page["title"].strip() or os.path.splitext(os.path.basename(filepath))[0]
+            # Hugo's zero date is a page without one. When hidePostDate is active,
+            # prefer front-matter lastmod, then git's last commit date, then date.
+            date = "" if page["date"].startswith("0001-") else page["date"][:10]
+            if use_lastmod:
+                fm_mod = meta.get("lastmod", "").strip()[:10]
+                git_mod = git_dates.get(page["path"], "")
+                date = fm_mod or git_mod or date
+            tags = meta.get("tags", [])
+            # A tag with a symbol in it (C++, C#) is taught to jieba as one word.
+            # Every post is read before any is tokenized below, so the word holds
+            # in all of them, whichever post carried the tag.
+            for tag in tags:
+                if any(ch in tag for ch in "+#"):
+                    jieba.add_word(tag.strip().lower())
+            categories = meta.get("categories", [])
 
-        clean_body = clean_markdown(body)
-        # Only retain summary if explicitly set in front matter to keep docs payload compact
-        summary = meta.get("description", "").strip()
+            clean_body = clean_markdown(body)
+            # Only retain summary if explicitly set in front matter to keep docs payload compact
+            summary = meta.get("description", "").strip()
 
-        parsed_posts.append({
-            "title": title,
-            # A path, not the absolute permalink, so the index works on any host.
-            "url": urlsplit(page["permalink"]).path,
-            "date": date,
-            "summary": summary,
-            "tags": tags,
-            "categories": categories,
-            "clean_body": clean_body,
-            "deprecated": meta.get("deprecated", False),
-        })
+            parsed_posts.append({
+                "title": title,
+                # A path, not the absolute permalink, so the index works on any host.
+                "url": urlsplit(page["permalink"]).path,
+                "date": date,
+                "summary": summary,
+                "tags": tags,
+                "categories": categories,
+                "clean_body": clean_body,
+                "deprecated": meta.get("deprecated", False),
+            })
 
     # Newest first, and a post's position is its doc id. search.js breaks a tie
     # in score by the lower id, so by the newer post; and posts on a subject
@@ -613,35 +617,36 @@ def main():
     tier1_index = defaultdict(list)
     tier2_index = defaultdict(list)
 
-    for doc_id, post in enumerate(parsed_posts):
-        doc_entry = {
-            "title": post["title"],
-            "url": post["url"],
-            "date": post["date"],
-            "tags": post["tags"],
-        }
-        if post["summary"]:
-            doc_entry["summary"] = post["summary"]
-        if post.get("deprecated"):
-            doc_entry["deprecated"] = True
-        docs.append(doc_entry)
+    with Progress("indexing", total=len(parsed_posts), mode=args.progress, unit="posts") as prog:
+        for doc_id, post in enumerate(prog.iter(parsed_posts)):
+            doc_entry = {
+                "title": post["title"],
+                "url": post["url"],
+                "date": post["date"],
+                "tags": post["tags"],
+            }
+            if post["summary"]:
+                doc_entry["summary"] = post["summary"]
+            if post.get("deprecated"):
+                doc_entry["deprecated"] = True
+            docs.append(doc_entry)
 
-        tier1_tokens = set()
-        for text in (post["title"], *post["tags"], *post["categories"]):
-            tier1_tokens |= tokenize(text, stop_words, fold_ords)
-        # The whole body unless the site asks for a limit: a word past the
-        # limit cannot be found, however plainly the post says it.
-        body = post["clean_body"]
-        if args.max_body_chars > 0:
-            body = body[: args.max_body_chars]
-        body_tokens = tokenize(body, stop_words, fold_ords)
+            tier1_tokens = set()
+            for text in (post["title"], *post["tags"], *post["categories"]):
+                tier1_tokens |= tokenize(text, stop_words, fold_ords)
+            # The whole body unless the site asks for a limit: a word past the
+            # limit cannot be found, however plainly the post says it.
+            body = post["clean_body"]
+            if args.max_body_chars > 0:
+                body = body[: args.max_body_chars]
+            body_tokens = tokenize(body, stop_words, fold_ords)
 
-        for token in tier1_tokens:
-            tier1_index[token].append(doc_id)
-        # A term the post has in tier 1 stays out of its tier 2 list: search.js
-        # joins a term's two lists, and a doc id in both would be counted twice.
-        for token in body_tokens - tier1_tokens:
-            tier2_index[token].append(doc_id)
+            for token in tier1_tokens:
+                tier1_index[token].append(doc_id)
+            # A term the post has in tier 1 stays out of its tier 2 list: search.js
+            # joins a term's two lists, and a doc id in both would be counted twice.
+            for token in body_tokens - tier1_tokens:
+                tier2_index[token].append(doc_id)
 
     if args.single_file:
         # The same two tiers in one file. A term's lists do not overlap, but

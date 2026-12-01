@@ -51,6 +51,8 @@ from urllib.parse import urlsplit
 import urllib.request
 from pathlib import Path
 
+from _progress import Progress, add_progress_args
+
 USER_AGENT = "chaos-fetch-webfonts/1.0 (+https://github.com/delphij/chaos-theme)"
 DEFAULT_DESCRIPTOR = Path(__file__).resolve().parent.parent / "assets" / "data" / "webfonts.json"
 DEFAULT_FREQ_DICT = Path(__file__).resolve().parent / "vendor" / "jieba" / "dict.txt"
@@ -541,6 +543,7 @@ def assemble_from_otf(
     url_base: str,
     cache_dir: Path,
     jobs: int,
+    progress_mode: str = "auto",
 ) -> tuple[int, int, list[str], str, list[dict], str]:
     try:
         import logging
@@ -598,16 +601,17 @@ def assemble_from_otf(
         for idx, cps in enumerate(slices)
     ]
 
-    if worker_count == 1:
-        _init_slice_worker(str(source_path), PRESERVED_OT_FEATURES, modified_date)
-        results = [_slice_one_chunk(t) for t in tasks]
-    else:
-        with ProcessPoolExecutor(
-            max_workers=worker_count,
-            initializer=_init_slice_worker,
-            initargs=(str(source_path), PRESERVED_OT_FEATURES, modified_date),
-        ) as pool:
-            results = list(pool.map(_slice_one_chunk, tasks, chunksize=4))
+    with Progress(f"slicing {spec['slug']}", total=len(tasks), mode=progress_mode, unit="slices") as prog:
+        if worker_count == 1:
+            _init_slice_worker(str(source_path), PRESERVED_OT_FEATURES, modified_date)
+            results = [_slice_one_chunk(t) for t in prog.iter(tasks)]
+        else:
+            with ProcessPoolExecutor(
+                max_workers=worker_count,
+                initializer=_init_slice_worker,
+                initargs=(str(source_path), PRESERVED_OT_FEATURES, modified_date),
+            ) as pool:
+                results = list(prog.iter(pool.map(_slice_one_chunk, tasks, chunksize=4), total=len(tasks)))
 
     results.sort(key=lambda item: item[0])
     total_bytes = sum(size for _, _, size, _, _, _ in results)
@@ -682,6 +686,7 @@ def install_font(
     force: bool,
     cache_dir: Path,
     jobs: int,
+    progress_mode: str = "auto",
 ) -> dict:
     slug = validate_segment("slug", str(spec.get("slug", "")))
     version = validate_segment("version", str(spec.get("version", "")))
@@ -735,7 +740,7 @@ def install_font(
             )
         elif kind == "otf":
             slice_count, total_bytes, licenses_saved, css_text, files_info, modified_date = (
-                assemble_from_otf(spec, tmp_dir, url_base, cache_dir, jobs)
+                assemble_from_otf(spec, tmp_dir, url_base, cache_dir, jobs, progress_mode)
             )
         else:
             raise ValueError(f"Unsupported font descriptor type: {kind!r}")
@@ -885,6 +890,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Remove stale font directories/files under --out and --css-out not in the descriptor",
     )
+    add_progress_args(parser)
     args = parser.parse_args(argv)
 
     descriptor = json.loads(args.descriptor.read_text(encoding="utf-8"))
@@ -905,6 +911,7 @@ def main(argv: list[str] | None = None) -> int:
                 force=args.force,
                 cache_dir=args.cache_dir,
                 jobs=args.jobs,
+                progress_mode=args.progress,
             )
         )
 

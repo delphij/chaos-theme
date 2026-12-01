@@ -46,6 +46,7 @@ from pathlib import Path
 
 # Add auxmark to path and import core functions
 sys.path.insert(0, str(Path(__file__).parent))
+from _progress import Progress, add_progress_args
 from auxmark.modules.tweet_downloader import (
     BOOKMARKLET_JS,
     process_batch,
@@ -109,6 +110,7 @@ def main() -> int:
                         help='Keep t.co short links instead of expanding them')
     parser.add_argument('--data-dir', type=Path, default=None,
                         help='Data directory (default: auto-detect Hugo site root)')
+    add_progress_args(parser)
 
     args = parser.parse_args()
 
@@ -166,14 +168,16 @@ def main() -> int:
             assume_yes=args.yes
         )
     elif args.batch:
-        success = process_batch(
-            batch_file=args.batch,
-            data_dir=data_dir,
-            site_root=site_root,
-            defang=defang,
-            force=args.refresh,
-            expand_links=not args.no_expand_links
-        )
+        with Progress('tweets', mode=args.progress, unit='tweets') as prog:
+            success = process_batch(
+                batch_file=args.batch,
+                data_dir=data_dir,
+                site_root=site_root,
+                defang=defang,
+                force=args.refresh,
+                expand_links=not args.no_expand_links,
+                progress=prog
+            )
     elif args.input:
         success = process_single_tweet(
             tweet_input=args.input,

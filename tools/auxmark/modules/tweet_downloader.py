@@ -693,7 +693,8 @@ def process_batch(
     site_root: Path | None = None,
     defang: bool = True,
     force: bool = False,
-    expand_links: bool = True
+    expand_links: bool = True,
+    progress=None
 ) -> bool:
     """
     Process multiple tweets from a file (one URL/ID per line).
@@ -705,6 +706,7 @@ def process_batch(
         defang: Remove scripts and tracking
         force: Force refresh even if cached
         expand_links: Replace t.co short links with their destinations
+        progress: Optional Progress reporter from _progress.py
 
     Returns:
         True if all succeeded, False if any failed
@@ -716,8 +718,9 @@ def process_batch(
     with open(batch_file, 'r', encoding='utf-8') as f:
         lines = [line.strip() for line in f if line.strip() and not line.startswith('#')]
 
+    items = progress.iter(lines, total=len(lines)) if progress is not None else lines
     success_count = 0
-    for line in lines:
+    for line in items:
         if process_single_tweet(line, data_dir, site_root, defang, lang=None, force=force,
                                 expand_links=expand_links):
             success_count += 1
