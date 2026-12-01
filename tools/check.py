@@ -19,9 +19,11 @@ Hugo has no opinion about.
 """
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import html.entities
 from html.parser import HTMLParser
 import json
+import os
 import re
 import sys
 import urllib.parse
@@ -195,85 +197,60 @@ def check_no_authored_inline_js(theme):
                                   f'put it in assets/js/ and load it through foot/script.html')
 
 
-def check_nav_active(public):
-    """The menu's active entry is the page's own.
+_NAV_ATTRS_RE = re.compile(r'''([\w:-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))''')
+_NAV_RE = re.compile(r'<nav[^>]*main-links[^>]*>(.*?)</nav>', re.S)
+_CANONICAL_RE = re.compile(r'<link[^>]*rel=["\']?canonical["\']?[^>]*>', re.I)
+_PAGER_RE = re.compile(r'(?:^|/)page/\d+/$')
 
-    `aria-current="page"` is a per-page statement, so any template that renders
-    the header once and reuses it -- partialCached keyed on anything but the
-    page -- ships one page's highlight to every other page, silently and
-    nondeterministically, because Hugo renders pages in parallel. Nothing in a
-    build objects: the markup is valid, just wrong, and wrong in a way that
-    reaches screen readers.
 
-    The converse is checked too, because it is the same statement read the
-    other way and it is what an unresolvable menu says: entries configured
-    with `url` rather than `pageRef` carry no page for Hugo to compare, so
-    `IsMenuCurrent` is false everywhere and no page ever marks its own entry.
-    """
-    attrs_re = re.compile(r'''([\w:-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))''')
-    nav_re = re.compile(r'<nav[^>]*main-links[^>]*>(.*?)</nav>', re.S)
-    canonical_re = re.compile(r'<link[^>]*rel=["\']?canonical["\']?[^>]*>', re.I)
-    pager_re = re.compile(r'(?:^|/)page/\d+/$')
+def _nav_attrs(tag):
+    return {m.group(1).lower(): (m.group(2) or m.group(3) or m.group(4) or '')
+            for m in _NAV_ATTRS_RE.finditer(tag)}
 
-    def attrs(tag):
-        return {m.group(1).lower(): (m.group(2) or m.group(3) or m.group(4) or '')
-                for m in attrs_re.finditer(tag)}
 
-    def split_url(url):
-        """Host (empty when relative) and path, the path ending in a slash and
-        a pager folded onto the page it pages."""
-        host = ''
-        m = re.match(r'[a-z]+://([^/]*)', url, flags=re.I)
-        if m:
-            host, url = m.group(1), url[m.end():]
-        path = (url.split('?')[0].split('#')[0]) or '/'
-        if not path.endswith('/'):
-            path += '/'
-        return host, pager_re.sub('/', path)
+def _nav_split_url(url):
+    """Host (empty when relative) and path, the path ending in a slash and
+    a pager folded onto the page it pages."""
+    host = ''
+    m = re.match(r'[a-z]+://([^/]*)', url, flags=re.I)
+    if m:
+        host, url = m.group(1), url[m.end():]
+    path = (url.split('?')[0].split('#')[0]) or '/'
+    if not path.endswith('/'):
+        path += '/'
+    return host, _PAGER_RE.sub('/', path)
 
-    checked = 0
+
+def _check_nav_active_page(where, text):
+    """Per-page check for nav-active; returns (has_menu, wrong, unmarked)."""
+    nav = _NAV_RE.search(text)
+    if not nav:
+        return False, [], []
+    entries = [_nav_attrs(a) for a in re.findall(r'<a\s[^>]*>', nav.group(1))]
+    entries = [a for a in entries if a.get('href')]
+    if not entries:
+        return False, [], []
+    # The canonical link is what the page says its own URL is, and that is
+    # what a menu entry has to agree with. A page without one -- 404.html
+    # -- has no URL to compare against and is left alone.
+    m = _CANONICAL_RE.search(text)
+    if not m:
+        return False, [], []
+    host, own = _nav_split_url(_nav_attrs(m.group(0)).get('href', ''))
+    # An off-site entry -- the feed link, someone else's page -- is nobody's
+    # current page however its path reads.
+    here = [_nav_split_url(a['href']) for a in entries]
+    here = [path for h, path in here if h in ('', host)]
+    marked = [_nav_split_url(a['href'])[1] for a in entries
+              if a.get('aria-current') == 'page']
+    mine = [path for path in here if path == own]
     wrong, unmarked = [], []
-    for f in sorted(public.rglob('*.html')):
-        text = f.read_text(encoding='utf-8', errors='replace')
-        nav = nav_re.search(text)
-        if not nav:
-            continue
-        entries = [attrs(a) for a in re.findall(r'<a\s[^>]*>', nav.group(1))]
-        entries = [a for a in entries if a.get('href')]
-        if not entries:
-            continue
-        # The canonical link is what the page says its own URL is, and that is
-        # what a menu entry has to agree with. A page without one -- 404.html
-        # -- has no URL to compare against and is left alone.
-        m = canonical_re.search(text)
-        if not m:
-            continue
-        host, own = split_url(attrs(m.group(0)).get('href', ''))
-        where = f.relative_to(public)
-        # An off-site entry -- the feed link, someone else's page -- is nobody's
-        # current page however its path reads.
-        here = [split_url(a['href']) for a in entries]
-        here = [path for h, path in here if h in ('', host)]
-        marked = [split_url(a['href'])[1] for a in entries
-                  if a.get('aria-current') == 'page']
-        mine = [path for path in here if path == own]
-        checked += 1
-        if len(marked) > 1:
-            wrong.append(f'{where} marks {len(marked)} entries')
-        wrong += [f'{where} marks {href}, not {own}' for href in marked if href != own]
-        if mine and not marked:
-            unmarked.append(f'{where} ({mine[0]})')
-    # One failure per kind: a header rendered once gets every page wrong, and a
-    # menu Hugo cannot resolve misses every page it names. Either way the list
-    # is as long as the site, and the first few say all of it.
-    if wrong:
-        fail('nav-active', f'{len(wrong)} page(s) mark a menu entry that is not their own '
-                           f'-- is the header partialCached? {"; ".join(wrong[:3])}')
-    if unmarked:
-        fail('nav-active', f'{len(unmarked)} page(s) leave their own menu entry unmarked; '
-                           f'entries need pageRef rather than url for Hugo to recognise '
-                           f'them: {"; ".join(unmarked[:3])}')
-    notes.append(f'nav-active: {checked} page(s) with a menu')
+    if len(marked) > 1:
+        wrong.append(f'{where} marks {len(marked)} entries')
+    wrong += [f'{where} marks {href}, not {own}' for href in marked if href != own]
+    if mine and not marked:
+        unmarked.append(f'{where} ({mine[0]})')
+    return True, wrong, unmarked
 
 
 def check_feed_whitespace(public):
@@ -396,313 +373,217 @@ def _source_markdown_prose(public, content, html_file):
     return '\n'.join(chunks)
 
 
-def check_unparsed_strong(public, content=None):
-    """No unparsed Markdown `**` or misparsed nested `<strong>` in rendered prose.
+_SKIP_TAGS = {'code', 'pre', 'script', 'style', 'textarea', 'title', 'math', 'svg'}
+_BLOCK_TAGS = {'p', 'li', 'td', 'th', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+               'summary', 'dd', 'dt', 'figcaption', 'blockquote'}
+_STAR_RE = re.compile(r'(?<!\*)\*\*(?!\*)')
+_DOLLAR_RE = re.compile(r'(?<!\$)\$\$(?!\$)')
+_LATEX_RE = re.compile(r'\\(?:begin|end)\{[A-Za-z*]+\}|\\[()]')
 
-    Under CommonMark flanking delimiter rules, `**` adjacent to both a CJK
-    character and punctuation (such as `的**[link](url)**`, `大写**`M`**`,
-    `**Box 3（...）**与`, or `**3%–5%**的`) fails to open or close emphasis:
-    - When a single bold span fails, literal `**` leaks into the HTML.
-    - When two or more bold spans share a block and an earlier closing `**`
-      fails right-flanking (becoming a nested opener instead), Goldmark
-      consumes all `**` into nested `<strong>...<strong>...</strong>...</strong>`
-      with zero literal `**` left behind.
 
-    To avoid false positives on intentional literal asterisks:
-    - Code, pre, script, style, math/katex, and SVG subtrees are skipped.
-    - Outside `<strong>`, only paired `(?<!*)**(?!*)` (two or more within the
-      same block element) are flagged, so lone `**` markers and `***`/`****`
-      runs are ignored; inside `<strong>`, even a single `**` is flagged.
-    - When a `content/` directory is available (via `--content` or inferred
-      next to `--public`), escaped `\\*\\*` in the corresponding Markdown
-      source is subtracted so intentional `\\*\\*` in prose is never flagged.
-    """
-    skip_tags = {'code', 'pre', 'script', 'style', 'textarea', 'title', 'math', 'svg'}
-    block_tags = {'p', 'li', 'td', 'th', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-                  'summary', 'dd', 'dt', 'figcaption', 'blockquote'}
-    star_re = re.compile(r'(?<!\*)\*\*(?!\*)')
+def _match_snippet(text, m):
+    raw = text[max(0, m.start() - 16):min(len(text), m.end() + 24)].strip()
+    return re.sub(r'\s+', ' ', raw)
 
-    class BlockStarParser(HTMLParser):
-        def __init__(self):
-            super().__init__(convert_charrefs=True)
-            self.skip_depth = 0
-            self.skip_stack = []
-            self.blocks = []
-            self.strong_stack = []
-            self.hits = []
-            self.nested_hits = []
 
-        def handle_starttag(self, tag, attrs):
-            attr_map = dict(attrs)
-            classes = set((attr_map.get('class') or '').split())
-            is_skip = tag in skip_tags or 'katex' in classes
-            self.skip_stack.append(is_skip)
-            if is_skip:
-                self.skip_depth += 1
-            elif self.skip_depth == 0:
-                if tag in block_tags:
-                    self.blocks.append([])
-                elif tag == 'br':
-                    if self.blocks:
-                        self.blocks[-1].append('\n')
-                    if self.strong_stack:
-                        self.strong_stack[-1][0].append('\n')
-                if tag == 'strong':
-                    if self.strong_stack:
-                        self.strong_stack[-1][1] = True
-                    self.strong_stack.append([[], False])
+class _ProseLeakParser(HTMLParser):
+    """Single-pass HTML prose scanner for unparsed `**`, nested `<strong>`,
+    and unparsed math delimiters / LaTeX environments."""
 
-        def handle_endtag(self, tag):
-            if self.skip_stack:
-                if self.skip_stack.pop():
-                    self.skip_depth = max(0, self.skip_depth - 1)
-                    return
-            if self.skip_depth != 0:
-                return
-            if tag == 'strong' and self.strong_stack:
-                chunks, has_nested = self.strong_stack.pop()
-                text = ''.join(chunks)
-                if self.strong_stack:
-                    self.strong_stack[-1][0].append(text)
-                if has_nested and not self.strong_stack:
-                    snippet = re.sub(r'\s+', ' ', text).strip()[:60]
-                    self.nested_hits.append(snippet)
-                elif not self.strong_stack:
-                    matches = list(star_re.finditer(text))
-                    if len(matches) == 1:
-                        m = matches[0]
-                        snippet = text[max(0, m.start() - 16):min(len(text), m.end() + 24)].strip()
-                        snippet = re.sub(r'\s+', ' ', snippet)
-                        self.hits.append((1, snippet))
-            if tag in block_tags and self.blocks:
-                text = ''.join(self.blocks.pop())
-                matches = list(star_re.finditer(text))
-                if len(matches) >= 2:
-                    m = matches[0]
-                    snippet = text[max(0, m.start() - 16):min(len(text), m.end() + 24)].strip()
-                    snippet = re.sub(r'\s+', ' ', snippet)
-                    self.hits.append((len(matches), snippet))
+    def __init__(self, check_strong=True, check_math=True):
+        super().__init__(convert_charrefs=True)
+        self.check_strong = check_strong
+        self.check_math = check_math
+        self.skip_depth = 0
+        self.skip_stack = []
+        self.blocks = []
+        self.strong_stack = []
+        self.star_hits = []
+        self.nested_hits = []
+        self.dollar_hits = []
+        self.latex_hits = []
 
-        def handle_data(self, data):
-            if self.skip_depth == 0:
+    def handle_starttag(self, tag, attrs):
+        classes = set((dict(attrs).get('class') or '').split())
+        is_skip = tag in _SKIP_TAGS or 'katex' in classes
+        self.skip_stack.append(is_skip)
+        if is_skip:
+            self.skip_depth += 1
+        elif self.skip_depth == 0 and self.check_strong:
+            if tag in _BLOCK_TAGS:
+                self.blocks.append([])
+            elif tag == 'br':
                 if self.blocks:
-                    self.blocks[-1].append(data)
+                    self.blocks[-1].append('\n')
                 if self.strong_stack:
-                    self.strong_stack[-1][0].append(data)
+                    self.strong_stack[-1][0].append('\n')
+            if tag == 'strong':
+                if self.strong_stack:
+                    self.strong_stack[-1][1] = True
+                self.strong_stack.append([[], False])
 
-    def count_escaped_in_source(html_file):
-        raw = _source_markdown_prose(public, content, html_file)
-        return len(re.findall(r'\\\*\\\*', raw)) if raw else 0
+    def handle_endtag(self, tag):
+        if self.skip_stack and self.skip_stack.pop():
+            self.skip_depth = max(0, self.skip_depth - 1)
+            return
+        if self.skip_depth != 0 or not self.check_strong:
+            return
+        if tag == 'strong' and self.strong_stack:
+            chunks, has_nested = self.strong_stack.pop()
+            text = ''.join(chunks)
+            if self.strong_stack:
+                self.strong_stack[-1][0].append(text)
+            elif has_nested:
+                self.nested_hits.append(re.sub(r'\s+', ' ', text).strip()[:60])
+            else:
+                matches = list(_STAR_RE.finditer(text))
+                if len(matches) == 1:
+                    self.star_hits.append((1, _match_snippet(text, matches[0])))
+        if tag in _BLOCK_TAGS and self.blocks:
+            text = ''.join(self.blocks.pop())
+            matches = list(_STAR_RE.finditer(text))
+            if len(matches) >= 2:
+                self.star_hits.append((len(matches), _match_snippet(text, matches[0])))
 
-    checked = 0
-    offenders = []
-    nested_offenders = []
-    for f in sorted(public.rglob('*.html')):
-        checked += 1
-        parser = BlockStarParser()
-        parser.feed(f.read_text(encoding='utf-8', errors='replace'))
-        where = f.relative_to(public)
-        if parser.nested_hits:
-            nested_offenders.append(f'{where} ({parser.nested_hits[0]!r})')
-        if parser.hits:
-            total_stars = sum(n for n, _ in parser.hits)
-            if total_stars > count_escaped_in_source(f):
-                offenders.append(f'{where} ({parser.hits[0][1]!r})')
-
-    if offenders:
-        fail('unparsed-strong',
-             f'{len(offenders)} page(s) have unparsed `**` in prose '
-             f'(use `[**text**](url)`, move punctuation outside `**`, or add `\\ `): '
-             f'{"; ".join(offenders[:5])}')
-    if nested_offenders:
-        fail('nested-strong',
-             f'{len(nested_offenders)} page(s) have nested `<strong>` (usually a cross-paired CJK `**` boundary; '
-             f'move punctuation outside `**` or add `\\ `): '
-             f'{"; ".join(nested_offenders[:5])}')
-    if not offenders and not nested_offenders:
-        notes.append(f'unparsed-strong: {checked} page(s) clean')
-
-
-def check_unparsed_math(public, content=None):
-    """No unparsed math delimiters or LaTeX environments in rendered prose.
-
-    Goldmark's passthrough block parser can be interrupted by Markdown block
-    constructs inside a `$$...$$` block (for example a line starting with
-    `- `, `* `, `> `, `# `, or a blank line), splitting the formula into raw
-    paragraphs/lists and leaking literal `$$` and `\\begin{...}` into the HTML
-    without any Hugo warning.
-
-    To avoid false positives:
-    - Code, pre, script, style, textarea, title, math, svg, and `.katex`
-      subtrees are skipped.
-    - `(?<!$)\\$\\$(?!$)` ignores `$$$` runs (such as price ratings).
-    - When `content/` is available, escaped `\\$\\$` in the corresponding
-      Markdown source is subtracted so intentional `\\$\\$` in prose is allowed.
-    """
-    skip_tags = {'code', 'pre', 'script', 'style', 'textarea', 'title', 'math', 'svg'}
-    dollar_re = re.compile(r'(?<!\$)\$\$(?!\$)')
-    latex_re = re.compile(r'\\(?:begin|end)\{[A-Za-z*]+\}|\\[()]')
-
-    class MathLeakParser(HTMLParser):
-        def __init__(self):
-            super().__init__(convert_charrefs=True)
-            self.skip_depth = 0
-            self.skip_stack = []
-            self.dollar_hits = []
-            self.latex_hits = []
-
-        def handle_starttag(self, tag, attrs):
-            classes = set((dict(attrs).get('class') or '').split())
-            is_skip = tag in skip_tags or 'katex' in classes
-            self.skip_stack.append(is_skip)
-            if is_skip:
-                self.skip_depth += 1
-
-        def handle_endtag(self, tag):
-            if self.skip_stack:
-                if self.skip_stack.pop():
-                    self.skip_depth = max(0, self.skip_depth - 1)
-
-        def handle_data(self, data):
-            if self.skip_depth != 0:
-                return
-            for m in dollar_re.finditer(data):
-                snippet = data[max(0, m.start() - 16):min(len(data), m.end() + 24)].strip()
-                self.dollar_hits.append(re.sub(r'\s+', ' ', snippet))
-            for m in latex_re.finditer(data):
-                snippet = data[max(0, m.start() - 16):min(len(data), m.end() + 24)].strip()
-                self.latex_hits.append(re.sub(r'\s+', ' ', snippet))
-
-    checked = 0
-    offenders = []
-    for f in sorted(public.rglob('*.html')):
-        checked += 1
-        parser = MathLeakParser()
-        parser.feed(f.read_text(encoding='utf-8', errors='replace'))
-        where = f.relative_to(public)
-        hits = list(parser.latex_hits)
-        if parser.dollar_hits:
-            raw = _source_markdown_prose(public, content, f)
-            escaped = len(re.findall(r'\\\$\\\$', raw)) if raw else 0
-            if len(parser.dollar_hits) > escaped:
-                hits = parser.dollar_hits + hits
-        if hits:
-            offenders.append(f'{where} ({hits[0]!r})')
-
-    if offenders:
-        fail('unparsed-math',
-             f'{len(offenders)} page(s) have unparsed math delimiters or LaTeX in prose '
-             f'(check for Markdown block markers like `- ` inside `$$...$$`): '
-             f'{"; ".join(offenders[:5])}')
-    else:
-        notes.append(f'unparsed-math: {checked} page(s) clean')
+    def handle_data(self, data):
+        if self.skip_depth != 0:
+            return
+        if self.check_strong:
+            if self.blocks:
+                self.blocks[-1].append(data)
+            if self.strong_stack:
+                self.strong_stack[-1][0].append(data)
+        if self.check_math:
+            for m in _DOLLAR_RE.finditer(data):
+                self.dollar_hits.append(_match_snippet(data, m))
+            for m in _LATEX_RE.finditer(data):
+                self.latex_hits.append(_match_snippet(data, m))
 
 
-def check_schema_jsonld(public):
-    """Every JSON-LD block parses cleanly and satisfies required Schema.org fields.
+def _check_prose_leaks_page(f, where, text, public, content):
+    """Per-page check for unparsed `**`, nested `<strong>`, and math leaks."""
+    want_strong = '**' in text or '<strong' in text
+    want_math = '$$' in text or '\\' in text
+    if not want_strong and not want_math:
+        return None, None, None
+    parser = _ProseLeakParser(check_strong=want_strong, check_math=want_math)
+    parser.feed(text)
 
-    A parent section or taxonomy configured with `build.render: never` and no
-    front-matter `title` (for example a suppressed `/categories/_index.md`)
-    still resolves via `site.GetPage`, but has an empty `.Permalink` and
-    `.Title`. Appending it unconditionally emitted `{"name": "", "item": ""}`,
-    which Google Search Console flags as missing `name`/`item.name` in
-    `itemListElement`. Validates `BreadcrumbList`, `BlogPosting`, and `WebSite`
-    so broken structured data is caught at build time rather than by crawlers.
-    """
-    ld_re = re.compile(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', re.S | re.I)
+    raw = None
+    if parser.star_hits or parser.dollar_hits:
+        raw = _source_markdown_prose(public, content, f)
 
-    def non_empty_str(val):
-        return isinstance(val, str) and bool(val.strip())
+    nested = f'{where} ({parser.nested_hits[0]!r})' if parser.nested_hits else None
+    strong_off = None
+    if parser.star_hits:
+        total_stars = sum(n for n, _ in parser.star_hits)
+        escaped = len(re.findall(r'\\\*\\\*', raw)) if raw else 0
+        if total_stars > escaped:
+            strong_off = f'{where} ({parser.star_hits[0][1]!r})'
 
-    def is_http_url(val):
-        return isinstance(val, str) and val.startswith(('http://', 'https://')) and len(val) > 8
+    math_hits = list(parser.latex_hits)
+    if parser.dollar_hits:
+        escaped = len(re.findall(r'\\\$\\\$', raw)) if raw else 0
+        if len(parser.dollar_hits) > escaped:
+            math_hits = parser.dollar_hits + math_hits
+    math_off = f'{where} ({math_hits[0]!r})' if math_hits else None
+    return strong_off, nested, math_off
 
-    def has_entity_name(val):
-        if isinstance(val, dict):
-            return non_empty_str(val.get('name'))
-        if isinstance(val, list) and val:
-            return all(isinstance(v, dict) and non_empty_str(v.get('name')) for v in val)
-        return False
 
+_LD_RE = re.compile(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', re.S | re.I)
+
+
+def _non_empty_str(val):
+    return isinstance(val, str) and bool(val.strip())
+
+
+def _is_http_url(val):
+    return isinstance(val, str) and val.startswith(('http://', 'https://')) and len(val) > 8
+
+
+def _has_entity_name(val):
+    if isinstance(val, dict):
+        return _non_empty_str(val.get('name'))
+    if isinstance(val, list) and val:
+        return all(isinstance(v, dict) and _non_empty_str(v.get('name')) for v in val)
+    return False
+
+
+def _check_schema_jsonld_page(where, text):
+    """Per-page JSON-LD check; returns (has_ld, blocks, issues)."""
+    if 'application/ld+json' not in text:
+        return False, 0, []
+    matches = list(_LD_RE.finditer(text))
+    if not matches:
+        return False, 0, []
     blocks = 0
-    pages = 0
     issues = []
-    for f in sorted(public.rglob('*.html')):
-        text = f.read_text(encoding='utf-8', errors='replace')
-        matches = list(ld_re.finditer(text))
-        if not matches:
+    for m in matches:
+        try:
+            data = json.loads(m.group(1))
+        except json.JSONDecodeError as e:
+            issues.append(f'{where} (invalid JSON: {e.msg})')
             continue
-        pages += 1
-        where = f.relative_to(public)
-        for m in matches:
-            try:
-                data = json.loads(m.group(1))
-            except json.JSONDecodeError as e:
-                issues.append(f'{where} (invalid JSON: {e.msg})')
+        objs = data if isinstance(data, list) else [data]
+        for obj in objs:
+            blocks += 1
+            if not isinstance(obj, dict):
+                issues.append(f'{where} (JSON-LD entry is not an object)')
                 continue
-            objs = data if isinstance(data, list) else [data]
-            for obj in objs:
-                blocks += 1
-                if not isinstance(obj, dict):
-                    issues.append(f'{where} (JSON-LD entry is not an object)')
+            kind = obj.get('@type')
+            if not _non_empty_str(kind):
+                issues.append(f'{where} (missing @type)')
+                continue
+            if kind == 'BreadcrumbList':
+                items = obj.get('itemListElement')
+                if not isinstance(items, list) or not items:
+                    issues.append(f'{where} (BreadcrumbList has empty itemListElement)')
                     continue
-                kind = obj.get('@type')
-                if not non_empty_str(kind):
-                    issues.append(f'{where} (missing @type)')
-                    continue
-                if kind == 'BreadcrumbList':
-                    items = obj.get('itemListElement')
-                    if not isinstance(items, list) or not items:
-                        issues.append(f'{where} (BreadcrumbList has empty itemListElement)')
-                        continue
-                    prev_url = None
-                    for idx, entry in enumerate(items, 1):
-                        if not isinstance(entry, dict):
-                            issues.append(f'{where} (BreadcrumbList position {idx} is not an object)')
+                prev_url = None
+                for idx, entry in enumerate(items, 1):
+                    if not isinstance(entry, dict):
+                        issues.append(f'{where} (BreadcrumbList position {idx} is not an object)')
+                        break
+                    if entry.get('@type') != 'ListItem':
+                        issues.append(f'{where} (BreadcrumbList position {idx} has @type {entry.get("@type")!r})')
+                        break
+                    pos = entry.get('position')
+                    if type(pos) is not int or pos != idx:
+                        issues.append(f'{where} (BreadcrumbList expected position {idx}, got {pos!r})')
+                        break
+                    item = entry.get('item')
+                    item_url = item.get('@id') if isinstance(item, dict) else item
+                    item_name = item.get('name') if isinstance(item, dict) else None
+                    if not _non_empty_str(entry.get('name')) and not _non_empty_str(item_name):
+                        issues.append(f'{where} (BreadcrumbList position {idx} missing name)')
+                        break
+                    if item is not None or idx < len(items):
+                        if not _is_http_url(item_url):
+                            issues.append(f'{where} (BreadcrumbList position {idx} has invalid item URL {item_url!r})')
                             break
-                        if entry.get('@type') != 'ListItem':
-                            issues.append(f'{where} (BreadcrumbList position {idx} has @type {entry.get("@type")!r})')
+                        if item_url == prev_url:
+                            issues.append(f'{where} (BreadcrumbList position {idx} duplicates previous URL {item_url!r})')
                             break
-                        pos = entry.get('position')
-                        if type(pos) is not int or pos != idx:
-                            issues.append(f'{where} (BreadcrumbList expected position {idx}, got {pos!r})')
-                            break
-                        item = entry.get('item')
-                        item_url = item.get('@id') if isinstance(item, dict) else item
-                        item_name = item.get('name') if isinstance(item, dict) else None
-                        if not non_empty_str(entry.get('name')) and not non_empty_str(item_name):
-                            issues.append(f'{where} (BreadcrumbList position {idx} missing name)')
-                            break
-                        if item is not None or idx < len(items):
-                            if not is_http_url(item_url):
-                                issues.append(f'{where} (BreadcrumbList position {idx} has invalid item URL {item_url!r})')
-                                break
-                            if item_url == prev_url:
-                                issues.append(f'{where} (BreadcrumbList position {idx} duplicates previous URL {item_url!r})')
-                                break
-                            prev_url = item_url
-                elif kind == 'BlogPosting':
-                    if not non_empty_str(obj.get('headline')):
-                        issues.append(f'{where} (BlogPosting missing headline)')
-                    if not is_http_url(obj.get('url')):
-                        issues.append(f'{where} (BlogPosting has invalid url {obj.get("url")!r})')
-                    me = obj.get('mainEntityOfPage')
-                    if me is not None:
-                        me_id = me.get('@id') if isinstance(me, dict) else me
-                        if not is_http_url(me_id):
-                            issues.append(f'{where} (BlogPosting has invalid mainEntityOfPage {me_id!r})')
-                    for role in ('author', 'publisher'):
-                        if role in obj and not has_entity_name(obj[role]):
-                            issues.append(f'{where} (BlogPosting {role} missing name)')
-                elif kind == 'WebSite':
-                    if not non_empty_str(obj.get('name')):
-                        issues.append(f'{where} (WebSite missing name)')
-                    if not is_http_url(obj.get('url')):
-                        issues.append(f'{where} (WebSite has invalid url {obj.get("url")!r})')
-    if issues:
-        fail('schema-jsonld', f'{len(issues)} issue(s) in JSON-LD structured data: {"; ".join(issues[:5])}')
-    else:
-        notes.append(f'schema-jsonld: {blocks} block(s) across {pages} page(s) clean')
+                        prev_url = item_url
+            elif kind == 'BlogPosting':
+                if not _non_empty_str(obj.get('headline')):
+                    issues.append(f'{where} (BlogPosting missing headline)')
+                if not _is_http_url(obj.get('url')):
+                    issues.append(f'{where} (BlogPosting has invalid url {obj.get("url")!r})')
+                me = obj.get('mainEntityOfPage')
+                if me is not None:
+                    me_id = me.get('@id') if isinstance(me, dict) else me
+                    if not _is_http_url(me_id):
+                        issues.append(f'{where} (BlogPosting has invalid mainEntityOfPage {me_id!r})')
+                for role in ('author', 'publisher'):
+                    if role in obj and not _has_entity_name(obj[role]):
+                        issues.append(f'{where} (BlogPosting {role} missing name)')
+            elif kind == 'WebSite':
+                if not _non_empty_str(obj.get('name')):
+                    issues.append(f'{where} (WebSite missing name)')
+                if not _is_http_url(obj.get('url')):
+                    issues.append(f'{where} (WebSite has invalid url {obj.get("url")!r})')
+    return True, blocks, issues
 
 
 _JSON_TYPES = {'int': int, 'str': str, 'list': list, 'dict': dict}
@@ -792,134 +673,231 @@ def check_data_api_schemas(theme: Path, public: Path):
         notes.append(f'data-api-schema: v{version}, {len(targets)} file(s) clean')
 
 
-def check_display_math_width(public, max_em=26.0):
-    """Warn on wide KaTeX display equations likely to overflow narrow viewports.
+_XML_ENTITIES = {'amp', 'lt', 'gt', 'quot', 'apos'}
+_NAMED_ENT_RE = re.compile(r'&([A-Za-z][A-Za-z0-9]+);')
+_UNQUOTED_ATTR_RE = re.compile(r'(\s[\w:-]+)=([^"\'\s>]+)')
+_DISPLAY_MATH_RE = re.compile(r'<span class="?katex-display"?>.*?(<math\b.*?</math>)', re.S)
 
-    KaTeX sets white-space: nowrap on display math, so long single-line chains
-    force horizontal scrolling on phones (where a ~375px viewport fits roughly
-    18-20em of display math). Because KaTeX embeds a complete MathML tree
-    inside every .katex-display block, we can estimate visual width in em
-    without a headless browser: <mfrac> takes max(num, den), <mtable> takes
-    the sum of column maxima across aligned rows, and scripts scale by 0.7.
 
-    This is an advisory check (warnings only, never fails the build), because
-    font metrics are approximate and some formulas (wide roots or matrices)
-    cannot be split.
-    """
-    if max_em <= 0:
-        notes.append('display-math-width: skipped (--max-math-em <= 0)')
-        return
-
-    xml_entities = {'amp', 'lt', 'gt', 'quot', 'apos'}
-    named_ent_re = re.compile(r'&([A-Za-z][A-Za-z0-9]+);')
-    unquoted_attr_re = re.compile(r'(\s[\w:-]+)=([^"\'\s>]+)')
-    display_re = re.compile(r'<span class="?katex-display"?>.*?(<math\b.*?</math>)', re.S)
-
-    def _fix_entity(m):
-        name = m.group(1)
-        if name in xml_entities:
-            return m.group(0)
-        ch = html.entities.html5.get(name + ';')
-        if ch and len(ch) == 1:
-            return f'&#{ord(ch)};'
+def _fix_xml_entity(m):
+    name = m.group(1)
+    if name in _XML_ENTITIES:
         return m.group(0)
+    ch = html.entities.html5.get(name + ';')
+    if ch and len(ch) == 1:
+        return f'&#{ord(ch)};'
+    return m.group(0)
 
-    def _text_em(s):
-        w = 0.0
-        for ch in s:
-            if ch.isspace():
-                w += 0.25
-            elif CJK.match(ch):
-                w += 1.0
-            elif ch in 'il1.,|!:;':
-                w += 0.32
-            elif ch in 'mwMW':
-                w += 0.78
-            else:
-                w += 0.54
-        return w
 
-    def _mml_em(el, scale=1.0):
-        tag = el.tag.split('}')[-1]
-        if tag == 'annotation':
+def _math_text_em(s):
+    w = 0.0
+    for ch in s:
+        if ch.isspace():
+            w += 0.25
+        elif CJK.match(ch):
+            w += 1.0
+        elif ch in 'il1.,|!:;':
+            w += 0.32
+        elif ch in 'mwMW':
+            w += 0.78
+        else:
+            w += 0.54
+    return w
+
+
+def _mml_em(el, scale=1.0):
+    tag = el.tag.split('}')[-1]
+    if tag == 'annotation':
+        return 0.0
+    if tag == 'mspace':
+        m = re.match(r'([0-9.]+)em', el.attrib.get('width', ''))
+        return float(m.group(1)) * scale if m else 0.0
+    if tag in ('mi', 'mn', 'mtext'):
+        return _math_text_em((el.text or '').strip()) * scale
+    if tag == 'mo':
+        t = (el.text or '').strip()
+        if t in ('=', '≈', '≠', '≤', '≥', '<', '>', '∈', '→', '⇒', '⟺', '≡'):
+            return (_math_text_em(t) + 0.55) * scale
+        if t in ('+', '−', '-', '×', '⋅', '·', '±'):
+            return (_math_text_em(t) + 0.44) * scale
+        if t in (',', ';'):
+            return 0.45 * scale
+        return (_math_text_em(t) + 0.1) * scale
+    kids = list(el)
+    if tag == 'mfrac':
+        return max((_mml_em(k, scale * 0.9) for k in kids), default=0.0) + 0.3 * scale
+    if tag == 'msqrt':
+        return sum(_mml_em(k, scale) for k in kids) + 0.9 * scale
+    if tag == 'mroot':
+        return (_mml_em(kids[0], scale) if kids else 0.0) + 1.0 * scale
+    if tag in ('msub', 'msup'):
+        base = _mml_em(kids[0], scale) if len(kids) > 0 else 0.0
+        scr = _mml_em(kids[1], scale * 0.7) if len(kids) > 1 else 0.0
+        return base + scr
+    if tag == 'msubsup':
+        base = _mml_em(kids[0], scale) if len(kids) > 0 else 0.0
+        s1 = _mml_em(kids[1], scale * 0.7) if len(kids) > 1 else 0.0
+        s2 = _mml_em(kids[2], scale * 0.7) if len(kids) > 2 else 0.0
+        return base + max(s1, s2)
+    if tag in ('mover', 'munder', 'munderover'):
+        return max((_mml_em(k, scale * (1.0 if i == 0 else 0.7)) for i, k in enumerate(kids)), default=0.0)
+    if tag == 'mtable':
+        rows = [r for r in kids if r.tag.split('}')[-1] == 'mtr']
+        if not rows:
             return 0.0
-        if tag == 'mspace':
-            m = re.match(r'([0-9.]+)em', el.attrib.get('width', ''))
-            return float(m.group(1)) * scale if m else 0.0
-        if tag in ('mi', 'mn', 'mtext'):
-            return _text_em((el.text or '').strip()) * scale
-        if tag == 'mo':
-            t = (el.text or '').strip()
-            if t in ('=', '≈', '≠', '≤', '≥', '<', '>', '∈', '→', '⇒', '⟺', '≡'):
-                return (_text_em(t) + 0.55) * scale
-            if t in ('+', '−', '-', '×', '⋅', '·', '±'):
-                return (_text_em(t) + 0.44) * scale
-            if t in (',', ';'):
-                return 0.45 * scale
-            return (_text_em(t) + 0.1) * scale
-        kids = list(el)
-        if tag == 'mfrac':
-            return max((_mml_em(k, scale * 0.9) for k in kids), default=0.0) + 0.3 * scale
-        if tag == 'msqrt':
-            return sum(_mml_em(k, scale) for k in kids) + 0.9 * scale
-        if tag == 'mroot':
-            return (_mml_em(kids[0], scale) if kids else 0.0) + 1.0 * scale
-        if tag in ('msub', 'msup'):
-            base = _mml_em(kids[0], scale) if len(kids) > 0 else 0.0
-            scr = _mml_em(kids[1], scale * 0.7) if len(kids) > 1 else 0.0
-            return base + scr
-        if tag == 'msubsup':
-            base = _mml_em(kids[0], scale) if len(kids) > 0 else 0.0
-            s1 = _mml_em(kids[1], scale * 0.7) if len(kids) > 1 else 0.0
-            s2 = _mml_em(kids[2], scale * 0.7) if len(kids) > 2 else 0.0
-            return base + max(s1, s2)
-        if tag in ('mover', 'munder', 'munderover'):
-            return max((_mml_em(k, scale * (1.0 if i == 0 else 0.7)) for i, k in enumerate(kids)), default=0.0)
-        if tag == 'mtable':
-            rows = [r for r in kids if r.tag.split('}')[-1] == 'mtr']
-            if not rows:
-                return 0.0
-            col_w = []
-            for r in rows:
-                cells = [c for c in r if c.tag.split('}')[-1] == 'mtd']
-                for ci, c in enumerate(cells):
-                    cw = _mml_em(c, scale)
-                    if ci >= len(col_w):
-                        col_w.append(cw)
-                    else:
-                        col_w[ci] = max(col_w[ci], cw)
-            return sum(col_w) + max(0, len(col_w) - 1) * 0.4 * scale
-        return sum(_mml_em(k, scale) for k in kids)
+        col_w = []
+        for r in rows:
+            cells = [c for c in r if c.tag.split('}')[-1] == 'mtd']
+            for ci, c in enumerate(cells):
+                cw = _mml_em(c, scale)
+                if ci >= len(col_w):
+                    col_w.append(cw)
+                else:
+                    col_w[ci] = max(col_w[ci], cw)
+        return sum(col_w) + max(0, len(col_w) - 1) * 0.4 * scale
+    return sum(_mml_em(k, scale) for k in kids)
 
+
+def _check_display_math_width_page(f, text, public, max_em):
+    """Per-page display-math-width check; returns (total, wide)."""
+    if max_em <= 0 or f.name != 'index.html' or 'katex-display' not in text:
+        return 0, []
+    rel = f.parent.relative_to(public).as_posix() + '/' if f.parent != public else '/'
     total = 0
     wide = []
-    for f in sorted(public.rglob('index.html')):
-        text = f.read_text(encoding='utf-8', errors='replace')
-        if 'katex-display' not in text:
+    for m in _DISPLAY_MATH_RE.finditer(text):
+        total += 1
+        mml = _UNQUOTED_ATTR_RE.sub(r'\1="\2"', m.group(1))
+        mml = _NAMED_ENT_RE.sub(_fix_xml_entity, mml)
+        try:
+            root = ET.fromstring(mml)
+        except ET.ParseError:
             continue
-        rel = f.parent.relative_to(public).as_posix() + '/' if f.parent != public else '/'
-        for m in display_re.finditer(text):
-            total += 1
-            mml = unquoted_attr_re.sub(r'\1="\2"', m.group(1))
-            mml = named_ent_re.sub(_fix_entity, mml)
-            try:
-                root = ET.fromstring(mml)
-            except ET.ParseError:
-                continue
-            w = _mml_em(root)
-            if w > max_em:
-                ann = root.find('.//{*}annotation')
-                tex = ' '.join((ann.text or '').split()) if ann is not None else ''
-                if len(tex) > 64:
-                    tex = tex[:61] + '...'
-                wide.append((w, rel, tex))
+        w = _mml_em(root)
+        if w > max_em:
+            ann = root.find('.//{*}annotation')
+            tex = ' '.join((ann.text or '').split()) if ann is not None else ''
+            if len(tex) > 64:
+                tex = tex[:61] + '...'
+            wide.append((w, rel, tex))
+    return total, wide
 
-    if wide:
-        wide.sort(reverse=True)
-        for w, rel, tex in wide:
+
+def _empty_html_stats():
+    return {
+        'count': 0,
+        'nav_checked': 0, 'nav_wrong': [], 'nav_unmarked': [],
+        'strong_offenders': [], 'nested_offenders': [],
+        'math_offenders': [],
+        'ld_pages': 0, 'ld_blocks': 0, 'ld_issues': [],
+        'math_total': 0, 'math_wide': [],
+    }
+
+
+def _scan_html_chunk(task):
+    """Map worker: read each HTML file once and run all 5 per-page checks."""
+    paths, public, content, max_em = task
+    out = _empty_html_stats()
+    out['count'] = len(paths)
+    for f in paths:
+        text = f.read_text(encoding='utf-8', errors='replace')
+        where = f.relative_to(public)
+
+        has_menu, wrong, unmarked = _check_nav_active_page(where, text)
+        if has_menu:
+            out['nav_checked'] += 1
+            out['nav_wrong'].extend(wrong)
+            out['nav_unmarked'].extend(unmarked)
+
+        strong_off, nested, math_off = _check_prose_leaks_page(f, where, text, public, content)
+        if strong_off:
+            out['strong_offenders'].append(strong_off)
+        if nested:
+            out['nested_offenders'].append(nested)
+        if math_off:
+            out['math_offenders'].append(math_off)
+
+        has_ld, blocks, issues = _check_schema_jsonld_page(where, text)
+        if has_ld:
+            out['ld_pages'] += 1
+            out['ld_blocks'] += blocks
+            out['ld_issues'].extend(issues)
+
+        mtotal, mwide = _check_display_math_width_page(f, text, public, max_em)
+        out['math_total'] += mtotal
+        out['math_wide'].extend(mwide)
+    return out
+
+
+def check_html_pages(public, content=None, max_em=26.0, jobs=1, progress_mode='auto'):
+    """Single-pass parallel map-reduce across all rendered HTML pages."""
+    html_files = sorted(public.rglob('*.html'))
+    total_files = len(html_files)
+    chunk_size = 64
+    chunks = [
+        (html_files[i:i + chunk_size], public, content, max_em)
+        for i in range(0, total_files, chunk_size)
+    ]
+
+    totals = _empty_html_stats()
+    worker_count = max(1, min(jobs, len(chunks))) if chunks else 1
+    with Progress('html-checks', total=total_files, mode=progress_mode, unit='pages') as prog:
+        if worker_count == 1:
+            stream = map(_scan_html_chunk, chunks)
+            for res in stream:
+                for k, v in res.items():
+                    totals[k] += v
+                prog.update(res['count'])
+        else:
+            with ProcessPoolExecutor(max_workers=worker_count) as pool:
+                for res in pool.map(_scan_html_chunk, chunks):
+                    for k, v in res.items():
+                        totals[k] += v
+                    prog.update(res['count'])
+
+    if totals['nav_wrong']:
+        fail('nav-active', f'{len(totals["nav_wrong"])} page(s) mark a menu entry that is not their own '
+                           f'-- is the header partialCached? {"; ".join(totals["nav_wrong"][:3])}')
+    if totals['nav_unmarked']:
+        fail('nav-active', f'{len(totals["nav_unmarked"])} page(s) leave their own menu entry unmarked; '
+                           f'entries need pageRef rather than url for Hugo to recognise '
+                           f'them: {"; ".join(totals["nav_unmarked"][:3])}')
+    notes.append(f'nav-active: {totals["nav_checked"]} page(s) with a menu')
+
+    if totals['strong_offenders']:
+        fail('unparsed-strong',
+             f'{len(totals["strong_offenders"])} page(s) have unparsed `**` in prose '
+             f'(use `[**text**](url)`, move punctuation outside `**`, or add `\\ `): '
+             f'{"; ".join(totals["strong_offenders"][:5])}')
+    if totals['nested_offenders']:
+        fail('nested-strong',
+             f'{len(totals["nested_offenders"])} page(s) have nested `<strong>` (usually a cross-paired CJK `**` boundary; '
+             f'move punctuation outside `**` or add `\\ `): '
+             f'{"; ".join(totals["nested_offenders"][:5])}')
+    if not totals['strong_offenders'] and not totals['nested_offenders']:
+        notes.append(f'unparsed-strong: {total_files} page(s) clean')
+
+    if totals['math_offenders']:
+        fail('unparsed-math',
+             f'{len(totals["math_offenders"])} page(s) have unparsed math delimiters or LaTeX in prose '
+             f'(check for Markdown block markers like `- ` inside `$$...$$`): '
+             f'{"; ".join(totals["math_offenders"][:5])}')
+    else:
+        notes.append(f'unparsed-math: {total_files} page(s) clean')
+
+    if totals['ld_issues']:
+        fail('schema-jsonld', f'{len(totals["ld_issues"])} issue(s) in JSON-LD structured data: {"; ".join(totals["ld_issues"][:5])}')
+    else:
+        notes.append(f'schema-jsonld: {totals["ld_blocks"]} block(s) across {totals["ld_pages"]} page(s) clean')
+
+    if max_em <= 0:
+        notes.append('display-math-width: skipped (--max-math-em <= 0)')
+    elif totals['math_wide']:
+        totals['math_wide'].sort(reverse=True)
+        for w, rel, tex in totals['math_wide']:
             warn('display-math-width', f'{rel} (~{w:.1f}em > {max_em:g}em): {tex}')
-    elif total:
-        notes.append(f'display-math-width: {total} display equation(s) <= ~{max_em:g}em')
+    elif totals['math_total']:
+        notes.append(f'display-math-width: {totals["math_total"]} display equation(s) <= ~{max_em:g}em')
     else:
         notes.append('display-math-width: no display equations')
 
@@ -933,35 +911,29 @@ def main():
                     help='site content directory, to allow intentional \\*\\* escapes (default: <public>/../content if present)')
     ap.add_argument('--max-math-em', type=float, default=26.0,
                     help='advisory width threshold in em for KaTeX display equations (0 disables; default: 26)')
+    ap.add_argument('--jobs', '-j', type=int, default=os.cpu_count() or 1,
+                    help='parallel worker processes for HTML page checks (default: CPU count)')
     add_progress_args(ap)
     args = ap.parse_args()
 
     theme = Path(__file__).resolve().parent.parent
 
-    tasks = [
-        ('i18n-parity', lambda: check_i18n_parity(theme)),
-        ('i18n-unused', lambda: check_i18n_unused(theme)),
-        ('version-parity', lambda: check_version_parity(theme)),
-        ('cjk-literal', lambda: check_no_cjk_literals(theme)),
-        ('url-attr-i18n', lambda: check_no_url_attr_i18n(theme)),
-        ('authored-inline-js', lambda: check_no_authored_inline_js(theme)),
-    ]
+    check_i18n_parity(theme)
+    check_i18n_unused(theme)
+    check_version_parity(theme)
+    check_no_cjk_literals(theme)
+    check_no_url_attr_i18n(theme)
+    check_no_authored_inline_js(theme)
     if args.public:
         public = args.public.resolve()
         content = args.content.resolve() if args.content else (
             public.parent / 'content' if (public.parent / 'content').is_dir() else None
         )
-        tasks.extend([
-            ('feed-whitespace', lambda: check_feed_whitespace(public)),
-            ('xsl-wellformed', lambda: check_xsl_wellformed(public)),
-            ('nav-active', lambda: check_nav_active(public)),
-            ('search-links', lambda: check_search_links(public)),
-            ('data-api-schema', lambda: check_data_api_schemas(theme, public)),
-            ('unparsed-strong', lambda: check_unparsed_strong(public, content)),
-            ('unparsed-math', lambda: check_unparsed_math(public, content)),
-            ('schema-jsonld', lambda: check_schema_jsonld(public)),
-            ('display-math-width', lambda: check_display_math_width(public, args.max_math_em)),
-        ])
+        check_feed_whitespace(public)
+        check_xsl_wellformed(public)
+        check_search_links(public)
+        check_data_api_schemas(theme, public)
+        check_html_pages(public, content, args.max_math_em, args.jobs, args.progress)
     else:
         notes.append('feed-whitespace: skipped (no --public)')
         notes.append('xsl-wellformed: skipped (no --public)')
@@ -972,12 +944,6 @@ def main():
         notes.append('unparsed-math: skipped (no --public)')
         notes.append('schema-jsonld: skipped (no --public)')
         notes.append('display-math-width: skipped (no --public)')
-
-    with Progress('check', total=len(tasks), mode=args.progress, unit='checks') as prog:
-        for name, fn in tasks:
-            prog.set_detail(name)
-            fn()
-            prog.update(1, detail=name)
 
     for n in notes:
         print(f'  ok    {n}')
