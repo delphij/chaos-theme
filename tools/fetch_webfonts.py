@@ -360,13 +360,25 @@ def build_em_alias_rules(rules: list[str], family: str, em_size_adjust: str = "1
     return em_rules
 
 
+_FONT_FACE_PROP_ORDER = {
+    prop: idx
+    for idx, prop in enumerate(
+        ("font-family", "font-style", "font-weight", "size-adjust", "font-display", "src", "unicode-range")
+    )
+}
+
+
 def process_css(
     css_text: str,
     css_member_dir: str,
     url_base: str,
     em_family: str = "",
+    size_adjust: str = "",
+    em_size_adjust: str = "106%",
+    font_display: str = "swap",
 ) -> tuple[str, dict[str, str]]:
-    """Strip comments and non-woff2 fallbacks, rewrite URLs, and collect woff2 map."""
+    """Strip comments and non-woff2 fallbacks, rename slices to short base32hex
+    filenames, apply spec overrides, and collect the tar_path -> filename map."""
     cleaned = COMMENT_RE.sub("", css_text)
     woff2_members: dict[str, str] = {}
     rules: list[str] = []
@@ -381,11 +393,11 @@ def process_css(
         tar_path = posixpath.normpath(posixpath.join(css_member_dir, rel_href))
         if tar_path.startswith("/") or tar_path.startswith(".."):
             raise ValueError(f"Unsafe relative font path in CSS: {rel_href!r}")
-        filename = validate_segment("woff2 filename", posixpath.basename(tar_path))
-        woff2_members[tar_path] = filename
+        if tar_path not in woff2_members:
+            woff2_members[tar_path] = f"{encode_base32hex(len(woff2_members))}.woff2"
+        filename = woff2_members[tar_path]
 
-        decls: list[str] = []
-        has_display = False
+        props: dict[str, str] = {}
         for raw_decl in body.split(";"):
             raw_decl = raw_decl.strip()
             if not raw_decl or ":" not in raw_decl:
@@ -394,24 +406,22 @@ def process_css(
             prop = prop.strip().lower()
             val = re.sub(r"\s+", " ", val.strip())
             if prop == "src":
-                decls.append(f"src:url('{filename}') format('woff2')")
-            elif prop == "font-display":
-                decls.append("font-display:swap")
-                has_display = True
+                props[prop] = f"url('{filename}') format('woff2')"
             elif prop == "unicode-range":
-                val = re.sub(r"\s*,\s*", ",", val)
-                decls.append(f"unicode-range:{val}")
+                props[prop] = re.sub(r"\s*,\s*", ",", val)
             else:
-                decls.append(f"{prop}:{val}")
-        if not has_display:
-            decls.append("font-display:swap")
-        rules.append("@font-face{" + ";".join(decls) + "}")
+                props[prop] = val
+        if size_adjust:
+            props["size-adjust"] = size_adjust
+        props["font-display"] = font_display
+        ordered = sorted(props.items(), key=lambda kv: (_FONT_FACE_PROP_ORDER.get(kv[0], 99), kv[0]))
+        rules.append("@font-face{" + ";".join(f"{k}:{v}" for k, v in ordered) + "}")
 
     if not rules:
         raise RuntimeError("No @font-face rules with .woff2 sources found in CSS")
 
     if em_family:
-        rules.extend(build_em_alias_rules(rules, em_family))
+        rules.extend(build_em_alias_rules(rules, em_family, em_size_adjust=em_size_adjust))
 
     return "\n".join(rules) + "\n", woff2_members
 
@@ -460,7 +470,15 @@ def assemble_from_npm(
         css_text = tf.extractfile(members[css_member]).read().decode("utf-8")
         css_dir = posixpath.dirname(css_member)
         em_family = str(spec.get("family", "")) if spec.get("role") in ("kai", "serif") else ""
-        minified_css, woff2_map = process_css(css_text, css_dir, url_base, em_family=em_family)
+        minified_css, woff2_map = process_css(
+            css_text,
+            css_dir,
+            url_base,
+            em_family=em_family,
+            size_adjust=str(spec.get("sizeAdjust", "")),
+            em_size_adjust=str(spec.get("emSizeAdjust", "106%")),
+            font_display=str(spec.get("fontDisplay", "swap")),
+        )
 
         total_bytes = 0
         files_info: list[dict] = []
@@ -483,7 +501,7 @@ def assemble_from_npm(
     return len(woff2_map), total_bytes, licenses_saved, header + minified_css, files_info, build_id
 
 
-_WORKER_FONT_BYTES: bytes = b""
+_WORKER_SOURCE_PATH: str = ""
 _WORKER_FEATURES: list[str] = []
 _WORKER_BUILD_ID: str = ""
 
@@ -493,9 +511,9 @@ def _init_slice_worker(
 ) -> None:
     import logging
 
-    global _WORKER_FONT_BYTES, _WORKER_FEATURES, _WORKER_BUILD_ID
+    global _WORKER_SOURCE_PATH, _WORKER_FEATURES, _WORKER_BUILD_ID
     logging.getLogger("fontTools").setLevel(logging.ERROR)
-    _WORKER_FONT_BYTES = Path(source_path).read_bytes()
+    _WORKER_SOURCE_PATH = source_path
     _WORKER_FEATURES = list(features)
     _WORKER_BUILD_ID = build_id
 
@@ -504,7 +522,6 @@ def _slice_one_chunk(
     task: tuple[int, list[int], str, str, str, str, str, str],
 ) -> tuple[int, str, int, int, str, str]:
     from fontTools import subset as ft_subset
-    from fontTools.ttLib import TTFont
 
     idx, cps, tmp_dir_str, family, filename, size_adjust, font_weight, font_display = task
     out_woff2 = Path(tmp_dir_str) / filename
@@ -521,7 +538,7 @@ def _slice_one_chunk(
         hinting=False,
         recalc_timestamp=False,
     )
-    font = TTFont(io.BytesIO(_WORKER_FONT_BYTES), recalcTimestamp=False)
+    font = ft_subset.load_font(_WORKER_SOURCE_PATH, options)
     subsetter = ft_subset.Subsetter(options=options)
     subsetter.populate(unicodes=cps)
     subsetter.subset(font)
@@ -536,7 +553,7 @@ def _slice_one_chunk(
         desc_text = f"{existing_desc}\n\n{notice}" if existing_desc else notice
         name_table.setName(desc_text, 10, 3, 1, 0x0409)
 
-    font.save(str(out_woff2))
+    ft_subset.save_font(font, str(out_woff2), options)
     font.close()
 
     size = out_woff2.stat().st_size
