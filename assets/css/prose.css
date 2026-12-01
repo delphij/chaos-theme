@@ -827,15 +827,46 @@
     font-family: var(--font-sans);
     font-style: normal;
     text-decoration: none;
+    padding: 0.3em 0.25em;
+    margin: -0.3em -0.25em;
+    border-radius: 3px;
 
     &:hover,
     &:focus-visible {
       text-decoration: underline;
     }
+
+    &:focus {
+      background: color-mix(in srgb, var(--mark-bg) 55%, transparent);
+      outline: var(--focus-outline);
+      outline-offset: 1px;
+    }
+  }
+
+  /* No-JS fallback when jumping back from a footnote's ↩ link via #fnref:N. */
+  sup:has(> a.footnote-ref):target > a.footnote-ref {
+    background: color-mix(in srgb, var(--mark-bg) 55%, transparent);
   }
 
   sub {
     bottom: -0.25em;
+  }
+
+  /* Thematic break (<hr>) - Quiet centered hairline replacing the browser's
+     default full-width 3D inset groove. */
+  hr {
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+    width: min(12rem, 40%);
+    margin: 2.25em auto;
+
+    @media print {
+      margin: 1.5em auto;
+    }
+
+    @media (forced-colors: active) {
+      border-top-color: CanvasText;
+    }
   }
 
   /* Proper-name underline (<u>) - Offset below CJK descenders */
@@ -859,6 +890,193 @@
 }
 
 @layer chaos.components {
+  /* Markdown footnotes (Goldmark `<div class="footnotes" role="doc-endnotes">`):
+     Classical book-style short left-aligned hairline rule (cf. TeX \footnoterule
+     at ~35% measure), generous breath above and tighter spacing below, with
+     subdued smaller type so endnotes step back from body prose. */
+  .footnotes {
+    margin-top: 2.5em;
+    font-size: 0.875em;
+    --leading: 1.6;
+    line-height: var(--leading);
+    color: var(--muted);
+
+    > hr {
+      border: 0;
+      border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+      width: min(10rem, 35%);
+      margin: 0 0 1em;
+
+      @media (forced-colors: active) {
+        border-top-color: CanvasText;
+      }
+    }
+
+    > ol {
+      margin: 0;
+
+      > li {
+        margin: 0.45em 0;
+
+        &:first-child {
+          margin-top: 0;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+
+        > p {
+          margin: 0.4em 0;
+
+          &:first-child {
+            margin-top: 0;
+          }
+
+          &:last-child {
+            margin-bottom: 0;
+          }
+        }
+      }
+    }
+
+    a.footnote-backref {
+      font-family: var(--font-sans);
+      color: var(--muted);
+      text-decoration: none;
+      margin-inline-start: 0.2em;
+      opacity: 0.7;
+      transition: color var(--transition-fast), opacity var(--transition-fast);
+
+      &:hover,
+      &:focus-visible {
+        color: var(--link-hover);
+        opacity: 1;
+      }
+    }
+  }
+
+  /* In-place footnote popover card (footnote-popover.js, native Popover API).
+     Warm paper-slip ground with a directional CSS arrow pointing at the
+     clicked footnote marker, kept in place during exit transitions. */
+  .footnote-popover {
+    --fn-border: color-mix(in srgb, var(--muted) 22%, transparent);
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: max-content;
+    min-width: min(14rem, calc(100vw - 2rem));
+    max-width: min(36rem, calc(100vw - 2rem));
+    overflow: visible;
+    padding: 0;
+    border: 1px solid var(--fn-border);
+    border-radius: var(--radius-card);
+    background: var(--ground);
+    color: var(--text);
+    box-shadow:
+      0 8px 24px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.45)),
+      0 2px 6px light-dark(rgba(0, 0, 0, 0.04), transparent);
+    font-size: var(--small-size);
+    --leading: 1.65;
+    line-height: var(--leading);
+    text-align: start;
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: var(--arrow-x, 50%);
+      width: 10px;
+      height: 10px;
+      background: var(--ground);
+      pointer-events: none;
+    }
+
+    &[data-placement="bottom"]::before {
+      top: -5.5px;
+      border-top: 1px solid var(--fn-border);
+      border-left: 1px solid var(--fn-border);
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    &[data-placement="top"]::before {
+      bottom: -5.5px;
+      border-right: 1px solid var(--fn-border);
+      border-bottom: 1px solid var(--fn-border);
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    @media (forced-colors: active) {
+      --fn-border: CanvasText;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-4px);
+
+      &[data-placement="top"] {
+        transform: translateY(4px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition-duration: 0.08s;
+    }
+
+    &:focus {
+      outline: none;
+    }
+
+    &:popover-open {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transform: translateY(0);
+
+        @starting-style {
+          transform: translateY(-4px);
+        }
+
+        &[data-placement="top"] {
+          @starting-style {
+            transform: translateY(4px);
+          }
+        }
+      }
+    }
+
+    .footnote-popover-body {
+      max-height: 70dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      overflow-wrap: break-word;
+      padding: 0.85rem 1.15rem;
+
+      > p {
+        margin: 0.5em 0;
+
+        &:first-child {
+          margin-top: 0;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+    }
+
+    @media print {
+      display: none !important;
+    }
+  }
+
   /* Shared scroll-driven horizontal edge fade and overscroll containment for
      inline scrollers (.table-wrap and .tabs > .tab-bar > .tab-list). */
   @keyframes scroll-fade-start {

@@ -2450,23 +2450,34 @@
     }
 
     #print-references {
-      margin-top: 3em;
-      padding-top: 1em;
-      border-top: 2px solid var(--border-color);
+      margin-top: 2.5em;
+
+      /* Match the screen .footnotes short left-aligned hairline rule */
+      &::before {
+        content: "";
+        display: block;
+        width: min(10rem, 35%);
+        border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+        margin: 0 0 1em;
+      }
 
       h2 {
-        font-size: var(--h2-size);
-        margin-bottom: 1em;
+        font-size: var(--font-size-base);
+        font-weight: 700;
+        color: var(--heading);
+        letter-spacing: 0.08em;
+        margin: 0 0 0.6em;
       }
 
       ol {
-        font-size: 0.85em;
+        font-size: 0.875em;
         line-height: 1.6;
+        color: var(--muted);
         margin: 0;
       }
 
       li {
-        margin-bottom: 0.5em;
+        margin-bottom: 0.45em;
         overflow-wrap: anywhere;       /* A URL breaks where it must; prose as usual */
         break-inside: avoid;
       }
