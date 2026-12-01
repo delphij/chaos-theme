@@ -36,7 +36,6 @@ from __future__ import annotations
 import argparse
 import base64
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime, timezone
 import hashlib
 import io
 import json
@@ -422,6 +421,25 @@ def process_css(
     return "\n".join(rules) + "\n", woff2_members
 
 
+def spec_build_id(spec: dict) -> str:
+    """Return a deterministic build ID from the canonicalized font spec.
+
+    Normalizes key order and whitespace recursively (excluding UI-only `label`)
+    so reformatting or reordering keys in webfonts.json never perturbs the ID.
+    """
+    material = {k: v for k, v in spec.items() if k != "label"}
+    canonical = json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    digest = (
+        base64.b32encode(hashlib.sha512(canonical.encode("utf-8")).digest())
+        .decode("ascii")
+        .rstrip("=")
+        .lower()[:12]
+    )
+    ver = str(spec.get("version", "0"))
+    minor = int(spec.get("minorRev", 0))
+    return f"v{ver}.{minor}-{digest}"
+
+
 def assemble_from_npm(
     spec: dict, tmp_dir: Path, url_base: str, cache_dir: Path
 ) -> tuple[int, int, list[str], str, list[dict], str]:
@@ -432,7 +450,7 @@ def assemble_from_npm(
         raise ValueError(f"Incomplete npm descriptor entry for {spec.get('slug')!r}")
 
     label = f"{spec['slug']}@{spec['version']}"
-    modified_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    build_id = spec_build_id(spec)
     cache_path = cache_dir / cache_key_from_sha512(sha512)
     tar_bytes = fetch_verified_bytes(tarball_url, sha512, cache_path, label)
 
@@ -466,28 +484,25 @@ def assemble_from_npm(
                 (tmp_dir / lic).write_bytes(tf.extractfile(members[lic_member]).read())
                 licenses_saved.append(lic)
 
-    header = (
-        f"/*! {spec.get('family', spec['slug'])} ({label}) — WOFF2 slices; "
-        f"assembled {modified_date}; license & files: {url_base}/ */\n"
-    )
-    return len(woff2_map), total_bytes, licenses_saved, header + minified_css, files_info, modified_date
+    header = f"/*! {spec.get('family', spec['slug'])} ({label}) — license: {url_base}/ */\n"
+    return len(woff2_map), total_bytes, licenses_saved, header + minified_css, files_info, build_id
 
 
 _WORKER_FONT_BYTES: bytes = b""
 _WORKER_FEATURES: list[str] = []
-_WORKER_MODIFIED_DATE: str = ""
+_WORKER_BUILD_ID: str = ""
 
 
 def _init_slice_worker(
-    source_path: str, features: list[str], modified_date: str
+    source_path: str, features: list[str], build_id: str
 ) -> None:
     import logging
 
-    global _WORKER_FONT_BYTES, _WORKER_FEATURES, _WORKER_MODIFIED_DATE
+    global _WORKER_FONT_BYTES, _WORKER_FEATURES, _WORKER_BUILD_ID
     logging.getLogger("fontTools").setLevel(logging.ERROR)
     _WORKER_FONT_BYTES = Path(source_path).read_bytes()
     _WORKER_FEATURES = list(features)
-    _WORKER_MODIFIED_DATE = modified_date
+    _WORKER_BUILD_ID = build_id
 
 
 def _slice_one_chunk(
@@ -509,15 +524,16 @@ def _slice_one_chunk(
         desubroutinize=False,
         drop_tables=["DSIG"],
         hinting=False,
+        recalc_timestamp=False,
     )
-    font = TTFont(io.BytesIO(_WORKER_FONT_BYTES))
+    font = TTFont(io.BytesIO(_WORKER_FONT_BYTES), recalcTimestamp=False)
     subsetter = ft_subset.Subsetter(options=options)
     subsetter.populate(unicodes=cps)
     subsetter.subset(font)
 
     if "name" in font:
         notice = (
-            f"Subsetted to WOFF2 on {_WORKER_MODIFIED_DATE} by Chaos fetch_webfonts.py "
+            f"Subsetted to WOFF2 ({_WORKER_BUILD_ID}) by Chaos fetch_webfonts.py "
             "(no glyph outlines altered)."
         )
         name_table = font["name"]
@@ -566,7 +582,7 @@ def assemble_from_otf(
         raise ValueError(f"Incomplete otf descriptor entry for {spec.get('slug')!r}")
 
     label = f"{spec['slug']}@{spec['version']}"
-    modified_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    build_id = spec_build_id(spec)
     source_path = cache_dir / cache_key_from_sha512(sha512)
     fetch_verified_bytes(otf_url, sha512, source_path, label)
 
@@ -604,13 +620,13 @@ def assemble_from_otf(
 
     with Progress(f"slicing {spec['slug']}", total=len(tasks), mode=progress_mode, unit="slices") as prog:
         if worker_count == 1:
-            _init_slice_worker(str(source_path), PRESERVED_OT_FEATURES, modified_date)
+            _init_slice_worker(str(source_path), PRESERVED_OT_FEATURES, build_id)
             results = [_slice_one_chunk(t) for t in prog.iter(tasks)]
         else:
             with ProcessPoolExecutor(
                 max_workers=worker_count,
                 initializer=_init_slice_worker,
-                initargs=(str(source_path), PRESERVED_OT_FEATURES, modified_date),
+                initargs=(str(source_path), PRESERVED_OT_FEATURES, build_id),
             ) as pool:
                 results = list(prog.iter(pool.map(_slice_one_chunk, tasks, chunksize=4), total=len(tasks)))
 
@@ -625,10 +641,7 @@ def assemble_from_otf(
     if spec.get("role") in ("kai", "serif"):
         rules.extend(build_em_alias_rules(rules, family, em_size_adjust=em_size_adjust))
 
-    header = (
-        f"/*! {family} ({label}) — WOFF2 unicode-range slices; "
-        f"modified {modified_date}; license & files: {url_base}/ */\n"
-    )
+    header = f"/*! {family} ({label}) — license: {url_base}/ */\n"
     css_text = header + "\n".join(rules) + "\n"
 
     licenses_saved: list[str] = []
@@ -648,18 +661,18 @@ def assemble_from_otf(
         (tmp_dir / lic_filename).write_bytes(lic_bytes)
         licenses_saved.append(lic_filename)
 
-    return len(slices), total_bytes, licenses_saved, css_text, files_info, modified_date
+    return len(slices), total_bytes, licenses_saved, css_text, files_info, build_id
 
 
 def build_readme_txt(
-    spec: dict, slice_count: int, licenses_saved: list[str], modified_date: str
+    spec: dict, slice_count: int, licenses_saved: list[str], build_id: str
 ) -> str:
     """Generate a plain-text provenance & modification notice for the font directory."""
     source_url = str(spec.get("url") or spec.get("tarball") or "")
     lines = [
         f"Font Family: {spec.get('family', '')}",
         f"Version:     {spec.get('version', '')}",
-        f"Modified:    {modified_date}",
+        f"Build ID:    {build_id}",
         f"Source:      {source_url}",
         f"SHA-512:     {spec.get('sha512', '')}",
         f"Slices:      {slice_count} WOFF2 unicode-range subsets (base32hex named)",
@@ -699,6 +712,7 @@ def install_font(
     font_weight = str(spec.get("fontWeight", "400"))
     font_display = str(spec.get("fontDisplay", "swap"))
     label_meta = spec.get("label", "")
+    build_id = spec_build_id(spec)
 
     target_dir = out_dir / slug / version
     css_dir = css_out_dir / slug / version
@@ -720,6 +734,7 @@ def install_font(
                 and existing.get("em_size_adjust") == em_size_adjust
                 and existing.get("font_weight", "400") == font_weight
                 and existing.get("font_display", "swap") == font_display
+                and existing.get("build_id") == build_id
             ):
                 if label_meta:
                     existing["label"] = label_meta
@@ -736,17 +751,17 @@ def install_font(
     css_tmp_dir = Path(tempfile.mkdtemp(prefix=f".{slug}-{version}-", dir=css_out_dir / slug))
     try:
         if kind == "npm":
-            slice_count, total_bytes, licenses_saved, css_text, files_info, modified_date = (
+            slice_count, total_bytes, licenses_saved, css_text, files_info, build_id = (
                 assemble_from_npm(spec, tmp_dir, url_base, cache_dir)
             )
         elif kind == "otf":
-            slice_count, total_bytes, licenses_saved, css_text, files_info, modified_date = (
+            slice_count, total_bytes, licenses_saved, css_text, files_info, build_id = (
                 assemble_from_otf(spec, tmp_dir, url_base, cache_dir, jobs, progress_mode)
             )
         else:
             raise ValueError(f"Unsupported font descriptor type: {kind!r}")
 
-        readme_text = build_readme_txt(spec, slice_count, licenses_saved, modified_date)
+        readme_text = build_readme_txt(spec, slice_count, licenses_saved, build_id)
         (tmp_dir / "README.txt").write_text(readme_text, encoding="utf-8")
         (css_tmp_dir / "font.css").write_text(css_text, encoding="utf-8")
 
@@ -760,7 +775,7 @@ def install_font(
             "minor_rev": minor_rev,
             "source_url": str(spec.get("url") or spec.get("tarball") or ""),
             "license_url": str(spec.get("licenseUrl") or ""),
-            "modified_date": modified_date,
+            "build_id": build_id,
             "sha512": sha512,
             "url_base": url_base,
             "css_schema": CSS_SCHEMA,

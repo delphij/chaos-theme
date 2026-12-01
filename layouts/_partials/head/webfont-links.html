@@ -47,7 +47,7 @@
       {{- end -}}
       {{- if $needed -}}
         {{- with resources.Get (printf "%s/%s/%s/font.css" $assetPrefix .slug .version) -}}
-          {{- with . | fingerprint -}}
+          {{- with . | minify | fingerprint -}}
             {{- if $xsl }}
 <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" media="print" onload="this.media='all'" />
 <noscript><link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" /></noscript>

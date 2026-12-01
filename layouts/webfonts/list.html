@@ -20,7 +20,7 @@
       {{- if $meta }} ({{ delimit $meta ", " | safeHTML }}){{ end }}<br>
       {{ T "webfontsSlices" }}{{ T "labelColon" }}{{ .slices }} ({{ printf "%.2f MiB" $mib }})
       {{- range .licenses }} · <a href="{{ printf "%s%s" $dirHref . }}"><code>{{ . }}</code></a>{{ end }}
-      {{- with .modified_date }} · <code>{{ . }}</code>{{ end }}
+      {{- with .build_id }} · <code>{{ . }}</code>{{ end }}
     </dd>
     {{- end }}
   </dl>

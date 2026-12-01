@@ -13,8 +13,8 @@
   <dl class="dialogue script">
     <dt>{{ T "webfontsFamily" }}</dt>
     <dd><code>{{ $f.family }}</code>{{ with $f.font_weight }} (weight <code>{{ . }}</code>){{ end }}</dd>
-    {{- with $f.modified_date }}
-    <dt>{{ T "webfontsModified" }}</dt>
+    {{- with $f.build_id }}
+    <dt>{{ T "webfontsBuildId" }}</dt>
     <dd><code>{{ . }}</code></dd>
     {{- end }}
     {{- with $f.source_url }}
