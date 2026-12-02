@@ -2959,7 +2959,7 @@
        glosses against long `<dd>` source passages.
      ========================================================================== */
 
-  dl.bilingual {
+  dl.bilingual:not(.dialogue) {
     --bilingual-cols: fit-content(44%) minmax(0, 1fr);
     display: grid;
     grid-template-columns: var(--bilingual-cols);
@@ -3062,6 +3062,103 @@
       user-select: none;
       -webkit-user-select: none;
     }
+  }
+
+  /* ==========================================================================
+     BILINGUAL DIALOGUE
+     Combines `{.dialogue}` (or `{.dialogue .script}`) with `{.bilingual}`:
+     `<dt>` remains the hanging left-gutter speaker label, while paired `: `
+     entries (`dd:nth-of-type(odd)` = primary, `dd:nth-of-type(even)` =
+     reference) sit side-by-side in two columns on desktop/print and stack
+     as speaker -> primary -> reference on narrow screens (`<= 768px`).
+     ========================================================================== */
+
+  dl.dialogue.bilingual {
+    --bilingual-cols: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-columns: var(--dialogue-col) var(--bilingual-cols);
+
+    &.even {
+      --bilingual-cols: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    &.wide-ref {
+      --bilingual-cols: minmax(0, 1fr) minmax(0, 1.6fr);
+    }
+
+    dd:nth-of-type(odd) {
+      grid-column: 2;
+    }
+
+    dd:nth-of-type(even) {
+      grid-column: 3;
+      padding-left: 1rem;
+      color: var(--muted);
+      font-size: 0.9em;
+      --leading: 1.65;
+      line-height: var(--leading);
+
+      &:has(ruby) {
+        line-height: calc(var(--leading) + var(--ruby-leading));
+      }
+
+      dt + dd + & {
+        margin-top: var(--dialogue-turn-gap);
+      }
+
+      dt:first-child + dd + & {
+        margin-top: 0;
+      }
+
+      dt + dt + dd + & {
+        margin-top: 0.15rem;
+      }
+    }
+
+    dd p {
+      margin: 0;
+
+      & + p {
+        margin-top: 0.5rem;
+      }
+    }
+
+    &.even dd:nth-of-type(even),
+    &.wide-ref dd:nth-of-type(even) {
+      color: inherit;
+      font-size: inherit;
+      --leading: var(--line-height);
+    }
+
+    @media screen and (max-width: 768px) {
+      dd:nth-of-type(odd) {
+        dd + & {
+          margin-top: 0.55rem;
+        }
+      }
+
+      dd:nth-of-type(even) {
+        padding-left: 0;
+        margin-top: 0.25rem;
+
+        dt + dd + &,
+        dt:first-child + dd + &,
+        dt + dt + dd + & {
+          margin-top: 0.25rem;
+        }
+      }
+    }
+
+    &[data-select-col="primary"] dt,
+    &[data-select-col="primary"] dd:nth-of-type(even),
+    &[data-select-col="ref"] dt,
+    &[data-select-col="ref"] dd:nth-of-type(odd) {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  }
+
+  blockquote dl.dialogue.bilingual {
+    grid-template-columns: fit-content(7em) var(--bilingual-cols);
   }
 
   /* ==========================================================================
