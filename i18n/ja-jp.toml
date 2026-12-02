@@ -175,6 +175,7 @@ verticalToVertical = '縦書きに切替'
 tabsLabel = 'オプション'
 tabsMore = 'その他のタブ'
 jumpToFootnote = '文末の注釈へ移動'
+pinnedPost = '固定'
 
 # Self-hosted webfonts directory & license index
 webfontsTitle = 'セルフホストWebフォント'

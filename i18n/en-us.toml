@@ -178,6 +178,7 @@ verticalToVertical = 'Switch to vertical'
 tabsLabel = 'Options'
 tabsMore = 'More tabs'
 jumpToFootnote = 'Jump to footnote'
+pinnedPost = 'Pinned'
 
 # Self-hosted webfonts directory & license index
 webfontsTitle = 'Self-hosted Webfonts'

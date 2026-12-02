@@ -175,6 +175,7 @@ verticalToVertical = '切換為直排閱讀'
 tabsLabel = '選項'
 tabsMore = '更多選項'
 jumpToFootnote = '跳至文末註釋'
+pinnedPost = '置頂'
 
 # Self-hosted webfonts directory & license index
 webfontsTitle = '自託管Web字型'

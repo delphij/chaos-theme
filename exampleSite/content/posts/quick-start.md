@@ -5,6 +5,7 @@ description: "Chaos主题中文快速上手：安装方式、推荐与可选hugo
 categories: ["指南"]
 tags: ["Chaos", "Hugo", "入门", "部署"]
 series: "Chaos 主题指南"
+pinned: true
 code_vars:
   - name: site_dir
     default: "my-blog"

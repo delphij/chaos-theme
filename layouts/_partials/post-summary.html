@@ -4,15 +4,24 @@ Renders a post summary card for list pages.
 Displays post title, date, taxonomy links, summary text, and optional
 "Read more" or "Join discussion" links. Includes reading stats.
 
-@context {page} page The page context for the post.
+Accepts either a page directly or a dict `{ page, showPinned }`.
 
 @example: {{ partial "post-summary.html" . }}
+@example: {{ partial "post-summary.html" (dict "page" . "showPinned" true) }}
 */}}
 
-<article class="post-entry">
-  <h2 class="post-title"><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h2>
-  {{ partial "post-meta.html" (dict "page" .) }}
-  {{- $summary := partial "_funcs/typeset-content.html" (dict "content" .Summary "stripOrphanFootnotes" true) -}}
+{{- $page := . -}}
+{{- $showPinned := false -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = .page -}}
+  {{- $showPinned = .showPinned | default false -}}
+{{- end -}}
+{{- $isPinned := and $showPinned (eq $page.Params.pinned true) -}}
+
+<article class="post-entry{{ if $isPinned }} is-pinned{{ end }}">
+  <h2 class="post-title"><a href="{{ $page.RelPermalink }}">{{ $page.LinkTitle }}</a></h2>
+  {{ partial "post-meta.html" (dict "page" $page "pinned" $isPinned) }}
+  {{- $summary := partial "_funcs/typeset-content.html" (dict "content" $page.Summary "stripOrphanFootnotes" true) -}}
   {{- /* Strip outer <a> wrappers around summary images so they render as plain
          <img> elements (preserving alt text without adding a duplicate Tab stop
          or mismatched link entry alongside the post title). */ -}}
@@ -26,14 +35,14 @@ Displays post title, date, taxonomy links, summary text, and optional
          context keeps the accessible name starting with the visible label
          (WCAG 2.5.3 Label in Name) while disambiguating links in a screen
          reader's link list. */}}
-  {{- if .Truncated }}
+  {{- if $page.Truncated }}
   <div class="post-more">
-    <a class="read-more" href="{{ .RelPermalink }}">{{ T "readMore" }}<span class="sr-only">{{ T "labelColon" }}{{ .LinkTitle }}</span></a>
-    {{- if not site.Params.hideReadingStats }}<span class="meta reading-stats">{{ T "readingStatsParen" (dict "Stats" (partial "reading-stats.html" .)) }}</span>{{ end }}
+    <a class="read-more" href="{{ $page.RelPermalink }}">{{ T "readMore" }}<span class="sr-only">{{ T "labelColon" }}{{ $page.LinkTitle }}</span></a>
+    {{- if not site.Params.hideReadingStats }}<span class="meta reading-stats">{{ T "readingStatsParen" (dict "Stats" (partial "reading-stats.html" $page)) }}</span>{{ end }}
   </div>
   {{- else if site.Params.remarkURL }}
   <div class="post-more">
-    <a class="read-more" href="{{ .RelPermalink }}#comments">{{ T "joinDiscussion" }}<span class="sr-only">{{ T "labelColon" }}{{ .LinkTitle }}</span></a>
+    <a class="read-more" href="{{ $page.RelPermalink }}#comments">{{ T "joinDiscussion" }}<span class="sr-only">{{ T "labelColon" }}{{ $page.LinkTitle }}</span></a>
   </div>
   {{- end }}
 </article>

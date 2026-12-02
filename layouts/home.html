@@ -12,7 +12,7 @@
   {{- else -}}
     {{ with .Store.Get "paginator" }}
       {{ range .Pages }}
-        {{ partial "post-summary.html" . }}
+        {{ partial "post-summary.html" (dict "page" . "showPinned" true) }}
       {{ end }}
     {{ end }}
     {{ partial "pager.html" . }}

@@ -1016,6 +1016,22 @@
     text-align: start;
   }
 
+  .post-badge-pinned {
+    display: inline-block;
+    padding: 0.06em 0.45em;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    vertical-align: 0.05em;
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
   .reading-stats {
     font-family: var(--font-mono-digits), var(--font-body);
   }

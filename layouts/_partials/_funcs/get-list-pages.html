@@ -13,8 +13,17 @@ Returns the pages a list page should list, already filtered.
 
 {{- $pages := slice -}}
 {{- if .IsHome -}}
-  {{- /* Cached: the same collection for all ~200 pages of the homepage. */ -}}
-  {{- $pages = partialCached "_funcs/get-main-pages.html" . site.Language.Lang -}}
+  {{- /* Cached: the same collection for all ~200 pages of the homepage.
+         Pages with front matter `pinned: true` float to the top of the
+         homepage only (keeping archives, sections, terms and feeds strictly
+         chronological). */ -}}
+  {{- $all := partialCached "_funcs/get-main-pages.html" . site.Language.Lang -}}
+  {{- $pinned := where $all "Params.pinned" true -}}
+  {{- if gt (len $pinned) 0 -}}
+    {{- $pages = $pinned | append ($all | complement $pinned) -}}
+  {{- else -}}
+    {{- $pages = $all -}}
+  {{- end -}}
 {{- else if eq .Kind "section" -}}
   {{- $pages = partial "_funcs/filter-listed-pages.html" .RegularPagesRecursive -}}
 {{- else -}}
