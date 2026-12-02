@@ -41,7 +41,6 @@ function getSheetBudget(el, availWidth, colPx) {
 
 function makeSheet(template, maxW, hasColCap, colPx) {
   const sheet = template.cloneNode(false);
-  sheet.innerHTML = '';
   if (colPx > 0) {
     sheet.style.setProperty('--vertical-rule-pitch', `${colPx}px`);
   }

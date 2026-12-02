@@ -16,13 +16,17 @@ tags: ["Chaos", "Markdown", "样张"]
 
 ## 正文与行内元素 {#inline}
 
-正文段落使用**粗体**、*楷体与Latin italic*、***加粗楷体与Bold italic***与[着重号]{.}，也可以~~删除~~一段文字。
-行内代码如`errno`和`printf("%d\n", x)`使用等宽字体，
+正文段落使用**粗体**、*楷体与Latin italic*、***加粗楷体与Bold italic***与[着重号]{.}，也可以~~删除~~或<ins>增补</ins>一段文字。
+行内代码如`errno`和`printf("%d\n", x)`使用等宽字体，键盘快捷键如<kbd>Cmd</kbd>+<kbd>K</kbd>或<kbd>Ctrl</kbd>+<kbd>C</kbd>采用键帽样式，
+缩写<abbr title="Cascading Style Sheets">CSS</abbr>附带点状下划线提示，书目<cite>《版式设计原理》</cite>与术语<dfn>悬挂缩进</dfn>沿用正体楷体而不做机械斜切，<small>附注小字则对齐主题的小号字阶</small>。
 链接分为[站内链接](../../archives/)与[站外链接](https://gohugo.io/ "Hugo官方网站")两种。
 中文与English、数字2026之间不手动加空格，由CSS自动留出间距。
 注音有[漢字]{かんじ}、[汉字]^(hàn zì)、长拼音（浩浩[汤汤]{shāng shāng}）、注音符号四声（[山]^(ㄕㄢ)[明]^(ㄇㄧㄥˊ)[水]^(ㄕㄨㄟˇ)[秀]^(ㄒㄧㄡˋ)与轻声[朋]^(ㄆㄥˊ)[友]^(˙ㄧㄡ)）以及宽于基字的义训（这套[方案]{临时凑合的永久架构}）等用法。
 行内色卡支持在文字前展示[蘇芳色]{#9E3D3F}与[半透山吹]{#F8B50055}，也支持贴在色号旁的独立色块[]{#165E83}`#165E83`。
 脚注标记出现在逗号或句号前时自动借用标点上方空白[^note]，在右引号「示例」[^quote-fn]。或书名号《样张》[^book-fn]。后则落入闭标点右上角；正文末尾会列出脚注内容，脚注里也可以有链接[^link]。
+
+> [!NOTE] 关于原生HTML语义标签
+> 上文中的`<kbd>`、`<ins>`、`<abbr>`、`<cite>`、`<dfn>`、`<small>`以及下方的原生`<details>`属于Markdown中的原生HTML，需在站点配置中开启`[markup.goldmark.renderer] unsafe = true`方可渲染（Hugo默认为`false`且不支持按单页覆盖）。日常写作中折叠卡片**推荐**优先使用主题内置的纯Markdown语法`> [!DETAILS]`（无需开启`unsafe`），下方原生`<details>`仅用于对照检验HTML兜底样式。
 
 A paragraph in English checks the Latin side of the type: quotation
 marks "like these", an em dash --- like this --- and an ellipsis... all pass through the typographer.
@@ -32,6 +36,15 @@ marks "like these", an em dash --- like this --- and an ellipsis... all pass thr
 #### 四级标题
 
 四级标题以下很少使用，这里只确认层级关系依然清楚。
+
+<details>
+<summary>原生折叠区块（与中性细节卡片同样式）</summary>
+
+原生 `<details>` 与 `<summary>` 复用中性细节卡片（`[!DETAILS]`）的暖纸底色、标题带与旋转尖角，展开后可直接容纳正文段落、代码与列表。
+
+</details>
+
+---
 
 ## 列表 {#lists}
 

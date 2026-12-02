@@ -179,11 +179,11 @@
 
     /* System colours drop the tinted grounds that are a quote's only edge. */
     blockquote,
-    details.alert {
+    details {
       border: 1px solid CanvasText;
     }
 
-    details.alert > summary.alert-heading::before {
+    details > summary::before {
       background-color: CanvasText;
     }
   }
@@ -607,6 +607,13 @@
       text-wrap: balance;
     }
 
+    /* Table footer - Summary row separated from body */
+    tfoot :is(th, td) {
+      border-top: 2px solid var(--border-color);
+      border-bottom: 0;
+      font-weight: 600;
+    }
+
     /* Striped rows - Zebra striping for easier row scanning */
     tbody tr:nth-of-type(even) {
       background-color: var(--table-stripe);
@@ -729,6 +736,29 @@
     padding: 0;
   }
 
+  /* Keyboard keycaps (<kbd>) - tactile inline key styling distinct from code */
+  :not(pre) > kbd {
+    display: inline-block;
+    padding: 0.08em 0.42em;
+    font-size: 0.85em;
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--heading);
+    background: var(--ground);
+    border: 1px solid color-mix(in srgb, var(--muted) 32%, transparent);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--muted) 25%, transparent);
+
+    @media print {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
   /* Code inside a block inherits the block's size, not the inline adjustment */
   pre code {
     font-size: inherit;
@@ -776,13 +806,15 @@
        typesetting (KLREQ) accepts slanted Hangul for emphasis, and Hangul's
        geometric strokes shear cleanly without the distortion seen in Kanji. */
   em,
-  i {
+  i,
+  cite,
+  dfn {
     font-family: var(--font-em);
     font-synthesis-style: none;
     line-height: 1;
   }
 
-  :is(em, i):lang(ko) {
+  :is(em, i, cite, dfn):lang(ko) {
     font-synthesis-style: auto;
   }
 
@@ -949,6 +981,64 @@
   u {
     text-underline-offset: 0.18em;
     text-decoration-thickness: from-font;
+  }
+
+  /* Deleted, inserted, abbreviated and fine-print inline semantics */
+  del,
+  s {
+    color: var(--muted);
+    text-decoration-thickness: 1px;
+  }
+
+  ins,
+  abbr[title] {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  ins {
+    text-decoration: underline dashed;
+  }
+
+  abbr[title] {
+    text-decoration: underline dotted;
+    cursor: help;
+  }
+
+  small {
+    font-size: var(--small-size);
+  }
+
+  /* Figures, captions and embedded media */
+  figure {
+    margin: 1.5em 0;
+
+    > :is(img, picture, video, audio, svg) {
+      margin: 0 auto;
+    }
+  }
+
+  figcaption {
+    margin-top: 0.6em;
+    font-size: var(--small-size);
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  video,
+  audio {
+    margin: 1.5em 0;
+    max-width: 100%;
+  }
+
+  video {
+    border-radius: var(--radius-card);
+  }
+
+  audio {
+    width: 100%;
   }
 
   /* Normalize inline monospace x-height under serif mode (`bodyFont =
@@ -2035,7 +2125,7 @@
      (code line numbers, wrapped code counters, dl.dialogue) stays inside the
      card. */
   blockquote,
-  details.alert,
+  details,
   .tabs {
     --prose-outdent: 0;
     --code-ln-bg: var(--code-bg);
@@ -2096,9 +2186,9 @@
     background: var(--ground);
   }
 
-  /* Shared disclosure summary & chevron for theme disclosure cards
-     (collapsible callouts and the code_vars parameter panel). */
-  details:is(.alert, .code-vars-details) {
+  /* Shared disclosure summary & chevron for all <details> disclosures
+     (plain native <details>, collapsible callouts, and code_vars panels). */
+  details {
     --disclosure-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 
     > summary {
@@ -2141,12 +2231,11 @@
     }
   }
 
-  /* Collapsible callouts: rendered as <details class="alert ..."> when an alert
-     carries a +/- fold sign or uses [!DETAILS]. Uses native <details>/<summary>
-     so find-in-page still reveals collapsed text; ::details-content animates
-     progressively in supporting browsers. Styled to match .code-vars-panel
-     (compact --ground-head header band, 12px muted chevron, 12px 16px body). */
-  details.alert {
+  /* Content disclosures: plain native <details> and collapsible callouts
+     (<details class="alert ..."> from +/- alerts or [!DETAILS]). Uses native
+     <details>/<summary> so find-in-page still reveals collapsed text;
+     ::details-content animates progressively in supporting browsers. */
+  details:not(.code-vars-details) {
     margin: 1.25em 0;
     padding: 0;
     border-radius: var(--radius-card);
@@ -2154,7 +2243,7 @@
     text-align: start;
     overflow: hidden;
 
-    > summary.alert-heading {
+    > summary {
       align-items: flex-start;
       margin: 0;
       font-size: var(--text-sm);
@@ -2165,11 +2254,32 @@
       }
     }
 
+    &:not(.alert),
     &.alert-details {
       --alert-chevron: var(--muted);
+      background: var(--ground);
 
-      > summary.alert-heading {
+      > summary {
         background: var(--ground-head);
+        color: var(--heading);
+      }
+    }
+
+    &:not(.alert) {
+      > :not(summary) {
+        margin-inline: 16px;
+      }
+
+      > :nth-child(2) {
+        margin-top: 12px;
+      }
+
+      > :last-child:not(summary) {
+        margin-bottom: 12px;
+      }
+
+      > :is(ol, ul) {
+        padding-left: 1.5em;
       }
     }
 
@@ -2190,7 +2300,7 @@
       }
     }
 
-    &:not(.alert-details) > .alert-body {
+    &.alert:not(.alert-details) > .alert-body {
       padding-top: 2px;
     }
 
@@ -2208,7 +2318,7 @@
         content-visibility: visible;
       }
 
-      > summary.alert-heading {
+      > summary {
         page-break-after: avoid;
         break-after: avoid-page;
 
@@ -2217,15 +2327,16 @@
         }
       }
 
-      /* Bookish sidebar rules for [!DETAILS] on paper: open sides framed only
-         by top/bottom hairlines, without background fills. */
+      /* Bookish sidebar rules for neutral disclosures on paper: open sides
+         framed only by top/bottom hairlines, without background fills. */
+      &:not(.alert),
       &.alert-details {
         border: none;
         border-block: var(--border);
         border-radius: 0;
         background: transparent;
 
-        > summary.alert-heading {
+        > summary {
           background: transparent;
           padding-inline: 0;
           border-bottom: var(--border);
@@ -2233,6 +2344,10 @@
 
         > .alert-body {
           padding-inline: 0;
+        }
+
+        > :not(summary) {
+          margin-inline: 0;
         }
       }
 
