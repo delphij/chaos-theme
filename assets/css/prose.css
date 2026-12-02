@@ -836,7 +836,12 @@
       text-decoration: underline;
     }
 
-    &:focus {
+    &[aria-expanded="true"] {
+      background: color-mix(in srgb, var(--mark-bg) 55%, transparent);
+    }
+
+    &:focus-visible,
+    &:focus:not([aria-expanded="true"]) {
       background: color-mix(in srgb, var(--mark-bg) 55%, transparent);
       outline: var(--focus-outline);
       outline-offset: 1px;
@@ -926,6 +931,10 @@
           margin-bottom: 0;
         }
 
+        &:target {
+          color: var(--text);
+        }
+
         > p {
           margin: 0.4em 0;
 
@@ -960,7 +969,7 @@
      Warm paper-slip ground with a directional CSS arrow pointing at the
      clicked footnote marker, kept in place during exit transitions. */
   .footnote-popover {
-    --fn-border: color-mix(in srgb, var(--muted) 22%, transparent);
+    --fn-border: color-mix(in srgb, var(--muted) 30%, transparent);
     position: fixed;
     inset: auto;
     margin: 0;
@@ -973,9 +982,9 @@
     border-radius: var(--radius-card);
     background: var(--ground);
     color: var(--text);
-    box-shadow:
-      0 8px 24px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.45)),
-      0 2px 6px light-dark(rgba(0, 0, 0, 0.04), transparent);
+    filter:
+      drop-shadow(0 6px 16px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5)))
+      drop-shadow(0 1px 4px light-dark(rgba(0, 0, 0, 0.06), transparent));
     font-size: var(--small-size);
     --leading: 1.65;
     line-height: var(--leading);
@@ -990,21 +999,21 @@
       content: "";
       position: absolute;
       left: var(--arrow-x, 50%);
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
       background: var(--ground);
       pointer-events: none;
     }
 
     &[data-placement="bottom"]::before {
-      top: -5.5px;
+      top: -6.5px;
       border-top: 1px solid var(--fn-border);
       border-left: 1px solid var(--fn-border);
       transform: translateX(-50%) rotate(45deg);
     }
 
     &[data-placement="top"]::before {
-      bottom: -5.5px;
+      bottom: -6.5px;
       border-right: 1px solid var(--fn-border);
       border-bottom: 1px solid var(--fn-border);
       transform: translateX(-50%) rotate(45deg);
@@ -1069,6 +1078,21 @@
         &:last-child {
           margin-bottom: 0;
         }
+      }
+    }
+
+    a.footnote-popover-jump {
+      font-family: var(--font-sans);
+      color: var(--muted);
+      text-decoration: none;
+      margin-inline-start: 0.35em;
+      opacity: 0.6;
+      transition: color var(--transition-fast), opacity var(--transition-fast);
+
+      &:hover,
+      &:focus-visible {
+        color: var(--link-hover);
+        opacity: 1;
       }
     }
 

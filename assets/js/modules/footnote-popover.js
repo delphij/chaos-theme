@@ -28,6 +28,7 @@ export function initFootnotePopovers() {
   if (!footnotes || !article.querySelector('a.footnote-ref[href^="#"]')) return;
 
   const nav = document.querySelector('.site-nav');
+  const jumpLabel = document.body.dataset.footnoteJumpLabel || 'Jump to footnote';
 
   const popover = document.createElement('div');
   popover.className = 'footnote-popover';
@@ -48,7 +49,7 @@ export function initFootnotePopovers() {
   };
 
   const positionPopover = (ref) => {
-    const gap = 10;
+    const gap = 8;
     const margin = 16;
     const topSafe = getTopSafe(margin);
     const rect = ref.getBoundingClientRect();
@@ -206,6 +207,15 @@ export function initFootnotePopovers() {
       }
       backref.remove();
     });
+
+    const jump = document.createElement('a');
+    jump.className = 'footnote-popover-jump';
+    jump.href = ref.getAttribute('href');
+    jump.title = jumpLabel;
+    jump.setAttribute('aria-label', jumpLabel);
+    jump.textContent = '↓';
+    const lastEl = body.lastElementChild;
+    (lastEl?.tagName === 'P' ? lastEl : body).append(jump);
 
     popover.replaceChildren(body);
 
