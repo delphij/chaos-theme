@@ -3,7 +3,7 @@ title: "快速安装与部署：配置、构建脚本与上线指南"
 date: 2026-11-27
 description: "Chaos主题中文快速上手：安装方式、推荐与可选hugo.toml配置、示例build.sh构建脚本，以及Nginx/rsync、GitHub Pages等常见部署流程。"
 categories: ["指南"]
-tags: ["Chaos", "Hugo", "入门", "部署"]
+tags: ["Hugo", "入门", "配置", "部署"]
 series: "Chaos 主题指南"
 pinned: true
 code_vars:

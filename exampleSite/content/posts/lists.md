@@ -3,7 +3,7 @@ title: "列表排版：嵌套、任务列表与多栏布局"
 date: 2026-12-01
 description: "集中展示Chaos主题支持的各类列表样式——无序与有序多层嵌套、松散多段列表、任务列表变体、{.cols}多栏列表、定义列表以及引用块内嵌列表，附完整Markdown源码写法。"
 categories: ["指南"]
-tags: ["Chaos", "Markdown", "列表", "排版"]
+tags: ["Markdown", "任务列表", "列表", "排版"]
 series: "Chaos 主题指南"
 ---
 
