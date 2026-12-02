@@ -469,6 +469,11 @@ the match can then run to the next "]...{...}" anywhere in the feed.
       {{- $formatted = replace $formatted `<span class="rt-tone"></span>` "" -}}
       {{- $content = replace $content $m (printf `<rt class="rt-bopomofo">%s</rt>` $formatted) 1 -}}
     {{- end -}}
+    {{- /* Blink breaks between an atomic inline-flex <ruby> and adjacent CJK
+         punctuation even across U+2060; bind leading opening marks and
+         trailing line-start-forbidden marks with white-space: nowrap. */ -}}
+    {{- $bpmfRuby := `<ruby>(?:[^<]|<rp>[^<]*</rp>)*<rt class="rt-bopomofo">(?:[^<]|</?span[^>]*>)*</rt>(?:<rp>[^<]*</rp>)*</ruby>` -}}
+    {{- $content = $content | replaceRE (printf `([（「『《“‘]+%s[）」』》”’，。、；：！？]*|%s[）」』》”’，。、；：！？]+)` $bpmfRuby $bpmfRuby) `<span class="ruby-bpmf-bind">$1</span>` -}}
   {{- end -}}
 {{- end -}}
 {{- if and (not $feed) (in $content `<section class="tab-item"`) -}}

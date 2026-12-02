@@ -736,12 +736,11 @@
     padding: 0;
   }
 
-  /* Keyboard keycaps (<kbd>) - tactile inline key styling distinct from code */
+  /* Keyboard keycaps (<kbd>) - tactile inline key styling distinct from code;
+     stay display: inline so Blink preserves CJK kinsoku next to punctuation. */
   :not(pre) > kbd {
-    display: inline-block;
-    padding: 0.08em 0.42em;
+    padding: 0.1em 0.42em;
     font-size: 0.85em;
-    line-height: 1.4;
     white-space: nowrap;
     color: var(--heading);
     background: var(--ground);
@@ -1498,7 +1497,8 @@
   /* Blink breaks after an atomic inline-block even across U+2060, so
      `typeset-content.html` wraps each chip with its opening unit (or bare
      following token) in `.color-swatch-bind` while letting long labels wrap. */
-  .color-swatch-bind {
+  .color-swatch-bind,
+  .ruby-bpmf-bind {
     white-space: nowrap;
   }
 
