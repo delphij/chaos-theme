@@ -450,12 +450,26 @@ the match can then run to the next "]...{...}" anywhere in the feed.
     {{- $content = replace $content (printf "\x00\x03%d\x00" $k) (index $kept $k) -}}
   {{- end -}}
 {{- end -}}
-{{- /* Mark Bopomofo <rt> annotations across prose, keep-space, and mizige
-     blocks in one pass so CSS keeps letters and tone marks on --font-bopomofo.
-     Vertical blocks already tag and split their own Bopomofo <rt> inside
-     typeset-vertical.html, so <rt class="rt-bopomofo"> is skipped here. */ -}}
-{{- if and $strip (in $content "<rt>") -}}
-  {{- $content = $content | replaceRE `<rt>([\x{3105}-\x{312f}\x{31a0}-\x{31bf}\x{02c7}\x{02c9}\x{02ca}\x{02cb}\x{02d9}\s]*[\x{3105}-\x{312f}\x{31a0}-\x{31bf}][\x{3105}-\x{312f}\x{31a0}-\x{31bf}\x{02c7}\x{02c9}\x{02ca}\x{02cb}\x{02d9}\s]*)</rt>` `<rt class="rt-bopomofo">$1</rt>` -}}
+{{- /* Mark Bopomofo <rt> annotations across prose, keep-space, vertical, and
+     mizige blocks in one pass so CSS keeps letters and tone marks on
+     --font-bopomofo. Outside feeds, also wrap each syllable and isolate
+     trailing tone marks (ˊ ˇ ˋ ˉ) and leading neutral tone (˙) for CLREQ
+     3.3.3.2 right-side vertical Bopomofo layout. */ -}}
+{{- if in $content "<rt>" -}}
+  {{- $bpmfChar := `[\x{3105}-\x{312f}\x{31a0}-\x{31bf}]` -}}
+  {{- $bpmfRtRE := printf `<rt>([\x{3105}-\x{312f}\x{31a0}-\x{31bf}\x{02c7}\x{02c9}\x{02ca}\x{02cb}\x{02d9}\s]*%s[\x{3105}-\x{312f}\x{31a0}-\x{31bf}\x{02c7}\x{02c9}\x{02ca}\x{02cb}\x{02d9}\s]*)</rt>` $bpmfChar -}}
+  {{- if $feed -}}
+    {{- $content = $content | replaceRE $bpmfRtRE `<rt class="rt-bopomofo">$1</rt>` -}}
+  {{- else -}}
+    {{- $bpmfSylRE := printf `(\x{02d9})?(%s+)([\x{02c7}\x{02c9}\x{02ca}\x{02cb}])?` $bpmfChar -}}
+    {{- range $m := findRE $bpmfRtRE $content -}}
+      {{- $rtText := strings.TrimPrefix "<rt>" (strings.TrimSuffix "</rt>" $m) -}}
+      {{- $formatted := $rtText | replaceRE $bpmfSylRE `<span class="rt-bpmf-body"><span class="rt-tone-neutral">$1</span>$2<span class="rt-tone">$3</span></span>` -}}
+      {{- $formatted = replace $formatted `<span class="rt-tone-neutral"></span>` "" -}}
+      {{- $formatted = replace $formatted `<span class="rt-tone"></span>` "" -}}
+      {{- $content = replace $content $m (printf `<rt class="rt-bopomofo">%s</rt>` $formatted) 1 -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 {{- if and (not $feed) (in $content `<section class="tab-item"`) -}}
   {{- $content = partial "_funcs/typeset-tabs.html" $content -}}

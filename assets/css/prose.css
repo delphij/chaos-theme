@@ -834,14 +834,14 @@
      Blink/WebKit and scope padding-bottom to Gecko so Blink never double-lifts. */
   rt {
     font-family: var(--font-ruby);
-    font-size: 0.58em;
+    font-size: 0.52em;
     font-style: normal;
     line-height: 1;
     margin-bottom: 0;
     transform: translateY(-0.18em);
     color: color-mix(in srgb, var(--text) 78%, var(--muted));
     font-weight: normal;
-    letter-spacing: 0;
+    letter-spacing: -0.02em;
     padding: 0;
     text-emphasis: none;               /* Never draw emphasis marks on ruby glosses */
 
@@ -852,9 +852,64 @@
 
   /* Bopomofo ruby annotations - Keep letters and all four tone marks (ˊ ˇ ˋ ˙)
      on the same CJK sans-serif face so Latin UI fonts do not hijack
-     U+02C7 / U+02D9 (font-variant-east-asian: ruby is inherited from ruby). */
+     U+02C7 / U+02D9. In horizontal prose (outside .mizige copybooks and
+     .vertical blocks), stack Bopomofo vertically to the right of the base
+     character (CLREQ 3.3.3.2) so 3-4 glyph syllables never stretch Hanzi
+     spacing. */
   rt.rt-bopomofo {
     font-family: var(--font-bopomofo);
+  }
+
+  ruby:not(.mizige-unit):has(> rt.rt-bopomofo) {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: baseline;
+    line-height: 1;
+    gap: 0.04em;
+    margin-inline-end: 0.06em;
+
+    > rp {
+      display: none;
+    }
+
+    > rt.rt-bopomofo {
+      display: inline-block;
+      flex: none;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      /* Explicit physical width prevents Blink's LayoutNG print fragmentation
+         from inflating an auto-sized orthogonal vertical-rl flex item. */
+      width: 1.05em;
+      font-size: 0.45em;
+      line-height: 0.95;
+      letter-spacing: -0.05em;
+      color: var(--text);
+      transform: none;
+      padding: 0;
+
+      &:has(.rt-tone) {
+        width: 1.6em;
+        padding-right: 0.55em;
+      }
+
+      .rt-bpmf-body {
+        position: relative;
+        display: inline-block;
+        line-height: 1;
+      }
+
+      .rt-tone {
+        position: absolute;
+        inset-inline-end: 0;
+        inset-block-start: -0.82em;
+        line-height: 1;
+      }
+
+      .rt-tone-neutral {
+        display: inline-block;
+        line-height: 0.65;
+      }
+    }
   }
 
   /* Give blocks that contain ruby annotations slightly taller uniform leading
@@ -1989,6 +2044,8 @@
       display: inline-flex;
       flex-direction: column;
       align-items: center;
+      gap: 0;
+      margin-inline-end: 0;
       white-space: nowrap;
       line-height: 1;
     }
@@ -2014,26 +2071,10 @@
          neutral tone (˙) upright above the first symbol. */
       &.rt-bopomofo {
         transform: translateX(3.95em);
+        width: auto;
         font-size: 0.36em;
+        padding: 0;
         text-orientation: upright;
-
-        .rt-bpmf-body {
-          position: relative;
-          display: inline-block;
-          line-height: 1;
-        }
-
-        .rt-tone {
-          position: absolute;
-          inset-inline-end: 0;
-          inset-block-start: -0.88em;
-          line-height: 1;
-        }
-
-        .rt-tone-neutral {
-          display: inline-block;
-          line-height: 0.65;
-        }
       }
     }
 
