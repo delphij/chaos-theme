@@ -1727,10 +1727,20 @@
 
     > p.quote-by {
       margin-top: 0.75em;
-      color: var(--muted);
       font-size: 0.85em;
       text-align: end;
     }
+  }
+
+  p.quote-by > .quote-by-dash {
+    color: var(--muted);
+    opacity: 0.7;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .no-dash > p.quote-by > .quote-by-dash {
+    display: none;
   }
 
   /* ==========================================================================
@@ -1849,7 +1859,6 @@
     }
 
     > p.quote-by {
-      color: var(--muted);
       font-size: 0.85em;
       text-align: right;
       margin-top: 1em;
@@ -2000,7 +2009,6 @@
     }
 
     > p.quote-by {
-      color: var(--muted);
       font-size: 0.85em;
       text-align: end;
     }

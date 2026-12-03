@@ -114,7 +114,7 @@ gave it.
   {{- $classes := split (string (or .Attributes.class "")) " " -}}
   {{- $isVertical := in $classes "vertical" -}}
   {{- if or (in $classes "quote") $isVertical -}}
-    {{- $text = replaceRE `(?s)^(.+</[a-z0-9]+>\s*)<p>((?:—|―|--)(?:[^<]|<(?:[^p]|p[^>\s]))*</p>\s*)$` `${1}<p class="quote-by">${2}` $text | safeHTML -}}
+    {{- $text = replaceRE `(?s)^(.+</[a-z0-9]+>\s*)<p>((?:—|―|--)+\s*)((?:[^<]|<(?:[^p]|p[^>\s]))*</p>\s*)$` `${1}<p class="quote-by"><span class="quote-by-dash" aria-hidden="true">${2}</span>${3}` $text | safeHTML -}}
   {{- end -}}
   {{- $vStyle := "" -}}
   {{- $vCols := 0 -}}
