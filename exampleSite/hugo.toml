@@ -15,7 +15,7 @@ locale = 'zh-cn'
 defaultContentLanguage = 'zh-cn'
 title = '混沌札记'
 hasCJKLanguage = true
-enableGitInfo = false
+enableGitInfo = true
 
 # Hugo does not inherit [outputs] from a theme -- only output format and media
 # type definitions merge -- so every site has to name the formats itself. These

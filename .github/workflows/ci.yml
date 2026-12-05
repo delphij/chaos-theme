@@ -25,6 +25,8 @@ jobs:
         hugo: [min, latest]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Resolve Hugo version
         id: version
@@ -134,6 +136,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Release notes from CHANGELOG.md
         # The tag must have its own section: a release without notes is a
