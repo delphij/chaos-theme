@@ -144,6 +144,11 @@
     }
   }
 
+  /* Text selection - Quiet accent wash that keeps prose and syntax inks intact */
+  ::selection {
+    background: var(--selection-bg);
+  }
+
   /* Focus ring for keyboard navigation accessibility */
   a:focus-visible,
   button:focus-visible,
@@ -230,7 +235,13 @@
      ties `ul ul` on specificity, so nested lists on mobile keep `ul ul`. */
   dl {
     margin: 1.15em 0;
-    text-align: start;
+
+    /* Plain glossaries and parameter lists carry short terms and code tokens;
+       .dialogue and .bilingual inherit text-align from the surrounding prose
+       (justified on desktop/print, start on mobile or inside blockquotes). */
+    &:not(.dialogue, .bilingual) {
+      text-align: start;
+    }
   }
 
   dt {
@@ -918,7 +929,7 @@
      declares it as --leading and repeats this under &:has(ruby), since its
      layer outranks this one (p.stage, dl.bilingual dd). A list item counts
      only its own text, not a nested list's. */
-  :is(p, dd):has(ruby),
+  :is(p, dt, dd):has(ruby),
   li:has(> ruby, > :not(ul, ol) ruby) {
     line-height: calc(var(--leading, var(--line-height)) + var(--ruby-leading));
   }
@@ -1203,7 +1214,7 @@
     font-size: var(--small-size);
     --leading: 1.65;
     line-height: var(--leading);
-    text-align: start;
+    text-align: start;                 /* Narrow floating popover; avoid justify rivers */
     opacity: 0;
     transition-property: opacity, transform, display, overlay;
     transition-duration: 0.16s;
@@ -2289,7 +2300,7 @@
     padding: 0;
     border-radius: var(--radius-card);
     color: var(--blockquote-fg);
-    text-align: start;
+    text-align: start;                 /* Padded disclosure card (narrower than body); avoid justify rivers */
     overflow: hidden;
 
     > summary {
@@ -2834,7 +2845,8 @@
         @media screen and (max-width: 768px) {
           display: inline;
           text-spacing-trim: normal;
-          font-feature-settings: normal;
+          /* Restore inherited "chws" 1 from .post-content instead of resetting to normal */
+          font-feature-settings: inherit;
           text-wrap: auto;
         }
       }
@@ -2897,6 +2909,7 @@
       }
 
       dd {
+        /* Play scripts carry short dramatic lines and stage cues; keep ragged-right */
         text-align: start;
       }
     }
@@ -3001,7 +3014,6 @@
       grid-column: 1;
       color: inherit;
       font-weight: 400;
-      line-height: var(--line-height);
 
       &:first-child {
         margin-top: 0;
@@ -3024,6 +3036,8 @@
       font-size: 0.9em;
       --leading: 1.65;
       line-height: var(--leading);
+      /* Reference column carries foreign/Latin text; keep ragged-right */
+      text-align: start;
 
       &:has(ruby) {
         line-height: calc(var(--leading) + var(--ruby-leading));
@@ -3104,6 +3118,8 @@
       font-size: 0.9em;
       --leading: 1.65;
       line-height: var(--leading);
+      /* Reference column carries foreign/Latin text; keep ragged-right over dl.dialogue dd */
+      text-align: start;
 
       &:has(ruby) {
         line-height: calc(var(--leading) + var(--ruby-leading));

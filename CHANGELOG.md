@@ -66,6 +66,10 @@ here.
 
 ### Changed
 
+- **Accent-tinted text selection (`--selection-bg`)**: Added a translucent
+  `--accent` wash for `::selection` (18% light / 28% dark via `light-dark()`
+  and `color-mix()`) without overriding text color, preserving syntax ink
+  legibility and respecting `forced-colors` system highlights.
 - **Fingerprinted SVG and GIF image URLs**: Page-bundle SVGs (original or
   `svgAdapt`-transformed) and unresized GIFs in `render-image.html` and
   `feed/image.html` are now fingerprinted via Hugo's `fingerprint` pipe so
@@ -81,6 +85,13 @@ here.
 - **Subpath `baseURL` handling for `.adapted.svg`**: Stripped
   `site.Home.RelPermalink` before calling `resources.FromString` in
   `render-image.html` so adapted SVG URLs do not duplicate a subpath prefix.
+- **Justification, ruby leading, and mobile `chws` in dialogue/bilingual lists**:
+  Scoped `dl { text-align: start; }` to `dl:not(.dialogue, .bilingual)` so
+  primary CJK prose columns in interview dialogues and parallel-text blocks
+  inherit desktop justification while reference columns, scripts, and narrow
+  containers stay ragged-right; extended `:has(ruby)` leading compensation to
+  `<dt>` elements; and restored inherited `"chws" 1` punctuation trimming on
+  mobile dialogue stage cues (`font-feature-settings: inherit`).
 
 ## [1.6.0] - 2026-11-28
 

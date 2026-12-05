@@ -788,6 +788,10 @@
     --border: 1px solid var(--border-color);               /* Subtle border */
     --code-bg: light-dark(#F0F0F0, #1D1D1C);               /* Neutral code block ground (1.09 / 1.08:1) */
     --mark-bg: light-dark(rgba(248, 181, 0, 0.25), rgba(248, 181, 0, 0.16)); /* 山吹色 Yamabuki */
+    --selection-bg: light-dark(
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      color-mix(in srgb, var(--accent) 28%, transparent)
+    ); /* Quiet accent wash for ::selection; leaves text and syntax inks intact */
 
     /* Callouts. The historical -border tokens colour the headings; keep them
        legible as small text on their grounds. In dark mode grounds sit at one
