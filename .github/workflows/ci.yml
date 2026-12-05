@@ -96,7 +96,7 @@ jobs:
             --base-url "/${{ github.event.repository.name }}/"
           hugo --source exampleSite --destination "$RUNNER_TEMP/pages" \
             --baseURL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" \
-            --gc --minify --panicOnWarning
+            --enableGitInfo --gc --minify --panicOnWarning
           sh tools/post_build.sh "$RUNNER_TEMP/pages"
           python3 tools/check.py --public "$RUNNER_TEMP/pages"
 
