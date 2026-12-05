@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 540" width="780" height="540" role="img" aria-labelledby="title">
+  <title id="title">Chaos 主题夜间深色配色方案</title>
+  <defs>
+    <style>
+      .sans { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif; }
+      .mono { font-family: 'Noto Sans Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace; }
+    </style>
+  </defs>
+  <!-- Canvas -->
+  <rect x="0.5" y="0.5" width="779" height="539" rx="10" fill="#151514" stroke="#33322E" stroke-width="1"/>
+  <!-- Header -->
+  <rect x="24" y="18" width="10" height="10" rx="2" fill="#D69090"/>
+  <text x="42" y="27.5" class="sans" font-size="13" font-weight="700" fill="#DCDDDD" letter-spacing="0.4">CHAOS · 夜间配色方案</text>
+  <text x="756" y="27" class="mono" font-size="10.5" fill="#989896" text-anchor="end">DARK MODE · 暖炭纸墨</text>
+  <line x1="24" y1="44" x2="756" y2="44" stroke="#2C2B28" stroke-width="1"/>
+  <!-- Left column: Mini Page Preview -->
+  <text x="24" y="66" class="mono" font-size="9.5" font-weight="600" fill="#989896" letter-spacing="0.8">PAGE PREVIEW · 版面比例示意</text>
+  <rect x="24" y="76" width="290" height="442" rx="8" fill="#151514" stroke="#2C2B28" stroke-width="1"/>
+  <!-- Mini navbar -->
+  <rect x="40" y="93" width="6" height="6" rx="1.5" fill="#D69090"/>
+  <text x="51" y="99.5" class="sans" font-size="10.5" font-weight="700" fill="#DCDDDD">混沌札记</text>
+  <rect x="212" y="94" width="22" height="4" rx="2" fill="#D69090"/>
+  <rect x="242" y="94" width="20" height="4" rx="2" fill="#989896" opacity="0.55"/>
+  <rect x="270" y="94" width="28" height="4" rx="2" fill="#989896" opacity="0.55"/>
+  <line x1="40" y1="112" x2="298" y2="112" stroke="#2C2B28" stroke-width="1"/>
+  <!-- Article heading -->
+  <text x="40" y="138" class="sans" font-size="15" font-weight="700" fill="#DCDDDD">Chaos 设计理念</text>
+  <text x="40" y="155" class="mono" font-size="9" fill="#989896">2025-10-01 · 理念 · 4 min</text>
+  <!-- Prose lines with mark, link, inline code -->
+  <rect x="40" y="170" width="128" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="172" y="167.5" width="76" height="10.5" rx="2.5" fill="#F8B500" opacity="0.16"/>
+  <rect x="176" y="170" width="68" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.88"/>
+  <rect x="252" y="170" width="46" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+
+  <rect x="40" y="186" width="84" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="130" y="186" width="66" height="5.5" rx="2.5" fill="#84B9CB"/>
+  <line x1="130" y1="194" x2="196" y2="194" stroke="#84B9CB" stroke-width="1" stroke-dasharray="2 2"/>
+  <rect x="202" y="186" width="96" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+
+  <rect x="40" y="202" width="106" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="151" y="199.5" width="52" height="10.5" rx="3" fill="#1F1E1C" stroke="#2C2B28" stroke-width="0.75"/>
+  <rect x="157" y="202.5" width="40" height="4.5" rx="2" fill="#CFCFCE" opacity="0.85"/>
+  <rect x="208" y="202" width="90" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+
+  <rect x="40" y="218" width="166" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+  <!-- Mini Callout -->
+  <rect x="40" y="238" width="258" height="54" rx="6" fill="#171E26"/>
+  <rect x="40" y="238" width="3.5" height="54" rx="1.75" fill="#84B9CB"/>
+  <text x="53" y="254" class="mono" font-size="8.5" font-weight="700" fill="#84B9CB" letter-spacing="0.6">NOTE</text>
+  <rect x="53" y="263" width="224" height="5" rx="2.5" fill="#CFCFCE" opacity="0.78"/>
+  <rect x="53" y="275" width="176" height="5" rx="2.5" fill="#CFCFCE" opacity="0.78"/>
+  <!-- Mini Blockquote -->
+  <rect x="40" y="302" width="258" height="46" rx="6" fill="#1F1E1C"/>
+  <rect x="40" y="302" width="3.5" height="46" rx="1.75" fill="#D69090"/>
+  <rect x="53" y="314" width="212" height="5" rx="2.5" fill="#CFCFCE" opacity="0.78"/>
+  <rect x="53" y="325" width="142" height="5" rx="2.5" fill="#CFCFCE" opacity="0.78"/>
+  <rect x="228" y="335" width="54" height="4" rx="2" fill="#989896" opacity="0.75"/>
+  <!-- Mini Code Block -->
+  <rect x="40" y="358" width="258" height="96" rx="6" fill="#1D1D1C" stroke="#2C2B28" stroke-width="0.75"/>
+  <path d="M46 358 H292 Q298 358 298 364 V377 H40 V364 Q40 358 46 358 Z" fill="#292825"/>
+  <text x="50" y="370.5" class="mono" font-size="8.5" fill="#989896">tokens.css</text>
+  <rect x="266" y="363" width="22" height="9" rx="2.5" fill="#1B1B19" stroke="#2C2B28" stroke-width="0.6"/>
+
+  <!-- Line 1: comment -->
+  <text x="50" y="392" class="mono" font-size="8" fill="#989896">1</text>
+  <rect x="64" y="386.5" width="132" height="4.5" rx="2" fill="#989896" opacity="0.75"/>
+
+  <!-- Line 2: keyword + fn + var -->
+  <text x="50" y="407" class="mono" font-size="8" fill="#989896">2</text>
+  <rect x="64" y="401.5" width="38" height="4.5" rx="2" fill="#F2A0A1"/>
+  <rect x="108" y="401.5" width="54" height="4.5" rx="2" fill="#C0A2C7"/>
+  <rect x="168" y="401.5" width="44" height="4.5" rx="2" fill="#DEB068"/>
+
+  <!-- Line 3 (highlighted): tag + string + constant -->
+  <rect x="41" y="412.5" width="256" height="14" fill="#F8B500" opacity="0.12"/>
+  <text x="50" y="422" class="mono" font-size="8" fill="#989896">3</text>
+  <rect x="64" y="416.5" width="36" height="4.5" rx="2" fill="#A8C97F"/>
+  <rect x="106" y="416.5" width="72" height="4.5" rx="2" fill="#83CCD2"/>
+  <rect x="184" y="416.5" width="42" height="4.5" rx="2" fill="#89C3EB"/>
+
+  <!-- Line 4: keyword + var + constant -->
+  <text x="50" y="437" class="mono" font-size="8" fill="#989896">4</text>
+  <rect x="64" y="431.5" width="28" height="4.5" rx="2" fill="#F2A0A1"/>
+  <rect x="98" y="431.5" width="60" height="4.5" rx="2" fill="#DEB068"/>
+  <rect x="164" y="431.5" width="34" height="4.5" rx="2" fill="#89C3EB"/>
+  <!-- Tag pills & Primary CTA -->
+  <rect x="40" y="468" width="54" height="22" rx="11" fill="#252320"/>
+  <text x="67" y="482.5" class="sans" font-size="9.5" fill="#CFCFCE" text-anchor="middle">和色</text>
+  <rect x="102" y="468" width="62" height="22" rx="11" fill="#252320"/>
+  <text x="133" y="482.5" class="sans" font-size="9.5" fill="#CFCFCE" text-anchor="middle">排版</text>
+  <rect x="218" y="468" width="80" height="22" rx="11" fill="#D69090"/>
+  <text x="258" y="482.5" class="sans" font-size="9.5" font-weight="600" fill="#151514" text-anchor="middle">阅读全文</text>
+  <line x1="334" y1="60" x2="334" y2="518" stroke="#2C2B28" stroke-width="1"/>
+  <!-- Right Band 1: Surfaces -->
+  <text x="354" y="66" class="mono" font-size="9.5" font-weight="600" fill="#989896" letter-spacing="0.8">SURFACES · 纸面层级</text>
+  <rect x="354" y="76" width="94" height="72" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="360" y="82" width="82" height="28" rx="4" fill="#151514" stroke="#2C2B28" stroke-width="0.75"/>
+  <text x="362" y="124" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">暖炭底</text>
+  <text x="362" y="138" class="mono" font-size="8.5" fill="#989896">#151514</text>
+  <text x="440" y="124" class="mono" font-size="7.5" fill="#989896" text-anchor="end">--bg</text>
+  <rect x="456" y="76" width="94" height="72" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="462" y="82" width="82" height="28" rx="4" fill="#1B1B19" stroke="#2C2B28" stroke-width="0.75"/>
+  <text x="464" y="124" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">浮层</text>
+  <text x="464" y="138" class="mono" font-size="8.5" fill="#989896">#1B1B19</text>
+  <text x="542" y="124" class="mono" font-size="7.5" fill="#989896" text-anchor="end">--surface</text>
+  <rect x="558" y="76" width="94" height="72" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="564" y="82" width="82" height="28" rx="4" fill="#1F1E1C" stroke="#2C2B28" stroke-width="0.75"/>
+  <text x="566" y="124" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">静底</text>
+  <text x="566" y="138" class="mono" font-size="8.5" fill="#989896">#1F1E1C</text>
+  <text x="644" y="124" class="mono" font-size="7.5" fill="#989896" text-anchor="end">--ground</text>
+  <rect x="660" y="76" width="94" height="72" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="666" y="82" width="82" height="28" rx="4" fill="#252320" stroke="#2C2B28" stroke-width="0.75"/>
+  <text x="668" y="124" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">暖炭</text>
+  <text x="668" y="138" class="mono" font-size="8.5" fill="#989896">#252320</text>
+  <text x="746" y="124" class="mono" font-size="7.5" fill="#989896" text-anchor="end">--paper</text>
+  <!-- Right Band 2: Inks & Accents -->
+  <text x="354" y="172" class="mono" font-size="9.5" font-weight="600" fill="#989896" letter-spacing="0.8">INKS &amp; ACCENTS · 字墨与主强调</text>
+  <rect x="354" y="182" width="128" height="44" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="361" y="189" width="24" height="30" rx="4" fill="#DCDDDD" stroke="#2C2B28" stroke-width="0.6"/>
+  <text x="392" y="202" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">白鼠</text>
+  <text x="475" y="201.5" class="mono" font-size="8" fill="#989896" text-anchor="end">13.4:1</text>
+  <text x="392" y="216" class="mono" font-size="8.5" fill="#989896">#DCDDDD</text>
+  <rect x="490" y="182" width="128" height="44" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="497" y="189" width="24" height="30" rx="4" fill="#CFCFCE" stroke="#2C2B28" stroke-width="0.6"/>
+  <text x="528" y="202" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">柔墨</text>
+  <text x="611" y="201.5" class="mono" font-size="8" fill="#989896" text-anchor="end">11.7:1</text>
+  <text x="528" y="216" class="mono" font-size="8.5" fill="#989896">#CFCFCE</text>
+  <rect x="626" y="182" width="128" height="44" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="633" y="189" width="24" height="30" rx="4" fill="#989896" stroke="#2C2B28" stroke-width="0.6"/>
+  <text x="664" y="202" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">静灰</text>
+  <text x="747" y="201.5" class="mono" font-size="8" fill="#989896" text-anchor="end">6.3:1</text>
+  <text x="664" y="216" class="mono" font-size="8.5" fill="#989896">#989896</text>
+  <rect x="354" y="234" width="128" height="44" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="361" y="241" width="24" height="30" rx="4" fill="#D69090"/>
+  <rect x="375" y="259" width="10" height="12" rx="2" fill="#D4ACAD" stroke="#1B1B19" stroke-width="1"/>
+  <text x="392" y="254" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">退紅</text>
+  <text x="475" y="253.5" class="mono" font-size="7.5" fill="#989896" text-anchor="end">--primary</text>
+  <text x="392" y="268" class="mono" font-size="8.5" fill="#989896">#D69090</text>
+  <rect x="490" y="234" width="128" height="44" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="497" y="241" width="24" height="30" rx="4" fill="#84B9CB"/>
+  <rect x="511" y="259" width="10" height="12" rx="2" fill="#ABCED8" stroke="#1B1B19" stroke-width="1"/>
+  <text x="528" y="254" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">浅縹</text>
+  <text x="611" y="253.5" class="mono" font-size="7.5" fill="#989896" text-anchor="end">--accent</text>
+  <text x="528" y="268" class="mono" font-size="8.5" fill="#989896">#84B9CB</text>
+  <rect x="626" y="234" width="128" height="44" rx="6" fill="#1B1B19" stroke="#2C2B28" stroke-width="1"/>
+  <rect x="633" y="241" width="24" height="30" rx="4" fill="#151514" stroke="#2C2B28" stroke-width="0.6"/>
+  <rect x="633" y="241" width="24" height="30" rx="4" fill="#F8B500" opacity="0.16"/>
+  <rect x="633" y="263" width="24" height="8" rx="2" fill="#F8B500"/>
+  <text x="664" y="254" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">山吹色</text>
+  <text x="747" y="253.5" class="mono" font-size="8" fill="#989896" text-anchor="end">16%</text>
+  <text x="664" y="268" class="mono" font-size="8.5" fill="#989896">#F8B500</text>
+  <!-- Right Band 3: Callouts -->
+  <text x="354" y="302" class="mono" font-size="9.5" font-weight="600" fill="#989896" letter-spacing="0.8">CALLOUTS · 语义提示框（底色 + 边框）</text>
+  <rect x="354.0" y="312" width="74" height="72" rx="6" fill="#171E26" stroke="#2C2B28" stroke-width="0.75"/>
+  <rect x="354.0" y="312" width="3.5" height="72" rx="1.75" fill="#84B9CB"/>
+  <text x="364.0" y="330" class="mono" font-size="8.5" font-weight="700" fill="#84B9CB" letter-spacing="0.4">NOTE</text>
+  <text x="364.0" y="352" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">浅縹</text>
+  <text x="364.0" y="370" class="mono" font-size="8" fill="#989896">#84B9CB</text>
+  <rect x="435.5" y="312" width="74" height="72" rx="6" fill="#17201B" stroke="#2C2B28" stroke-width="0.75"/>
+  <rect x="435.5" y="312" width="3.5" height="72" rx="1.75" fill="#93B69C"/>
+  <text x="445.5" y="330" class="mono" font-size="8.5" font-weight="700" fill="#93B69C" letter-spacing="0.4">TIP</text>
+  <text x="445.5" y="352" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">薄青</text>
+  <text x="445.5" y="370" class="mono" font-size="8" fill="#989896">#93B69C</text>
+  <rect x="517.0" y="312" width="74" height="72" rx="6" fill="#231D16" stroke="#2C2B28" stroke-width="0.75"/>
+  <rect x="517.0" y="312" width="3.5" height="72" rx="1.75" fill="#D8A373"/>
+  <text x="527.0" y="330" class="mono" font-size="8.5" font-weight="700" fill="#D8A373" letter-spacing="0.4">IMPT</text>
+  <text x="527.0" y="352" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">伽羅色</text>
+  <text x="527.0" y="370" class="mono" font-size="8" fill="#989896">#D8A373</text>
+  <rect x="598.5" y="312" width="74" height="72" rx="6" fill="#261B1E" stroke="#2C2B28" stroke-width="0.75"/>
+  <rect x="598.5" y="312" width="3.5" height="72" rx="1.75" fill="#D69090"/>
+  <text x="608.5" y="330" class="mono" font-size="8.5" font-weight="700" fill="#D69090" letter-spacing="0.4">WARN</text>
+  <text x="608.5" y="352" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">退紅</text>
+  <text x="608.5" y="370" class="mono" font-size="8" fill="#989896">#D69090</text>
+  <rect x="680.0" y="312" width="74" height="72" rx="6" fill="#211B26" stroke="#2C2B28" stroke-width="0.75"/>
+  <rect x="680.0" y="312" width="3.5" height="72" rx="1.75" fill="#A59ACA"/>
+  <text x="690.0" y="330" class="mono" font-size="8.5" font-weight="700" fill="#A59ACA" letter-spacing="0.4">CAUT</text>
+  <text x="690.0" y="352" class="sans" font-size="10.5" font-weight="600" fill="#DCDDDD">藤紫</text>
+  <text x="690.0" y="370" class="mono" font-size="8" fill="#989896">#A59ACA</text>
+  <!-- Right Band 4: Syntax Highlighting -->
+  <text x="354" y="408" class="mono" font-size="9.5" font-weight="600" fill="#989896" letter-spacing="0.8">SYNTAX · 代码语法墨色（底色 #1D1D1C）</text>
+  <rect x="354" y="418" width="400" height="100" rx="6" fill="#1D1D1C" stroke="#2C2B28" stroke-width="1"/>
+  <circle cx="372" cy="438.5" r="4" fill="#F2A0A1"/>
+  <text x="382" y="442" class="mono" font-size="10.5" font-weight="600" fill="#F2A0A1">keyword</text>
+  <text x="382" y="457" class="sans" font-size="9.5" fill="#CFCFCE">紅梅色</text>
+  <text x="482" y="457" class="mono" font-size="8" fill="#989896" text-anchor="end">#F2A0A1</text>
+  <circle cx="500" cy="438.5" r="4" fill="#83CCD2"/>
+  <text x="510" y="442" class="mono" font-size="10.5" font-weight="600" fill="#83CCD2">string</text>
+  <text x="510" y="457" class="sans" font-size="9.5" fill="#CFCFCE">白群</text>
+  <text x="610" y="457" class="mono" font-size="8" fill="#989896" text-anchor="end">#83CCD2</text>
+  <circle cx="628" cy="438.5" r="4" fill="#89C3EB"/>
+  <text x="638" y="442" class="mono" font-size="10.5" font-weight="600" fill="#89C3EB">constant</text>
+  <text x="638" y="457" class="sans" font-size="9.5" fill="#CFCFCE">勿忘草色</text>
+  <text x="738" y="457" class="mono" font-size="8" fill="#989896" text-anchor="end">#89C3EB</text>
+  <circle cx="372" cy="482.5" r="4" fill="#C0A2C7"/>
+  <text x="382" y="486" class="mono" font-size="10.5" font-weight="600" fill="#C0A2C7">function</text>
+  <text x="382" y="501" class="sans" font-size="9.5" fill="#CFCFCE">薄葡萄</text>
+  <text x="482" y="501" class="mono" font-size="8" fill="#989896" text-anchor="end">#C0A2C7</text>
+  <circle cx="500" cy="482.5" r="4" fill="#DEB068"/>
+  <text x="510" y="486" class="mono" font-size="10.5" font-weight="600" fill="#DEB068">variable</text>
+  <text x="510" y="501" class="sans" font-size="9.5" fill="#CFCFCE">飴色</text>
+  <text x="610" y="501" class="mono" font-size="8" fill="#989896" text-anchor="end">#DEB068</text>
+  <circle cx="628" cy="482.5" r="4" fill="#A8C97F"/>
+  <text x="638" y="486" class="mono" font-size="10.5" font-weight="600" fill="#A8C97F">tag</text>
+  <text x="638" y="501" class="sans" font-size="9.5" fill="#CFCFCE">柳色</text>
+  <text x="738" y="501" class="mono" font-size="8" fill="#989896" text-anchor="end">#A8C97F</text>
+</svg>
