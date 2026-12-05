@@ -1,17 +1,17 @@
 ---
-title: "样张：中西文混排与细节排版"
-date: 2024-01-02
+title: "中西文混排细节样张"
+date: 2026-10-03
 description: "用真实长度的技术段落检验中西文间距、全角标点挤压与悬挂、楷体字重补偿、着重号、长标识符软断行与列表对齐。"
-categories: ["指南"]
-tags: ["Chaos", "CJK", "中文排版", "样张"]
+categories: ["样张"]
+tags: ["CJK", "中文排版", "样张"]
 ---
 
 [组件一览](../specimen/)按顺序罗列每一类元素，但只有一两行短句看不出段落边缘、字重灰度与断行河流线。这一页改用接近真实技术文章的混排长段落，专门检验桌面端两端对齐与窄屏左对齐下的细节表现。
 
 <!--more-->
 
-> [!TIP]
-> 本页包含楷体字重灰度与衬线回退对照。未运行`fetch_webfonts.py`拉取自托管字体切片时，浏览器会自动回退至本地系统楷体/宋体；若需检验主题内置的[开元楷体](https://github.com/daizhige-org/kaiyuan-kai)与[思源宋体](https://github.com/adobe-fonts/source-han-serif)切片效果，请参见[准备自托管中文字体](../quick-start/#webfonts)。
+> [!NOTE] 样张说明
+> 本页以接近真实技术文章的长段落集中展示并检验桌面端两端对齐、全角标点挤压悬挂、楷体字重灰度、长标识符软断行、注音行距、米字格与列表悬挂对齐等排版细节。未运行`fetch_webfonts.py`拉取自托管字体切片时，浏览器会自动回退至本地系统楷体/宋体；如需检验主题内置的[开元楷体](https://github.com/daizhige-org/kaiyuan-kai)与[思源宋体](https://github.com/adobe-fonts/source-han-serif)切片效果，请参见[准备自托管中文字体](../quick-start/#webfonts)。
 
 ## 两端对齐、标点挤压与行末悬挂 {#justification}
 
@@ -95,6 +95,20 @@ tags: ["Chaos", "CJK", "中文排版", "样张"]
 > [把酒问青天]{bǎ jiǔ wèn qīng tiān}
 > {.mizige}
 {.keep-space}
+
+上述两类较少见的米字格组合写法（行末反斜杠硬换行拆句、以及在`{.keep-space}`引用块内嵌套`{.mizige}`）：
+
+```markdown {.wrap}
+葛󠄀之覃兮\
+施于中谷
+{.mizige}
+
+> 明月 几时有
+>
+> [把酒问青天]{bǎ jiǔ wèn qīng tiān}
+> {.mizige}
+{.keep-space}
+```
 
 ## 列表左对齐、窄栏容器与等宽代码块 {#lists-and-blocks}
 

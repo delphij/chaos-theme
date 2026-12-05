@@ -1,9 +1,9 @@
 ---
-title: "样张：主题组件一览"
-date: 2024-01-01
+title: "主题组件样张"
+date: 2026-10-02
 description: "在一页之内按固定顺序排出 Chaos 主题渲染的全部组件，供调整配色与排版时对照检查。"
-categories: ["指南"]
-tags: ["Chaos", "Markdown", "样张"]
+categories: ["样张"]
+tags: ["Markdown", "SVG", "样张", "组件"]
 ---
 
 这一页不讲道理，只排样：把主题能渲染的组件按固定顺序放在一起，
@@ -11,8 +11,8 @@ tags: ["Chaos", "Markdown", "样张"]
 
 <!--more-->
 
-> [!TIP]
-> 本页涵盖楷体强调、米字格、竖排古籍与X静态卡片等全部组件。若直接运行`hugo server --source exampleSite`，未拉取自托管中文字体切片时会自动回退至系统字体；如需完整检验自托管楷体/宋体与站内检索，可先按[快速安装与部署](../quick-start/#webfonts)运行`fetch_webfonts.py`与`build_search_index.py`。
+> [!NOTE] 样张说明
+> 本页用于集中展示与回归检验Chaos主题渲染的全部内置组件（行内标记、列表、对话、双语、米字格、提示框、表格、代码、公式、图表、SVG适配、静态卡片与竖排古籍）。若直接运行`hugo server --source exampleSite`而未预先拉取自托管中文字体切片，浏览器会自动回退至系统字体；如需完整检验自托管楷体/宋体与站内检索，可先按[快速安装与部署](../quick-start/#webfonts)运行`fetch_webfonts.py`与`build_search_index.py`。
 
 ## 正文与行内元素 {#inline}
 
@@ -322,6 +322,15 @@ p2
 | `brotli-11` | 3.8× | 极慢 | 快 | Web文本离线分发 |
 {.fixed caption="常见压缩算法特征速查"}
 
+上表通过紧跟在表格末行之后的块属性声明等宽列与表题：
+
+```markdown {.wrap}
+| 压缩算法 | 压缩比（典型） | 压缩速度（相对） |
+| :--- | :---: | :---: |
+| `lz4` | 2.1× | 极快 |
+{.fixed caption="常见压缩算法特征速查"}
+```
+
 ## 代码 {#code}
 
 不足五行的代码块不显示行号：
@@ -451,6 +460,13 @@ flowchart LR
 同一张SVG在URL后附加`#raw`可跳过构建期改写与暗色反色，保留原样：
 
 ![赵爽弦图（附加#raw：保留原始白底与配色）](xiantu.svg#raw)
+
+SVG自适应与`#raw`退出的Markdown写法如下：
+
+```markdown {.wrap}
+![赵爽弦图（默认启用svgAdapt）](xiantu.svg)
+![赵爽弦图（附加#raw保留原样）](xiantu.svg#raw)
+```
 
 ## 嵌入卡片 {#embed}
 
