@@ -19,77 +19,76 @@
   <!-- Mini navbar -->
   <rect x="40" y="93" width="6" height="6" rx="1.5" fill="#D69090"/>
   <text x="51" y="99.5" class="sans" font-size="10.5" font-weight="700" fill="#DCDDDD">混沌札记</text>
-  <rect x="212" y="94" width="22" height="4" rx="2" fill="#D69090"/>
-  <rect x="242" y="94" width="20" height="4" rx="2" fill="#989896" opacity="0.55"/>
-  <rect x="270" y="94" width="28" height="4" rx="2" fill="#989896" opacity="0.55"/>
+  <rect x="212" y="94" width="22" height="4" rx="1" fill="#D69090"/>
+  <rect x="242" y="94" width="20" height="4" rx="1" fill="#989896" opacity="0.55"/>
+  <rect x="270" y="94" width="28" height="4" rx="1" fill="#989896" opacity="0.55"/>
   <line x1="40" y1="112" x2="298" y2="112" stroke="#2C2B28" stroke-width="1"/>
   <!-- Article heading -->
   <text x="40" y="138" class="sans" font-size="15" font-weight="700" fill="#DCDDDD">Chaos 设计理念</text>
   <text x="40" y="155" class="mono" font-size="9" fill="#989896">2025-10-01 · 理念 · 4 min</text>
   <!-- Prose lines with mark, link, inline code -->
-  <rect x="40" y="170" width="128" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
-  <rect x="172" y="167.5" width="76" height="10.5" rx="2.5" fill="#F8B500" opacity="0.16"/>
-  <rect x="176" y="170" width="68" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.88"/>
-  <rect x="252" y="170" width="46" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="40" y="170" width="128" height="5" rx="1.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="172" y="167.5" width="76" height="10" rx="2" fill="#F8B500" opacity="0.16"/>
+  <rect x="176" y="170" width="68" height="5" rx="1.5" fill="#CFCFCE" opacity="0.88"/>
+  <rect x="252" y="170" width="46" height="5" rx="1.5" fill="#CFCFCE" opacity="0.82"/>
 
-  <rect x="40" y="186" width="84" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
-  <rect x="130" y="186" width="66" height="5.5" rx="2.5" fill="#84B9CB"/>
+  <rect x="40" y="186" width="84" height="5" rx="1.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="130" y="186" width="66" height="5" rx="1.5" fill="#84B9CB"/>
   <line x1="130" y1="194" x2="196" y2="194" stroke="#84B9CB" stroke-width="1" stroke-dasharray="2 2"/>
-  <rect x="202" y="186" width="96" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="202" y="186" width="96" height="5" rx="1.5" fill="#CFCFCE" opacity="0.82"/>
 
-  <rect x="40" y="202" width="106" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
-  <rect x="151" y="199.5" width="52" height="10.5" rx="3" fill="#1F1E1C" stroke="#2C2B28" stroke-width="0.75"/>
-  <rect x="157" y="202.5" width="40" height="4.5" rx="2" fill="#CFCFCE" opacity="0.85"/>
-  <rect x="208" y="202" width="90" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="40" y="202" width="106" height="5" rx="1.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="151" y="199.5" width="52" height="10" rx="2" fill="#1F1E1C" stroke="#2C2B28" stroke-width="0.75"/>
+  <rect x="157" y="202.5" width="40" height="4" rx="1" fill="#CFCFCE" opacity="0.85"/>
+  <rect x="208" y="202" width="90" height="5" rx="1.5" fill="#CFCFCE" opacity="0.82"/>
 
-  <rect x="40" y="218" width="166" height="5.5" rx="2.5" fill="#CFCFCE" opacity="0.82"/>
+  <rect x="40" y="218" width="166" height="5" rx="1.5" fill="#CFCFCE" opacity="0.82"/>
   <!-- Mini Callout -->
-  <rect x="40" y="238" width="258" height="54" rx="6" fill="#171E26"/>
-  <rect x="40" y="238" width="3.5" height="54" rx="1.75" fill="#84B9CB"/>
+  <rect x="40" y="238" width="258" height="54" rx="4" fill="#171E26"/>
+  <rect x="40" y="238" width="3.5" height="54" rx="1" fill="#84B9CB"/>
   <text x="53" y="254" class="mono" font-size="8.5" font-weight="700" fill="#84B9CB" letter-spacing="0.6">NOTE</text>
-  <rect x="53" y="263" width="224" height="5" rx="2.5" fill="#CFCFCE" opacity="0.78"/>
-  <rect x="53" y="275" width="176" height="5" rx="2.5" fill="#CFCFCE" opacity="0.78"/>
+  <rect x="53" y="263" width="224" height="4.5" rx="1.5" fill="#CFCFCE" opacity="0.78"/>
+  <rect x="53" y="275" width="176" height="4.5" rx="1.5" fill="#CFCFCE" opacity="0.78"/>
   <!-- Mini Blockquote -->
-  <rect x="40" y="302" width="258" height="46" rx="6" fill="#1F1E1C"/>
-  <rect x="40" y="302" width="3.5" height="46" rx="1.75" fill="#D69090"/>
-  <rect x="53" y="314" width="212" height="5" rx="2.5" fill="#CFCFCE" opacity="0.78"/>
-  <rect x="53" y="325" width="142" height="5" rx="2.5" fill="#CFCFCE" opacity="0.78"/>
-  <rect x="228" y="335" width="54" height="4" rx="2" fill="#989896" opacity="0.75"/>
+  <rect x="40" y="302" width="258" height="46" rx="4" fill="#1F1E1C"/>
+  <rect x="40" y="302" width="3.5" height="46" rx="1" fill="#D69090"/>
+  <rect x="53" y="314" width="212" height="4.5" rx="1.5" fill="#CFCFCE" opacity="0.78"/>
+  <rect x="53" y="325" width="142" height="4.5" rx="1.5" fill="#CFCFCE" opacity="0.78"/>
+  <rect x="228" y="335" width="54" height="3.5" rx="1" fill="#989896" opacity="0.75"/>
   <!-- Mini Code Block -->
-  <rect x="40" y="358" width="258" height="96" rx="6" fill="#1D1D1C" stroke="#2C2B28" stroke-width="0.75"/>
-  <path d="M46 358 H292 Q298 358 298 364 V377 H40 V364 Q40 358 46 358 Z" fill="#292825"/>
+  <rect x="40" y="358" width="258" height="96" rx="4" fill="#1D1D1C" stroke="#2C2B28" stroke-width="0.75"/>
+  <path d="M44 358 H294 Q298 358 298 362 V377 H40 V362 Q40 358 44 358 Z" fill="#292825"/>
   <text x="50" y="370.5" class="mono" font-size="8.5" fill="#989896">tokens.css</text>
-  <rect x="266" y="363" width="22" height="9" rx="2.5" fill="#1B1B19" stroke="#2C2B28" stroke-width="0.6"/>
+  <rect x="266" y="363" width="22" height="9" rx="2" fill="#1B1B19" stroke="#2C2B28" stroke-width="0.6"/>
 
   <!-- Line 1: comment -->
   <text x="50" y="392" class="mono" font-size="8" fill="#989896">1</text>
-  <rect x="64" y="386.5" width="132" height="4.5" rx="2" fill="#989896" opacity="0.75"/>
+  <rect x="64" y="386.5" width="132" height="4" rx="1" fill="#989896" opacity="0.75"/>
 
   <!-- Line 2: keyword + fn + var -->
   <text x="50" y="407" class="mono" font-size="8" fill="#989896">2</text>
-  <rect x="64" y="401.5" width="38" height="4.5" rx="2" fill="#F2A0A1"/>
-  <rect x="108" y="401.5" width="54" height="4.5" rx="2" fill="#C0A2C7"/>
-  <rect x="168" y="401.5" width="44" height="4.5" rx="2" fill="#DEB068"/>
+  <rect x="64" y="401.5" width="38" height="4" rx="1" fill="#F2A0A1"/>
+  <rect x="108" y="401.5" width="54" height="4" rx="1" fill="#C0A2C7"/>
+  <rect x="168" y="401.5" width="44" height="4" rx="1" fill="#DEB068"/>
 
   <!-- Line 3 (highlighted): tag + string + constant -->
   <rect x="41" y="412.5" width="256" height="14" fill="#F8B500" opacity="0.12"/>
   <text x="50" y="422" class="mono" font-size="8" fill="#989896">3</text>
-  <rect x="64" y="416.5" width="36" height="4.5" rx="2" fill="#A8C97F"/>
-  <rect x="106" y="416.5" width="72" height="4.5" rx="2" fill="#83CCD2"/>
-  <rect x="184" y="416.5" width="42" height="4.5" rx="2" fill="#89C3EB"/>
+  <rect x="64" y="416.5" width="36" height="4" rx="1" fill="#A8C97F"/>
+  <rect x="106" y="416.5" width="72" height="4" rx="1" fill="#83CCD2"/>
+  <rect x="184" y="416.5" width="42" height="4" rx="1" fill="#89C3EB"/>
 
   <!-- Line 4: keyword + var + constant -->
   <text x="50" y="437" class="mono" font-size="8" fill="#989896">4</text>
-  <rect x="64" y="431.5" width="28" height="4.5" rx="2" fill="#F2A0A1"/>
-  <rect x="98" y="431.5" width="60" height="4.5" rx="2" fill="#DEB068"/>
-  <rect x="164" y="431.5" width="34" height="4.5" rx="2" fill="#89C3EB"/>
-  <!-- Tag pills & Primary CTA -->
-  <rect x="40" y="468" width="54" height="22" rx="11" fill="#252320"/>
-  <text x="67" y="482.5" class="sans" font-size="9.5" fill="#CFCFCE" text-anchor="middle">和色</text>
-  <rect x="102" y="468" width="62" height="22" rx="11" fill="#252320"/>
-  <text x="133" y="482.5" class="sans" font-size="9.5" fill="#CFCFCE" text-anchor="middle">排版</text>
-  <rect x="218" y="468" width="80" height="22" rx="11" fill="#D69090"/>
-  <text x="258" y="482.5" class="sans" font-size="9.5" font-weight="600" fill="#151514" text-anchor="middle">阅读全文</text>
+  <rect x="64" y="431.5" width="28" height="4" rx="1" fill="#F2A0A1"/>
+  <rect x="98" y="431.5" width="60" height="4" rx="1" fill="#DEB068"/>
+  <rect x="164" y="431.5" width="34" height="4" rx="1" fill="#89C3EB"/>
+  <!-- Post footer: flat typographic tags & read-more link -->
+  <line x1="40" y1="468" x2="298" y2="468" stroke="#2C2B28" stroke-width="1"/>
+  <text x="40" y="490" class="sans" font-size="9.5" fill="#D69090">#和色</text>
+  <text x="74" y="490" class="sans" font-size="9.5" fill="#989896">#排版</text>
+  <text x="108" y="490" class="sans" font-size="9.5" fill="#989896">#无障碍</text>
+  <text x="298" y="490" class="sans" font-size="9.5" font-weight="600" fill="#84B9CB" text-anchor="end">阅读全文 →</text>
   <line x1="334" y1="60" x2="334" y2="518" stroke="#2C2B28" stroke-width="1"/>
   <!-- Right Band 1: Surfaces -->
   <text x="354" y="66" class="mono" font-size="9.5" font-weight="600" fill="#989896" letter-spacing="0.8">SURFACES · 纸面层级</text>
