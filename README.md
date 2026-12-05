@@ -1286,7 +1286,7 @@ All dependencies are vendored in `static/_3p/` and `tools/vendor/` to ensure rel
 - **Noto Sans Mono 2.014** (SIL Open Font License 1.1): Monospace font subset for code blocks, dates, reading-stats digits, and print URLs in default `sans` mode
 - **STIX Two Text 2.13b171** (SIL Open Font License 1.1): Variable Roman and Italic Latin/Pinyin serif subsets for optional `bodyFont = "serif"` mode
 - **IBM Plex Mono 2.5.0** (SIL Open Font License 1.1, verbatim official Latin1 split): Humanist slab-accented monospace subsets paired with optional `bodyFont = "serif"` mode
-- **polyxslt 1.1.0**: XSLT 1.0 in the browser, so the feeds stay readable once browsers drop native XSLT
+- **polyxslt 1.1.1**: XSLT 1.0 in the browser, so the feeds stay readable once browsers drop native XSLT
 - **jieba 0.42.1**: Chinese text segmentation for offline search index generator (in `tools/vendor/jieba/`)
 - **OpenCC 1.4.2** (character table only): Traditional to Simplified Chinese characters for the offline search index generator (in `tools/vendor/opencc/`)
 

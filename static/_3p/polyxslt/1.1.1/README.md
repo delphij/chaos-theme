@@ -1,7 +1,7 @@
 # polyxslt
 
 - **Project**: [polyxslt](https://github.com/delphij/polyxslt)
-- **Version**: 1.1.0 (release tag `v1.1.0`)
+- **Version**: 1.1.1 (release tag `v1.1.1`)
 - **License**: MIT (see `LICENSE`)
 - **Purpose**: renders the Atom and RSS feeds through `feed.xsl` in a browser
   that no longer runs XSLT itself. Loaded by `layouts/index.atom.xml` and
@@ -10,13 +10,13 @@
 `xslt-polyfill.min.js` is the release asset of the same name, unmodified:
 
 ```
-39debca3d967e44287ae7ec6c674815c2316013bc93672c57e96852261b6ce27  xslt-polyfill.min.js
+43b4771188e8dfed5151c21c53b096691f2068a664a06e8602ff0356f36f0a30  xslt-polyfill.min.js
 ```
 
 ## How to Update
 
 ```bash
-VERSION=1.1.0
+VERSION=1.1.1
 DEST="themes/chaos/static/_3p/polyxslt/${VERSION}"
 
 mkdir -p "${DEST}"

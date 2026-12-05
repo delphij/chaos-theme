@@ -71,8 +71,10 @@ here.
   `feed/image.html` are now fingerprinted via Hugo's `fingerprint` pipe so
   updated diagrams bust `immutable` caches without manual file renames.
 - **Updated vendored and self-hosted dependencies**: Upgraded **KaTeX** from
-  `0.19.0` to `0.19.1` and **Kaiyuan Kai SC** (`webfonts.json`) from `v0.0.1`
-  to `v0.0.3` (slice version bumped to `1` for clean cache invalidation).
+  `0.19.0` to `0.19.1`, **polyxslt** from `1.1.0` to `1.1.1` (bug fixes, spec
+  conformance fixes, and strict-mode hardening), and **Kaiyuan Kai SC**
+  (`webfonts.json`) from `v0.0.1` to `v0.0.3` (slice version bumped to `1` for
+  clean cache invalidation).
 
 ### Fixed
 
