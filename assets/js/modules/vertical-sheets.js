@@ -29,20 +29,36 @@ function measureRenderedColumnPitch(sheet) {
 }
 
 function getSheetBudget(el, availWidth, colPx) {
-  const cols = parseInt(el.dataset.cols || '', 10);
-  if (cols > 0) {
-    const cs = getComputedStyle(el);
-    const colW = colPx || parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 2.3;
-    const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-    return Math.min(availWidth, Math.floor(cols * colW + padX));
-  }
-  return availWidth;
+  const cs = getComputedStyle(el);
+  const colW = colPx || parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 2.3;
+  const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const explicitCols = parseInt(el.dataset.cols || '', 10);
+  const maxCols = Math.max(1, Math.floor((availWidth - padX) / colW));
+  const cols = explicitCols > 0 ? Math.min(explicitCols, maxCols) : maxCols;
+  const px = Math.min(availWidth, Math.ceil(cols * colW + padX));
+  const fontSize = parseFloat(cs.fontSize) || 20;
+  const em = (cols * colW + padX) / fontSize;
+  return { px, em };
 }
 
-function makeSheet(template, maxW, hasColCap, colPx) {
+function toChineseNum(n) {
+  const digits = [
+    '', '\u4e00', '\u4e8c', '\u4e09', '\u56db',
+    '\u4e94', '\u516d', '\u4e03', '\u516b', '\u4e5d',
+  ];
+  if (n < 10) return digits[n] || String(n);
+  if (n < 100) {
+    const tens = Math.floor(n / 10);
+    const ones = n % 10;
+    return `${tens === 1 ? '' : digits[tens]}\u5341${digits[ones]}`;
+  }
+  return String(n);
+}
+
+function makeSheet(template, maxW, hasColCap, pitchEm) {
   const sheet = template.cloneNode(false);
-  if (colPx > 0) {
-    sheet.style.setProperty('--vertical-rule-pitch', `${colPx}px`);
+  if (pitchEm > 0) {
+    sheet.style.setProperty('--vertical-rule-pitch', `${pitchEm.toFixed(5)}em`);
   }
   if (hasColCap) {
     sheet.style.width = `${maxW}px`;
@@ -102,10 +118,10 @@ function adjustSplitIndex(rest, lo) {
 }
 
 // Split a single <p> across sheets at safe inline boundaries (never cutting
-// inside <ruby>, <em>, <sup>, or <span class="jiazhu">), continuing directly
-// on `sheet` whenever space remains so paragraphs flow like woodblock pages.
+// inside <ruby>, <sup>, <span class="jiazhu">, or <span class="v-bind">, while
+// splitting long <em> spans such as `.em-circle` / `.em-dot` across sheets so
+// narrow viewports never leave awkward blank columns at the end of a sheet).
 function splitParagraph(p, sheet, makeNextSheet, maxW) {
-  const nodes = Array.from(p.childNodes);
   let curSheet = sheet;
   let curP = p.cloneNode(false);
   curSheet.appendChild(curP);
@@ -116,105 +132,187 @@ function splitParagraph(p, sheet, makeNextSheet, maxW) {
     curSheet.appendChild(curP);
   };
 
-  const openContinuation = () => {
+  const openContinuation = (wrapperTemplate) => {
     curSheet = makeNextSheet();
     curP = p.cloneNode(false);
     curP.classList.remove('taitou-1', 'taitou-2');
     curSheet.appendChild(curP);
+    if (wrapperTemplate) {
+      const w = wrapperTemplate.cloneNode(false);
+      curP.appendChild(w);
+      return w;
+    }
+    return curP;
   };
 
-  for (const node of nodes) {
-    if (node.nodeType === Node.TEXT_NODE) {
-      let rest = node.textContent || '';
-      while (rest.length > 0) {
-        const probe = document.createTextNode(rest);
-        curP.appendChild(probe);
-        if (!overflows(curSheet, maxW)) {
-          rest = '';
-          break;
-        }
-        curP.removeChild(probe);
+  const flowNodes = (nodes, wrapperTemplate) => {
+    let target = curP;
+    if (wrapperTemplate) {
+      target = wrapperTemplate.cloneNode(false);
+      curP.appendChild(target);
+    }
 
-        // Binary search longest prefix that fits in `curSheet`.
-        let lo = 0;
-        let hi = rest.length;
-        while (lo < hi) {
-          const mid = Math.ceil((lo + hi) / 2);
-          const t = document.createTextNode(rest.slice(0, mid));
-          curP.appendChild(t);
-          const fits = !overflows(curSheet, maxW);
-          curP.removeChild(t);
-          if (fits) {
-            lo = mid;
-          } else {
-            hi = mid - 1;
-          }
-        }
-
-        if (lo === 0) {
-          if (curP.childNodes.length === 0) {
-            if (curSheet.childNodes.length > 1) {
-              // Current sheet has no room left for a new column: move the
-              // whole empty paragraph onto the next sheet before retrying.
-              moveParagraphToFreshSheet();
-            } else {
-              // Even one char overflows an ultra-narrow container; force progress.
-              curP.appendChild(document.createTextNode(rest.slice(0, 1)));
-              rest = rest.slice(1);
-            }
-          } else {
-            openContinuation();
-          }
-        } else {
-          const cut = adjustSplitIndex(rest, lo);
-          curP.appendChild(document.createTextNode(rest.slice(0, cut)));
-          rest = rest.slice(cut);
-          if (rest.length > 0) {
-            openContinuation();
-          }
-        }
+    const stepToNextSheet = () => {
+      if (wrapperTemplate && target.childNodes.length === 0) {
+        curP.removeChild(target);
       }
-    } else {
-      const clone = node.cloneNode(true);
-      curP.appendChild(clone);
-      if (overflows(curSheet, maxW)) {
-        if (curP.childNodes.length > 1) {
-          curP.removeChild(clone);
-          // Never orphan a footnote <sup> at the start of the next sheet:
-          // carry its preceding character (and any Word Joiner) across with it.
-          let carry = '';
-          if (clone.nodeName === 'SUP' && curP.lastChild && curP.lastChild.nodeType === Node.TEXT_NODE) {
-            const prev = curP.lastChild.textContent || '';
-            const m = prev.match(/([^\u2060]\u2060*)$/);
-            if (m && prev.length > m[1].length) {
-              curP.lastChild.textContent = prev.slice(0, -m[1].length);
-              carry = m[1];
+      target = openContinuation(wrapperTemplate);
+    };
+
+    for (const node of nodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        let rest = node.textContent || '';
+        while (rest.length > 0) {
+          const probe = document.createTextNode(rest);
+          target.appendChild(probe);
+          if (!overflows(curSheet, maxW)) {
+            rest = '';
+            break;
+          }
+          target.removeChild(probe);
+
+          // Binary search longest prefix that fits in `curSheet`.
+          let lo = 0;
+          let hi = rest.length;
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            const t = document.createTextNode(rest.slice(0, mid));
+            target.appendChild(t);
+            const fits = !overflows(curSheet, maxW);
+            target.removeChild(t);
+            if (fits) {
+              lo = mid;
+            } else {
+              hi = mid - 1;
             }
           }
-          openContinuation();
-          if (carry) {
-            curP.appendChild(document.createTextNode(carry));
+
+          if (lo === 0) {
+            const pEmpty = curP.childNodes.length === 0
+              || (wrapperTemplate && curP.childNodes.length === 1 && target.childNodes.length === 0);
+            if (pEmpty) {
+              if (curSheet.childNodes.length > 1) {
+                // Current sheet has no room left for a new column: move the
+                // whole empty paragraph onto the next sheet before retrying.
+                moveParagraphToFreshSheet();
+              } else {
+                // Even one char overflows an ultra-narrow container; force progress.
+                target.appendChild(document.createTextNode(rest.slice(0, 1)));
+                rest = rest.slice(1);
+              }
+            } else {
+              stepToNextSheet();
+            }
+          } else {
+            const cut = adjustSplitIndex(rest, lo);
+            target.appendChild(document.createTextNode(rest.slice(0, cut)));
+            rest = rest.slice(cut);
+            if (rest.length > 0) {
+              stepToNextSheet();
+            }
           }
-          curP.appendChild(clone);
-        } else if (curSheet.childNodes.length > 1) {
-          moveParagraphToFreshSheet();
+        }
+      } else {
+        const clone = node.cloneNode(true);
+        target.appendChild(clone);
+        if (overflows(curSheet, maxW)) {
+          // Split overflowing <em> (e.g. long `.em-circle` / `.em-dot` runs)
+          // across sheets instead of kicking the entire phrase to the next sheet.
+          if (!wrapperTemplate && node.nodeType === Node.ELEMENT_NODE && node.nodeName === 'EM' && node.childNodes.length > 0) {
+            target.removeChild(clone);
+            flowNodes(Array.from(node.childNodes), node);
+            target = curP;
+            continue;
+          }
+          const hasPrior = curP.childNodes.length > 1
+            || (wrapperTemplate && target.childNodes.length > 1);
+          if (hasPrior) {
+            target.removeChild(clone);
+            // Never orphan a footnote <sup> at the start of the next sheet:
+            // carry its preceding character (and any Word Joiner) across with it.
+            let carry = '';
+            if (clone.nodeName === 'SUP' && target.lastChild && target.lastChild.nodeType === Node.TEXT_NODE) {
+              const prev = target.lastChild.textContent || '';
+              const m = prev.match(/([^\u2060]\u2060*)$/);
+              if (m && prev.length > m[1].length) {
+                target.lastChild.textContent = prev.slice(0, -m[1].length);
+                carry = m[1];
+              }
+            }
+            stepToNextSheet();
+            if (carry) {
+              target.appendChild(document.createTextNode(carry));
+            }
+            target.appendChild(clone);
+          } else if (curSheet.childNodes.length > 1) {
+            moveParagraphToFreshSheet();
+          }
         }
       }
     }
-  }
 
+    if (wrapperTemplate && target.childNodes.length === 0) {
+      curP.removeChild(target);
+    }
+  };
+
+  flowNodes(Array.from(p.childNodes), null);
   return curSheet;
 }
 
+// Convert an overflowing right-gutter side note (`.pangpi`) into an inline
+// double-column vermilion note (`.jiazhu.jiazhu-pangpi`) so ultra-long notes
+// flow with the main text instead of crossing column rules or colliding with
+// neighboring columns.
+function demotePangpiToJiazhu(pangpiEl) {
+  const textEl = pangpiEl.querySelector('.pangpi-text');
+  if (!textEl) return;
+  const chars = Array.from(textEl.textContent || '');
+  const noLeadPunct = /^[，。、；：！？）》」』】〉》.,;:!?)]/;
+  let rightStr = textEl.textContent || '';
+  let leftStr = '';
+  if (chars.length > 2) {
+    let half = Math.floor((chars.length + 1) / 2);
+    for (let i = 0; i < 3; i++) {
+      const left = chars.slice(half).join('');
+      if (left.length > 1 && noLeadPunct.test(left)) half++;
+    }
+    rightStr = chars.slice(0, half).join('');
+    leftStr = chars.slice(half).join('');
+  }
+
+  pangpiEl.className = 'jiazhu jiazhu-pangpi';
+  pangpiEl.replaceChildren();
+  const rp1 = document.createElement('span');
+  rp1.className = 'jiazhu-rp';
+  rp1.textContent = '（';
+  const col1 = document.createElement('span');
+  col1.className = 'jiazhu-col';
+  col1.textContent = rightStr;
+  const rp2 = document.createElement('span');
+  rp2.className = 'jiazhu-rp';
+  rp2.textContent = '）';
+  pangpiEl.append(rp1, col1);
+  if (leftStr) {
+    const col2 = document.createElement('span');
+    col2.className = 'jiazhu-col';
+    col2.textContent = leftStr;
+    pangpiEl.append(col2);
+  }
+  pangpiEl.append(rp2);
+}
+
 // Keep interlinear side commentary (`.pangpi-text`) inside the sheet's
-// vertical content bounds and prevent consecutive notes in the same column
-// from overlapping each other.
+// vertical content bounds, prevent consecutive notes in the same column from
+// overlapping, and report any side note whose wrapped width still exceeds the
+// gutter so `layoutBook()` can demote it to inline `.jiazhu.jiazhu-pangpi`.
 function placeSideNotes(sheet) {
   const notes = Array.from(sheet.querySelectorAll('.pangpi-text'));
-  if (!notes.length) return;
+  if (!notes.length) return [];
 
   const cs = getComputedStyle(sheet);
-  const colW = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 2.75;
+  const fontSize = parseFloat(cs.fontSize) || 20;
+  const colW = parseFloat(cs.lineHeight) || fontSize * 2.75;
   const rect = sheet.getBoundingClientRect();
   const minTop = rect.top + parseFloat(cs.paddingTop);
   const maxBot = rect.bottom - parseFloat(cs.paddingBottom);
@@ -233,17 +331,44 @@ function placeSideNotes(sheet) {
       col = { cx, items: [] };
       cols.push(col);
     }
-    col.items.push({ el, top: r.top, height: r.height });
+    col.items.push({ el, left: r.left, top: r.top, height: r.height });
   }
 
+  // Right-side inner-track items (ruby glosses and circle/dot emphasis) that a
+  // side note should step outward past only when their vertical spans overlap.
+  const rightTracks = Array.from(sheet.querySelectorAll('ruby, .em-circle, .em-dot'))
+    .map((el) => el.getBoundingClientRect());
+  const stepOutPx = Math.round(fontSize * 0.34);
+
   const gap = 6;
+  const availH = Math.max(0, maxBot - minTop);
+  const overflowIds = [];
   for (const col of cols) {
     col.items.sort((a, b) => a.top - b.top);
-    // Shift each note slightly upward so it sits alongside the preceding
-    // annotated phrase rather than spilling exclusively below it.
+    const totalH =
+      col.items.reduce((sum, it) => sum + it.height, 0) + gap * (col.items.length - 1);
+    if (availH > 0 && totalH > availH) {
+      // Side notes in this column exceed the sheet height at full legible
+      // font size; demote the longest note to inline `.jiazhu.jiazhu-pangpi`
+      // and re-paginate rather than shrinking brush text below readable size.
+      let longest = null;
+      for (const it of col.items) {
+        const id = it.el.parentElement?.dataset?.pangpiId;
+        const len = (it.el.textContent || '').length;
+        if (id != null && (!longest || len > longest.len)) {
+          longest = { id, len };
+        }
+      }
+      if (longest) {
+        overflowIds.push(longest.id);
+      }
+    }
+    // Align the top of the note with the top of its preceding annotated
+    // character (at most 1em upward from the post-glyph anchor) so short
+    // collation notes stay visually anchored to their exact target glyph.
     const placed = col.items.map((it) => ({
       ...it,
-      y: Math.max(minTop, Math.min(it.top - it.height * 0.45, maxBot - it.height)),
+      y: Math.max(minTop, Math.min(it.top - Math.min(fontSize, it.height), maxBot - it.height)),
     }));
     // Forward pass: push down if colliding with the previous note.
     for (let i = 1; i < placed.length; i++) {
@@ -259,13 +384,29 @@ function placeSideNotes(sheet) {
         placed[i].y = Math.max(minTop, limit - placed[i].height);
       }
     }
+    const pangpiFontPx = fontSize * 0.62;
     for (const it of placed) {
-      const dy = Math.round(it.y - it.top);
-      if (dy !== 0) {
-        it.el.style.transform = `translateY(${dy}px)`;
+      const dy = it.y - it.top;
+      const needsStepOut = rightTracks.some(
+        (tr) =>
+          it.left >= tr.left &&
+          it.left <= tr.right + fontSize * 0.65 &&
+          it.y + it.height > tr.top - 1 &&
+          it.y < tr.bottom + 1
+      );
+      const dx = needsStepOut ? stepOutPx : 0;
+      if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) {
+        // Express offsets in `em` (relative to `.pangpi-text`'s 0.62em font)
+        // so screen-computed shifts scale proportionally if print preview
+        // switches `.vertical` from 20px to 11pt without re-firing beforeprint.
+        const dxEm = (dx / pangpiFontPx).toFixed(3);
+        const dyEm = (dy / pangpiFontPx).toFixed(3);
+        it.el.style.transform = dx !== 0 ? `translate(${dxEm}em, ${dyEm}em)` : `translateY(${dyEm}em)`;
       }
     }
   }
+
+  return overflowIds;
 }
 
 function renderHorizontalQuote(entry) {
@@ -280,7 +421,21 @@ function renderHorizontalQuote(entry) {
   stage.replaceChildren(bq);
 }
 
-function layoutBook(entry) {
+function cloneChildrenWithDemotions(originalChildren, demotedIds) {
+  return originalChildren.map((child) => {
+    const clone = child.cloneNode(true);
+    if (demotedIds.size) {
+      for (const p of clone.querySelectorAll('.pangpi[data-pangpi-id]')) {
+        if (demotedIds.has(p.dataset.pangpiId)) {
+          demotePangpiToJiazhu(p);
+        }
+      }
+    }
+    return clone;
+  });
+}
+
+function layoutBook(entry, isPrint = false) {
   const { book, stage, template, originalChildren, horizontal } = entry;
   if (horizontal) {
     renderHorizontalQuote(entry);
@@ -288,84 +443,116 @@ function layoutBook(entry) {
   }
 
   book.classList.remove('is-paged', 'is-horizontal');
-  const availW = Math.floor(book.clientWidth);
+  let availW = Math.floor(book.clientWidth);
   if (availW <= 0) return;
 
   const hasColCap = parseInt(template.dataset.cols || '', 10) > 0;
+  const demotedIds = new Set();
 
-  // Fast path: render all children in a single sheet first so we can measure
-  // the actual rendered column pitch (handling WebView text-zoom / TextAutosizer
-  // where `<p>` line-height may inflate independently of the container's `em`).
-  const firstSheet = makeSheet(template, availW, false, 0);
-  for (const child of originalChildren) {
-    firstSheet.appendChild(child.cloneNode(true));
-  }
-  stage.replaceChildren(firstSheet);
-
-  const colPx = measureRenderedColumnPitch(firstSheet);
-  if (colPx > 0) {
-    firstSheet.style.setProperty('--vertical-rule-pitch', `${colPx}px`);
-  }
-  const maxW = getSheetBudget(firstSheet, availW, colPx);
-  firstSheet.style.maxWidth = `${maxW}px`;
-
-  if (!overflows(firstSheet, maxW)) {
-    firstSheet.style.removeProperty('max-width');
-    placeSideNotes(firstSheet);
-    return;
-  }
-
-  // Paginate across multiple stacked sheets of uniform geometry.
-  // Apply `.is-paged` before measuring so every sheet has its final width and
-  // fixed height during overflow checks, preventing post-layout scrollbars.
-  book.classList.add('is-paged');
-  const sheets = [];
-  const pushSheet = () => {
-    const s = makeSheet(template, maxW, hasColCap, colPx);
-    sheets.push(s);
-    stage.appendChild(s);
-    return s;
-  };
-
-  stage.replaceChildren();
-  let cur = pushSheet();
-
-  for (const child of originalChildren) {
-    const clone = child.cloneNode(true);
-    cur.appendChild(clone);
-    if (!overflows(cur, maxW)) continue;
-
-    // Keep standalone metadata lines (title / attribution) intact on a new sheet.
-    const keepIntact = clone.nodeName !== 'P'
-      || clone.classList.contains('v-title')
-      || clone.classList.contains('quote-by');
-
-    if (keepIntact) {
-      if (cur.childNodes.length > 1) {
-        cur.removeChild(clone);
-        cur = pushSheet();
-        cur.appendChild(clone);
-      }
-      continue;
-    }
-
-    // Flow regular paragraphs continuously from the remaining columns of the
-    // current sheet onto the next sheet (traditional woodblock pagination).
-    cur.removeChild(clone);
-    cur = splitParagraph(clone, cur, pushSheet, maxW);
-  }
-
-  if (sheets.length <= 1) {
+  for (let pass = 0; pass < 8; pass++) {
     book.classList.remove('is-paged');
-  }
-  for (const s of sheets) {
-    s.style.removeProperty('max-width');
-    if (sheets.length > 1) {
-      s.style.width = `${maxW}px`;
-    } else {
-      s.style.removeProperty('width');
+    const children = cloneChildrenWithDemotions(originalChildren, demotedIds);
+
+    // Fast path: render all children in a single sheet first so we can measure
+    // the actual rendered column pitch (handling WebView text-zoom / TextAutosizer
+    // where `<p>` line-height may inflate independently of the container's `em`).
+    const firstSheet = makeSheet(template, availW, false, 0);
+    for (const child of children) {
+      firstSheet.appendChild(child.cloneNode(true));
     }
-    placeSideNotes(s);
+    stage.replaceChildren(firstSheet);
+
+    const colPx = measureRenderedColumnPitch(firstSheet);
+    const fs = parseFloat(getComputedStyle(firstSheet).fontSize) || 20;
+    const pitchEm = colPx > 0 ? colPx / fs : 0;
+    if (pitchEm > 0) {
+      firstSheet.style.setProperty('--vertical-rule-pitch', `${pitchEm.toFixed(5)}em`);
+    }
+    // Cap print pagination to 36em (~396pt at 11pt, well inside both A4 and
+    // US Letter printable widths) so desktop-width `beforeprint` in Firefox /
+    // Safari never builds 25-column sheets and Chrome never clamps a wider
+    // sheet to a fractional column count.
+    let sheetAvailW = availW;
+    if (isPrint) {
+      sheetAvailW = Math.min(availW, Math.floor(36 * fs));
+    }
+    const budget = getSheetBudget(firstSheet, sheetAvailW, colPx);
+    const maxW = budget.px;
+    const widthEm = `${budget.em.toFixed(4)}em`;
+    firstSheet.style.maxWidth = `${maxW}px`;
+
+    let nextOverflow = [];
+    if (!overflows(firstSheet, maxW)) {
+      firstSheet.style.removeProperty('max-width');
+      nextOverflow = placeSideNotes(firstSheet);
+    } else {
+      // Paginate across multiple stacked sheets of uniform geometry.
+      // Apply `.is-paged` before measuring so every sheet has its final width and
+      // fixed height during overflow checks, preventing post-layout scrollbars.
+      book.classList.add('is-paged');
+      const sheets = [];
+      const pushSheet = () => {
+        const s = makeSheet(template, maxW, hasColCap, pitchEm);
+        sheets.push(s);
+        stage.appendChild(s);
+        return s;
+      };
+
+      stage.replaceChildren();
+      let cur = pushSheet();
+
+      for (const child of children) {
+        const clone = child.cloneNode(true);
+        cur.appendChild(clone);
+        if (!overflows(cur, maxW)) continue;
+
+        // Keep standalone metadata lines (title / attribution) intact on a new sheet.
+        const keepIntact = clone.nodeName !== 'P'
+          || clone.classList.contains('v-title')
+          || clone.classList.contains('quote-by');
+
+        if (keepIntact) {
+          if (cur.childNodes.length > 1) {
+            cur.removeChild(clone);
+            cur = pushSheet();
+            cur.appendChild(clone);
+          }
+          continue;
+        }
+
+        // Flow regular paragraphs continuously from the remaining columns of the
+        // current sheet onto the next sheet (traditional woodblock pagination).
+        cur.removeChild(clone);
+        cur = splitParagraph(clone, cur, pushSheet, maxW);
+      }
+
+      if (sheets.length <= 1) {
+        book.classList.remove('is-paged');
+      }
+      for (let i = 0; i < sheets.length; i++) {
+        const s = sheets[i];
+        s.style.removeProperty('max-width');
+        if (sheets.length > 1) {
+          // Set sheet width in `em` so switching from 20px screen to 11pt print
+          // scales the entire sheet proportionally with exact integer columns
+          // and zero reflow even if the browser prints before re-running JS.
+          s.style.width = widthEm;
+          s.dataset.sheetNum = toChineseNum(i + 1);
+        } else {
+          s.style.removeProperty('width');
+          delete s.dataset.sheetNum;
+        }
+        nextOverflow.push(...placeSideNotes(s));
+      }
+    }
+
+    const before = demotedIds.size;
+    for (const id of nextOverflow) {
+      demotedIds.add(id);
+    }
+    if (demotedIds.size === before) {
+      break;
+    }
   }
 }
 
@@ -385,6 +572,36 @@ export function initVerticalSheets() {
     const template = block.cloneNode(false);
     const originalChildren = Array.from(block.children).map((c) => c.cloneNode(true));
     if (!originalChildren.length) continue;
+
+    let pangpiSeq = 0;
+    let maxTaitou = 0;
+    let hasInnerTrack = false;
+    for (const child of originalChildren) {
+      if (child.classList.contains('taitou-2') || child.querySelector('.taitou-2')) {
+        maxTaitou = 2;
+      } else if (maxTaitou < 1 && (child.classList.contains('taitou-1') || child.querySelector('.taitou-1'))) {
+        maxTaitou = 1;
+      }
+      if (!hasInnerTrack && child.querySelector('ruby, .em-circle, .em-dot')) {
+        hasInnerTrack = true;
+      }
+      for (const p of child.querySelectorAll('.pangpi')) {
+        p.dataset.pangpiId = String(pangpiSeq++);
+      }
+    }
+    // Keep top margin (天头) and column pitch uniform across every sheet of a
+    // multi-sheet book, even on sheets that contain no taitou / pangpi / ruby.
+    if (maxTaitou === 2) {
+      template.classList.add('has-taitou-2');
+    } else if (maxTaitou === 1) {
+      template.classList.add('has-taitou-1');
+    }
+    if (pangpiSeq > 0) {
+      template.classList.add('has-pangpi');
+    }
+    if (hasInnerTrack) {
+      template.classList.add('has-inner-track');
+    }
 
     const book = document.createElement('div');
     book.className = 'vertical-book';
@@ -431,10 +648,10 @@ export function initVerticalSheets() {
 
   if (!entries.length) return;
 
-  const relayoutAll = () => {
+  const relayoutAll = (isPrint = false) => {
     for (const entry of entries) {
       if (entry.horizontal) continue;
-      layoutBook(entry);
+      layoutBook(entry, isPrint);
       entry.lastWidth = Math.floor(entry.book.clientWidth);
       entry.lastHeight = Math.floor(entry.book.clientHeight);
     }
@@ -446,15 +663,17 @@ export function initVerticalSheets() {
       if (fontRaf) return;
       fontRaf = requestAnimationFrame(() => {
         fontRaf = 0;
-        relayoutAll();
+        relayoutAll(false);
       });
     };
     document.fonts.ready.then(scheduleFontRelayout);
     document.fonts.addEventListener?.('loadingdone', scheduleFontRelayout);
   }
 
-  window.addEventListener('beforeprint', relayoutAll);
-  window.addEventListener('afterprint', relayoutAll);
+  const printMQ = window.matchMedia?.('print');
+  window.addEventListener('beforeprint', () => relayoutAll(true));
+  window.addEventListener('afterprint', () => relayoutAll(false));
+  printMQ?.addEventListener?.('change', (e) => relayoutAll(e.matches));
 
   if (typeof ResizeObserver === 'undefined') return;
 

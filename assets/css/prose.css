@@ -1805,9 +1805,24 @@
       align-items: flex-end;
 
       > .vertical {
+        position: relative;
         width: 100%;
-        height: var(--vertical-height, calc(var(--vertical-rows, 22) * 1.06em + var(--vertical-pad-top) + 2em));
+        height: var(--_vertical-h);
         overflow-x: hidden;
+
+        &[data-sheet-num]::after {
+          content: attr(data-sheet-num);
+          position: absolute;
+          left: 0.7em;
+          bottom: 0.55em;
+          writing-mode: vertical-rl;
+          font-size: 0.65em;
+          line-height: 1;
+          letter-spacing: 0.1em;
+          color: color-mix(in srgb, var(--muted) 65%, transparent);
+          pointer-events: none;
+          user-select: none;
+        }
       }
     }
 
@@ -1891,6 +1906,7 @@
       display: inline;
       font-size: 0.88em;
       color: var(--muted);
+      text-emphasis: none;
     }
 
     .jiazhu-rp {
@@ -1899,8 +1915,9 @@
 
     .pangpi {
       display: inline;
-      color: var(--muted);
+      color: var(--primary);
       font-size: 0.88em;
+      text-emphasis: none;
     }
 
     /* Pull a footnote marker snug against the trailing full-width closing
@@ -1917,10 +1934,26 @@
     }
   }
 
+  /* Match the surrounding 20px serif voice in both vertical and horizontal
+     toggled views with native Regular 100% KaiTi instead of --font-em's
+     sans-serif-compensated bold/112% stack. */
+  :is(.vertical, blockquote.vertical-as-quote) em:not(.em-dot, .em-circle) {
+    font-family: var(--webfont-kai, "Chaos Mizige Kaiti"),
+                 "Chaos Mizige Kaiti", "Chaos Mizige SimKai",
+                 var(--vertical-font, "Source Han Serif SC", "Noto Serif CJK SC",
+                     var(--webfont-serif, "Songti SC"), "Songti SC", Georgia, serif);
+    font-style: normal;
+  }
+
   .vertical {
     --vertical-col: 2.3em;
     --vertical-pad-top: 2em;
+    --vertical-pad-bot: 2em;
+    --vertical-pad-l: 1.75em;
+    --vertical-pad-r: 1.75em;
+    --vertical-frame-gap: 0.45em;
     --vertical-rule: color-mix(in srgb, var(--muted) 28%, transparent);
+    --_vertical-h: var(--vertical-height, calc(var(--vertical-rows, 22) * 1.06em + var(--vertical-pad-top) + var(--vertical-pad-bot)));
     writing-mode: vertical-rl;
     text-orientation: mixed;
     font-family: var(--vertical-font, "Chaos Emphasis Dot", "Source Han Serif SC", "Noto Serif CJK SC",
@@ -1930,7 +1963,7 @@
     color: var(--fg);
     background-color: var(--blockquote-bg);
     border-radius: var(--radius-card);
-    text-spacing-trim: normal;
+    text-spacing-trim: space-first;
     /* Let the shaper apply `vert` automatically to upright/transformed runs only;
        forcing `"vert" 1` or `"vrt2" 1` here also hits sideways-rotated (`vo=R`)
        runs like U+2014 (—) and double-rotates them back to horizontal. */
@@ -1938,9 +1971,9 @@
     box-sizing: border-box;
     width: fit-content;
     max-width: 100%;
-    max-height: var(--vertical-height, calc(var(--vertical-rows, 22) * 1.06em + var(--vertical-pad-top) + 2em));
+    max-height: var(--_vertical-h);
     margin: 1.5em auto;
-    padding: var(--vertical-pad-top) 1.75em 2em;
+    padding: var(--vertical-pad-top) var(--vertical-pad-r) var(--vertical-pad-bot) var(--vertical-pad-l);
     overflow-x: auto;
     overflow-y: hidden;
     line-height: var(--vertical-col);
@@ -1948,54 +1981,126 @@
     text-align: start;
 
     @media screen and (max-width: 768px) {
+      --vertical-col: 2.15em;
+      --vertical-pad-bot: 1.5em;
+      --vertical-pad-l: 1.1em;
+      --vertical-pad-r: 1.1em;
       font-size: 1.125rem;
-      padding: var(--vertical-pad-top) 1.1em 1.5em;
     }
 
-    &:has(.taitou-1) {
+    &:has(.taitou-1),
+    &.has-taitou-1 {
       --vertical-pad-top: 3em;
     }
 
-    &:has(.taitou-2) {
+    &:has(.taitou-2),
+    &.has-taitou-2 {
       --vertical-pad-top: 4em;
     }
 
     &.ruled {
-      /* Two layers so the column rules clip strictly to content-box (below
-         the 天头 top margin and inside the generous side margins) while the
-         paper tint fills the entire border-box card. */
+      /* Closed four-sided single-border frame (四周单边): top, bottom, left,
+         and right outer borders enclose the interior column rules with
+         --vertical-frame-gap breathing space above and below the text box,
+         while taitou-1 / taitou-2 break upward through the top rule.
+         isolation: isolate scopes negative-z taitou caps above this element's
+         background grid and below paragraph text (never slicing glyphs). */
+      isolation: isolate;
+      --_vrule: 0.05em;
       --_rule-pitch: var(--vertical-rule-pitch, var(--vertical-col));
+      --_rule-shift: 0px;
+      --_frame-l: calc(var(--vertical-pad-l) + var(--_rule-shift));
+      --_frame-r: calc(100% - var(--vertical-pad-r) + var(--_rule-shift));
+      --_frame-w: calc(100% - var(--vertical-pad-l) - var(--vertical-pad-r));
+      --_frame-top: calc(var(--vertical-pad-top) - var(--vertical-frame-gap));
+      --_frame-bot: calc(100% - var(--vertical-pad-bot) + var(--vertical-frame-gap));
+      --_frame-h: calc(100% - var(--vertical-pad-top) - var(--vertical-pad-bot) + var(--vertical-frame-gap) * 2);
       background-image:
+        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+        /* Explicit `in srgb` prevents Gecko WebRender from falling into OKLab
+           interpolation when `--vertical-rule` resolves to `color(srgb ...)`
+           via `color-mix()`, which otherwise smears 1px hard stops into wide
+           solid bands across the column. */
         repeating-linear-gradient(
-          to left,
+          to left in srgb,
           transparent 0,
-          transparent calc(var(--_rule-pitch) - 1px),
-          var(--vertical-rule) calc(var(--_rule-pitch) - 1px),
+          transparent calc(var(--_rule-pitch) - var(--_vrule)),
+          var(--vertical-rule) calc(var(--_rule-pitch) - var(--_vrule)),
           var(--vertical-rule) var(--_rule-pitch)
         ),
         linear-gradient(var(--blockquote-bg), var(--blockquote-bg));
-      background-position: right top, 0 0;
-      background-size: calc(100% - 1px) 100%, 100% 100%;
-      background-repeat: no-repeat, no-repeat;
-      background-origin: content-box, border-box;
-      background-clip: content-box, border-box;
-      background-attachment: local, scroll;
+      background-position:
+        var(--_frame-l) var(--_frame-top),
+        var(--_frame-l) var(--_frame-bot),
+        var(--_frame-l) var(--_frame-top),
+        var(--_frame-r) var(--_frame-top),
+        calc(var(--_frame-l) + var(--_rule-pitch) * 0.5) var(--_frame-top),
+        0 0;
+      background-size:
+        var(--_frame-w) var(--_vrule),
+        var(--_frame-w) var(--_vrule),
+        var(--_vrule) var(--_frame-h),
+        var(--_vrule) var(--_frame-h),
+        calc(var(--_frame-w) - var(--_rule-pitch) * 0.5) var(--_frame-h),
+        100% 100%;
+      background-repeat: no-repeat;
+      background-origin: border-box;
+      background-clip: border-box;
+      background-attachment: local, local, local, local, local, scroll;
     }
 
     &.red-ruled {
       --vertical-rule: var(--mizige-border);
     }
 
+    /* Standalone vertical Bopomofo ruby (without side-notes): widen the column
+       slightly and nudge the rule shift right so tone marks (ˊ ˇ ˋ) stay
+       comfortably inside the right column rule on both screen and print
+       without pulling Bopomofo symbols onto the base Hanzi. */
+    &:not(.side-notes, .has-pangpi):has(rt.rt-bopomofo) {
+      --vertical-col: 2.65em;
+
+      &.ruled {
+        --_rule-shift: 0.22em;
+      }
+    }
+
     &.side-notes,
+    &.has-pangpi,
     &:has(.pangpi) {
       --vertical-col: 2.75em;
+
+      @media screen and (max-width: 768px) {
+        --vertical-col: 2.55em;
+        --vertical-pad-r: 1.45em;
+      }
 
       &.ruled {
         /* Shift the column rules right by 0.25em so they center optically
            between each column's (text + right-gutter note) unit and the
            neighboring column's main text, scaling cleanly across screen
            and print font sizes without JavaScript. */
-        background-position: calc(100% + 0.25em) 0, 0 0;
+        --_rule-shift: 0.25em;
+      }
+
+      /* When a side-note block also carries ruby or right-side emphasis marks,
+         widen the column pitch slightly so ruby/emphasis occupy an inner right
+         track and vermilion side notes sit cleanly in an outer right track
+         inside the column rule without crowding or flipping ruby to the left. */
+      &.has-inner-track,
+      &:has(ruby, .em-circle, .em-dot) {
+        --vertical-col: 3.15em;
+
+        @media screen and (max-width: 768px) {
+          --vertical-col: 3.1em;
+        }
+
+        &.ruled {
+          --_rule-shift: 0.45em;
+        }
       }
     }
 
@@ -2010,7 +2115,7 @@
     > p.v-title {
       color: var(--heading);
       font-size: 1.2em;
-      font-weight: 600;
+      font-weight: 400;
       letter-spacing: 0.12em;
       text-indent: 1.75em;
     }
@@ -2076,7 +2181,7 @@
       block-size: 0;
       inline-size: 0;
       margin: 0;
-      transform: translateX(3.25em);
+      transform: translateX(2.9em);
       font-size: 0.48em;
       line-height: 1;
       letter-spacing: 0;
@@ -2097,12 +2202,57 @@
       }
     }
 
+    /* Keep ruby consistently on the right side even inside circle/dot emphasis:
+       shift <rt> just outside the emphasis mark so they never overlap. */
+    :is(.em-circle, .em-dot) rt {
+      transform: translateX(3.55em);
+
+      &.rt-bopomofo {
+        transform: translateX(4.5em);
+      }
+    }
+
     .taitou-1 {
       text-indent: -1em;
     }
 
     .taitou-2 {
       text-indent: -2em;
+    }
+
+    /* Notched raised frame (破栏出格抬头框) on ruled sheets: cap the raised
+       column above the top rule and mask the underlying top border segment.
+       Right/left borders align to the exact [-_vrule, 0] and [pitch-_vrule, pitch]
+       tracks of the repeating column rules; opaque background extends 3px past
+       the top rule behind paragraph text (z-index: -1) so non-integer zoom
+       levels never leak a subpixel hairline across raised glyphs. */
+    &.ruled > p:is(.taitou-1, .taitou-2) {
+      position: relative;
+
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset-block-start: calc(0px - var(--_vrule) - var(--_rule-shift, 0px));
+        block-size: calc(var(--_rule-pitch) + var(--_vrule));
+        box-sizing: border-box;
+        border-top: var(--_vrule) solid var(--vertical-rule);
+        border-left: var(--_vrule) solid var(--vertical-rule);
+        border-right: var(--_vrule) solid var(--vertical-rule);
+        border-bottom: 0;
+        background: var(--blockquote-bg);
+        pointer-events: none;
+      }
+    }
+
+    &.ruled > p.taitou-1::before {
+      inset-inline-start: calc(-1em - var(--vertical-frame-gap));
+      inline-size: calc(1em + 3px);
+    }
+
+    &.ruled > p.taitou-2::before {
+      inset-inline-start: calc(-2em - var(--vertical-frame-gap));
+      inline-size: calc(2em + 3px);
     }
 
     .v-large {
@@ -2115,6 +2265,10 @@
       inset-block-start: -0.12em;
       font-size: 0.72em;
       line-height: 1;
+    }
+
+    .v-bind {
+      white-space: nowrap;
     }
 
     .em-dot {
@@ -2135,17 +2289,25 @@
       grid-template-rows: auto auto;
       grid-auto-flow: row;
       row-gap: 0.04em;
-      /* Two 0.48em columns (line-height 1.04 + 0.04em gap) span ~1.02 parent em,
-         matching one big character's width. In vertical-rl, `vertical-align:
-         middle` aligns the box midpoint to `central + 0.5 parent ex` (shifted
-         right); offsetting `inset-block-start: 1ex` (~0.48 parent ex at 0.48em)
-         pulls the gutter back onto the big character's exact centerline. */
-      font-size: 0.48em;
+      /* Two 0.52em columns (line-height 1.04 + 0.04em gap) span ~1.10 parent em,
+         staying legible on 1080p and mobile screens while remaining centered on
+         the column axis via inset-block-start: 0.92ex. */
+      font-size: 0.52em;
       line-height: 1.04;
       letter-spacing: 0.02em;
       vertical-align: middle;
-      inset-block-start: 1ex;
+      inset-block-start: 0.92ex;
       margin-inline: 0.15em;
+      text-emphasis: none;
+
+      &.jiazhu-pangpi {
+        color: var(--primary);
+        /* Keep the crisp main serif face (rather than thin KaiTi) and lift
+           from 0.48em (9.6px) to 0.56em (11.2px) so demoted vermilion notes
+           remain clearly legible at small double-column sizes. */
+        font-size: 0.56em;
+        inset-block-start: 0.85ex;
+      }
     }
 
     .jiazhu-rp {
@@ -2176,6 +2338,7 @@
       line-height: 1.15;
       letter-spacing: 0.02em;
       white-space: nowrap;
+      text-emphasis: none;
     }
   }
 

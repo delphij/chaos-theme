@@ -2368,7 +2368,16 @@
 
     .vertical-book.is-paged > .vertical-stage > .vertical {
       margin-left: auto;
-      margin-right: 0;
+      margin-right: auto;
+      /* Match prose.css's (0,4,0) specificity so overflow-x: hidden does not
+         survive alongside overflow-y: visible and coerce overflow-y to auto
+         (which draws a scrollbar in print preview). Raise BOTH height and
+         max-height (1.14em/row vs 1.06em on screen) so Gecko's 11pt subpixel
+         glyph rounding never wraps 1 char earlier and spills extra columns. */
+      --_print-h: var(--vertical-height, calc(var(--vertical-rows, 22) * 1.14em + var(--vertical-pad-top) + var(--vertical-pad-bot)));
+      height: var(--_print-h);
+      max-height: var(--_print-h);
+      overflow: visible;
     }
 
     .vertical-stage > .vertical + .vertical {
@@ -2386,6 +2395,56 @@
     .vertical {
       overflow: visible;
       font-size: 11pt;
+      background-color: #FFFFFF;
+
+      &.ruled {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+        /* Use pure em units, opaque hex colors (no transparent/color-mix alpha
+           layers that Safari CoreGraphics PDF can flatten to black), and scroll
+           attachment while locking strictly to 11pt em. */
+        --_rule-pitch: var(--vertical-col);
+        --vertical-rule: #999999;
+        background-image:
+          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+          repeating-linear-gradient(
+            to left,
+            #FFFFFF 0,
+            #FFFFFF calc(var(--_rule-pitch) - 0.09em),
+            var(--vertical-rule) calc(var(--_rule-pitch) - 0.09em),
+            var(--vertical-rule) var(--_rule-pitch)
+          );
+        background-position:
+          var(--_frame-l) var(--_frame-top),
+          var(--_frame-l) var(--_frame-bot),
+          var(--_frame-l) var(--_frame-top),
+          var(--_frame-r) var(--_frame-top),
+          calc(var(--_frame-l) + var(--_rule-pitch) * 0.5) var(--_frame-top);
+        background-size:
+          var(--_frame-w) 0.09em,
+          var(--_frame-w) 0.09em,
+          0.09em var(--_frame-h),
+          0.09em var(--_frame-h),
+          calc(var(--_frame-w) - var(--_rule-pitch) * 0.5) var(--_frame-h);
+        background-repeat: no-repeat;
+        background-origin: border-box;
+        background-clip: border-box;
+        background-attachment: scroll;
+
+        > p:is(.taitou-1, .taitou-2)::before {
+          --_vrule: 0.09em;
+          background: #FFFFFF;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+      }
+
+      &.red-ruled {
+        --vertical-rule: #c88a8c;
+      }
     }
 
     p.mizige {
