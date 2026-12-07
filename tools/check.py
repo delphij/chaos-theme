@@ -898,6 +898,97 @@ def check_html_pages(public, content=None, max_em=26.0, jobs=1, progress_mode='a
         notes.append('display-math-width: no display equations')
 
 
+def check_vertical_invariants(theme):
+    """Guard vertical typesetting CSS/JS against known cross-browser regressions.
+
+    Covers regressions found in Chrome, Firefox, and Safari print/screen tests:
+    - Print `.vertical.ruled` must use opaque colors, `background-attachment: scroll`,
+      and `print-color-adjust: exact` (avoiding Safari CoreGraphics black PDFs).
+    - `vertical-sheets.js` must ceil column budgets (avoiding empty trailing columns
+      in Chrome) and keep paged sheet widths in `em` (scaling cleanly to 11pt print).
+    """
+    main_css = theme / 'assets' / 'css' / 'main.css'
+    vs_js = theme / 'assets' / 'js' / 'modules' / 'vertical-sheets.js'
+    if not (main_css.exists() and vs_js.exists()):
+        return
+
+    css = main_css.read_text(encoding='utf-8')
+    m_print = re.search(r'@media\s+print\s*\{[\s\S]*$', css)
+    if not m_print:
+        fail('vertical-invariants', 'main.css is missing @media print block')
+        return
+    print_css = m_print.group(0)
+    m_ruled = re.search(r'\.vertical\s*\{[\s\S]*?&\.ruled\s*\{([\s\S]*?)\n\s*\}', print_css)
+    if not m_ruled:
+        fail('vertical-invariants', 'main.css @media print is missing .vertical &.ruled block')
+    else:
+        ruled_body = strip_comments(m_ruled.group(1), '.css')
+        if 'print-color-adjust: exact' not in ruled_body:
+            fail('vertical-invariants', 'print .vertical.ruled missing print-color-adjust: exact')
+        if 'background-attachment: scroll' not in ruled_body:
+            fail('vertical-invariants', 'print .vertical.ruled missing background-attachment: scroll')
+        if 'color-mix(' in ruled_body:
+            fail('vertical-invariants', 'print .vertical.ruled must not use color-mix() (Safari PDF bug)')
+        if 'transparent' in ruled_body:
+            fail('vertical-invariants', 'print .vertical.ruled must use opaque #FFFFFF instead of transparent (Safari PDF bug)')
+
+    if 'max-height: var(--_print-h)' not in print_css:
+        fail('vertical-invariants', 'print .vertical-book.is-paged must raise max-height alongside height (Gecko 11pt spill)')
+
+    js = vs_js.read_text(encoding='utf-8')
+    if 'Math.ceil(cols * colW + padX)' not in js:
+        fail('vertical-invariants', 'vertical-sheets.js getSheetBudget must use Math.ceil to prevent empty trailing columns')
+    if 's.style.width = widthEm' not in js:
+        fail('vertical-invariants', 'vertical-sheets.js must set paged sheet width in em for print scale invariance')
+    if 'target = curP;' not in js:
+        fail('vertical-invariants', 'vertical-sheets.js must sync target = curP after recursive flowNodes()')
+
+    notes.append('vertical-invariants: CSS print rules and JS pagination guards clean')
+
+
+def check_vertical_html(public):
+    """Verify rendered <blockquote class="vertical"> blocks have no unparsed syntax,
+    no unbound line-start-forbidden punctuation after atomic inlines, and no 1+1
+    split on 2-character jiazhu notes."""
+    vblock_re = re.compile(r'<blockquote\b[^>]*\bclass="[^"]*\bvertical\b[^"]*"[^>]*>[\s\S]*?</blockquote>')
+    unparsed_re = re.compile(r'\(\([^\n()]{1,80}\)\)|\]\{[o+-]\}')
+    bound_re = re.compile(
+        r'<span class=(?:"(?:v-bind|ruby-bpmf-bind)"|v-bind|ruby-bpmf-bind)>'
+        r'(?:<span class=(?:"(?:jiazhu|pangpi)"|jiazhu|pangpi)>(?:[^<]|</?span[^>]*>)*</span>'
+        r'|<ruby>(?:[^<]|</?(?:rp|rt|span)[^>]*>)*</ruby>|[^<])*</span>'
+    )
+    unbound_punct_re = re.compile(
+        r'(?:<span class=(?:"(?:jiazhu|pangpi)"|jiazhu|pangpi)>(?:[^<]|</?span[^>]*>)*</span>'
+        r'|<ruby>(?:[^<]|</?(?:rp|rt|span)[^>]*>)*</ruby>)'
+        r'[）」』》”’，。、；：！？]'
+    )
+    jiazhu_re = re.compile(
+        r'<span class=(?:"jiazhu"|jiazhu)>(?:<span class=(?:"jiazhu-rp"|jiazhu-rp)>[^<]*</span>)?'
+        r'<span class=(?:"jiazhu-col"|jiazhu-col)>([^<]*)</span>'
+        r'<span class=(?:"jiazhu-col"|jiazhu-col)>([^<]*)</span>'
+    )
+
+    checked_blocks = 0
+    for html_file in sorted(public.rglob('*.html')):
+        text = html_file.read_text(encoding='utf-8', errors='replace')
+        if 'vertical' not in text:
+            continue
+        rel = html_file.relative_to(public)
+        for m in vblock_re.finditer(text):
+            checked_blocks += 1
+            block = m.group(0)
+            if unparsed_re.search(block):
+                fail('vertical-html', f'{rel}: unparsed vertical markup in blockquote.vertical')
+            stripped = bound_re.sub('', block)
+            if unbound_punct_re.search(stripped):
+                fail('vertical-html', f'{rel}: unbound CJK closing punctuation after atomic inline in blockquote.vertical')
+            for jm in jiazhu_re.finditer(block):
+                if len(jm.group(1)) + len(jm.group(2)) <= 2:
+                    fail('vertical-html', f'{rel}: <=2-char jiazhu split into two columns ({jm.group(1)}|{jm.group(2)})')
+
+    notes.append(f'vertical-html: {checked_blocks} vertical block(s) clean')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -921,6 +1012,7 @@ def main():
     check_no_cjk_literals(theme)
     check_no_url_attr_i18n(theme)
     check_no_authored_inline_js(theme)
+    check_vertical_invariants(theme)
     if args.public:
         public = args.public.resolve()
         content = args.content.resolve() if args.content else (
@@ -931,6 +1023,7 @@ def main():
         check_search_links(public)
         check_data_api_schemas(theme, public)
         check_html_pages(public, content, args.max_math_em, args.jobs, args.progress)
+        check_vertical_html(public)
     else:
         notes.append('feed-whitespace: skipped (no --public)')
         notes.append('xsl-wellformed: skipped (no --public)')
