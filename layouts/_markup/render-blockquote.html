@@ -98,10 +98,11 @@ gave it.
   <section class="tab-item" data-tab-title="{{ $title | plainify | htmlEscape }}"{{ with .Attributes.group }} data-tab-group="{{ . | htmlEscape }}"{{ end }}{{ with .Attributes.label }} data-tab-label="{{ . | htmlEscape }}"{{ end }}{{ if $nogroup }} data-tab-nogroup="true"{{ end }}><p class="tab-print-heading"><strong>{{ $title }}</strong></p>{{ with $lead }}<p>{{ . }}</p>{{ end }}{{ $text }}</section>
   {{- else -}}
   {{- $collapsible := or (eq .AlertSign "-") (eq .AlertSign "+") (eq .AlertType "details") -}}
+  {{- $extraClass := string (or .Attributes.class "") -}}
   {{- if $collapsible -}}
-  <details class="alert alert-{{ .AlertType }}"{{ if eq .AlertSign "+" }} open{{ end }}><summary class="alert-heading"><span class="alert-title">{{ $prefix }}{{ $title }}</span></summary><div class="alert-body">{{ with $lead }}<p>{{ . }}</p>{{ end }}{{ $text }}</div></details>
+  <details class="alert alert-{{ .AlertType }}{{ with $extraClass }} {{ . | htmlEscape }}{{ end }}"{{ if eq .AlertSign "+" }} open{{ end }}><summary class="alert-heading"><span class="alert-title">{{ $prefix }}{{ $title }}</span></summary><div class="alert-body">{{ with $lead }}<p>{{ . }}</p>{{ end }}{{ $text }}</div></details>
   {{- else -}}
-  <blockquote class="alert alert-{{ .AlertType }}"><p class="alert-heading">{{ $prefix }}{{ $title }}</p>{{ with $lead }}<p>{{ . }}</p>{{ end }}{{ $text }}</blockquote>
+  <blockquote class="alert alert-{{ .AlertType }}{{ with $extraClass }} {{ . | htmlEscape }}{{ end }}"><p class="alert-heading">{{ $prefix }}{{ $title }}</p>{{ with $lead }}<p>{{ . }}</p>{{ end }}{{ $text }}</blockquote>
   {{- end -}}
   {{- end -}}
 {{- else -}}

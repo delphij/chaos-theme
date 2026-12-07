@@ -24,7 +24,16 @@ const rendered = {};
 function show(isDark) {
   const key = isDark ? 'dark' : 'light';
   for (const d of diagrams) {
-    if (d[key]) d.el.innerHTML = d[key];
+    if (!d[key]) continue;
+    d.el.innerHTML = d[key];
+    // Prevent wide horizontal flowcharts from shrinking below ~0.68x on narrow
+    // mobile viewports (which drops 16px node labels to illegible ~6px); let
+    // pre.mermaid scroll horizontally instead.
+    const svg = d.el.querySelector('svg');
+    const vb = svg?.getAttribute('viewBox')?.trim().split(/\s+/).map(Number);
+    if (svg && vb && vb.length === 4 && vb[2] > 500) {
+      svg.style.minWidth = `${Math.round(vb[2] * 0.68)}px`;
+    }
   }
 }
 

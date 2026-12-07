@@ -150,11 +150,17 @@ export function initPrintFootnotes() {
     // A second beforeprint with no afterprint between would number twice.
     undo();
 
-    // Paper cannot be clicked: open all collapsed content disclosures (but not
-    // the interactive code-vars parameter panel, which is hidden in print)
-    // before numbering links so content and references stay in sync, then
-    // restore them to their prior state on afterprint.
-    for (const details of articlePost.querySelectorAll('details:not([open]):not(.code-vars-details)')) {
+    // Eagerly trigger any lazy-loaded figures/images before the browser
+    // snapshots the page so off-screen SVG charts never print blank.
+    for (const img of articlePost.querySelectorAll('img[loading="lazy"]')) {
+      img.loading = 'eager';
+    }
+
+    // Paper cannot be clicked: open all collapsed content disclosures (except
+    // the interactive code-vars panel and blocks explicitly marked
+    // `.print-collapsed`, such as long plotting/repro scripts) before numbering
+    // links so content and references stay in sync, then restore on afterprint.
+    for (const details of articlePost.querySelectorAll('details:not([open]):not(.code-vars-details):not(.print-collapsed)')) {
       details.open = true;
       restore.push(() => { details.open = false; });
     }

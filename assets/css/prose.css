@@ -62,9 +62,14 @@
        - hanging-punctuation: Allow punctuation to hang outside margins
        - overflow-wrap / word-break: Natural character-grid breaking without artificial phrase gaps */
     text-autospace: normal;
+    text-spacing-trim: space-first;
     hanging-punctuation: first allow-end last;
     word-break: normal;
     overflow-wrap: break-word;
+
+    &:is(:lang(zh), :lang(ja)) {
+      letter-spacing: 0.02em;
+    }
   }
 
   /* ==========================================================================
@@ -96,7 +101,11 @@
   h1 {
     font-size: var(--h1-size);
     margin: 0.6em 0 0.4em;
-    letter-spacing: -0.01em;           /* Tighter spacing for large text */
+    letter-spacing: -0.01em;           /* Tighter spacing for large Latin display text */
+
+    &:is(:lang(zh), :lang(ja)) {
+      letter-spacing: 0.03em;          /* Open CJK display titles slightly instead of tightening */
+    }
   }
 
   /* H2 - Major section headings */
@@ -522,6 +531,17 @@
       padding: 0.25rem 0;
       border-bottom: var(--border);
     }
+
+    @media print {
+      --col-min: 8.5rem;
+      gap: 0.2rem 1rem;
+      font-size: var(--text-md);
+
+      > li {
+        padding: 0.18rem 0;
+        border-bottom: 0.5px solid #E5E5E5;
+      }
+    }
   }
 
   ul.cols {
@@ -684,6 +704,7 @@
   kbd,
   samp {
     font-family: var(--font-mono);
+    letter-spacing: normal;
   }
 
   /* Code blocks: a square, neutral, scrollable slab in a smaller size */
@@ -961,13 +982,13 @@
     top: -0.45em;
   }
 
-  /* Footnote and print-note markers: smaller and set near the CJK cap line
-     so they read like traditional Chinese book note numbers without fusing
-     into trailing punctuation, and stay upright inside <em> (KaiTi) passages. */
+  /* Footnote and print-note markers: sized at 0.68em (~11px screen / ~6.8pt
+     print) so markers remain legible on paper and across Gecko/WebKit while
+     staying upright inside <em> (KaiTi) passages. */
   sup:has(> a.footnote-ref),
   sup.print-note-ref {
-    font-size: 0.56em;
-    top: -0.85em;
+    font-size: 0.68em;
+    top: -0.62em;
     font-style: normal;
     font-variant-numeric: tabular-nums;
   }
@@ -983,12 +1004,12 @@
     overflow: visible;
     white-space: nowrap;
     text-indent: 0;
-    left: 0.05em;
+    left: 0.04em;
     z-index: 1;
   }
 
   sup.fn-punct.fn-after-close {
-    left: -0.75em;
+    left: -0.65em;
   }
 
   a.footnote-ref {
@@ -1025,16 +1046,18 @@
     bottom: -0.25em;
   }
 
-  /* Thematic break (<hr>) - Quiet centered hairline replacing the browser's
-     default full-width 3D inset groove. */
+  /* Thematic break (<hr>) - Quiet left-aligned short hairline echoing the
+     footnote rule (35% measure) at a briefer 4rem length, keeping the page's
+     architectural left-aligned rhythm without ornamental clutter. */
   hr {
     border: 0;
-    border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
-    width: min(12rem, 40%);
-    margin: 2.25em auto;
+    border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+    width: min(4rem, 15%);
+    margin: 2.5em 0;
 
     @media print {
-      margin: 1.5em auto;
+      margin: 1.75em 0;
+      border-top-color: var(--border-color);
     }
 
     @media (forced-colors: active) {
@@ -1076,7 +1099,7 @@
 
   /* Figures, captions and embedded media */
   figure {
-    margin: 1.5em 0;
+    margin: 1.85em 0;
 
     > :is(img, picture, video, audio, svg) {
       margin: 0 auto;
@@ -1084,11 +1107,12 @@
   }
 
   figcaption {
-    margin-top: 0.6em;
+    margin-top: 0.65em;
     font-size: var(--small-size);
     color: var(--muted);
     text-align: center;
     line-height: 1.5;
+    letter-spacing: 0.02em;
     text-wrap: balance;
   }
 
@@ -1360,6 +1384,15 @@
       --fade-dir: left;
       --fade-start-pos: 100%;
       --fade-end-pos: 0;
+    }
+  }
+
+  /* On narrow mobile viewports, keep 5+ column tables from crushing every
+     column into 2-char vertical strips; engage .table-wrap horizontal scroll
+     instead so headers and values stay readable. */
+  @media screen and (max-width: 768px) {
+    .table-wrap > table:has(tr > :nth-child(5)) {
+      min-width: 34rem;
     }
   }
 
@@ -2528,16 +2561,16 @@
     }
 
     /* Paper cannot be clicked: expand all content disclosures immediately in
-       print (both via pure CSS ::details-content and via beforeprint in
-       print-footnotes.js for older engines), drop the interactive chevron,
-       keep the heading attached to its body, and draw subtle rules when
-       background fills are omitted. */
+       print (except blocks marked `.print-collapsed`, which stay closed unless
+       the reader opened them on screen), drop the interactive chevron, keep the
+       heading attached to its body, and frame neutral disclosures with a quiet
+       left marginal rule instead of full-width horizontal dividers. */
     @media print {
       contain: none;
       overflow: visible;
       border: var(--border);
 
-      &::details-content {
+      &:not(.print-collapsed)::details-content {
         content-visibility: visible;
       }
 
@@ -2550,23 +2583,25 @@
         }
       }
 
-      /* Bookish sidebar rules for neutral disclosures on paper: open sides
-         framed only by top/bottom hairlines, without background fills. */
+      /* Bookish marginal rule for neutral disclosures on paper: a quiet left
+         hairline tracks the digression across page breaks without slicing
+         horizontally across the text block or bracketing code listings. */
       &:not(.alert),
       &.alert-details {
         border: none;
-        border-block: var(--border);
+        border-left: 1.5pt solid #D4D4D4;
         border-radius: 0;
+        padding-left: 0.9em;
         background: transparent;
 
         > summary {
           background: transparent;
-          padding-inline: 0;
-          border-bottom: var(--border);
+          padding: 0 0 0.3em;
+          border-bottom: none;
         }
 
         > .alert-body {
-          padding-inline: 0;
+          padding: 0.2em 0 0;
         }
 
         > :not(summary) {
@@ -2574,18 +2609,33 @@
         }
       }
 
-      /* Nested [!DETAILS] in print: drop outer rules to avoid stacked borders,
-         inheriting only the subheading hairline from &.alert-details above. */
+      /* Nested [!DETAILS] in print: lighter inset marginal rule. */
       & details.alert-details {
-        margin: 0.9em 0;
-        border-block: none;
+        margin: 0.75em 0;
+        border-left: 1pt solid #E0E0E0;
+        padding-left: 0.75em;
 
         > summary.alert-heading {
-          padding-block: 0.25em;
+          padding: 0 0 0.25em;
         }
 
         > .alert-body {
-          padding: 8px 0 0;
+          padding: 0.2em 0 0;
+        }
+      }
+
+      /* Disclosures marked `.print-collapsed` that remain closed on paper:
+         render as a single quiet muted reference line without marginal rules. */
+      &.print-collapsed:not([open]) {
+        margin: 0.5em 0;
+        border: none;
+        padding-left: 0;
+
+        > summary {
+          padding: 0;
+          font-size: var(--text-xs);
+          font-weight: 400;
+          color: var(--muted);
         }
       }
     }

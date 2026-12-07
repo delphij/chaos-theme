@@ -67,11 +67,21 @@
   }
 }
 
-/* Physical page setup: standard document margins */
+/* Physical page setup: book-proportioned margins and quiet bottom-center folio */
 @media print {
   @page {
     size: auto;
-    margin: 20mm 15mm;
+    margin: 20mm 18mm 22mm;
+
+    @bottom-center {
+      content: counter(page);
+      font-family: var(--font-body);
+      font-size: 8.5pt;
+      font-variant-numeric: tabular-nums;
+      color: #666666;
+      vertical-align: top;
+      padding-top: 6mm;
+    }
   }
 }
 
@@ -204,6 +214,10 @@
     margin: 0 0 10px;
     letter-spacing: -0.01em;
     text-align: start;
+
+    &:is(:lang(zh), :lang(ja)) {
+      letter-spacing: 0.03em;
+    }
 
     @media screen and (max-width: 768px) {
       font-size: 1.375rem;
@@ -1661,8 +1675,9 @@
 
   pre.mermaid {
     display: flex;
-    justify-content: center;
+    justify-content: safe center;
     align-items: center;
+    overflow-x: auto;
     background: transparent;           /* Not a code slab: no ground */
     padding: 1.5rem 0;
     margin: 1.5rem 0;
@@ -1680,6 +1695,11 @@
     /* Scaled to fit by normalize.css like any SVG; only the font is set here */
     svg {
       font-family: inherit;
+      flex-shrink: 0;
+
+      @media print {
+        min-width: 0 !important;
+      }
     }
 
     .edgeLabel p,
@@ -1780,20 +1800,6 @@
      and its punctuation even across U+2060. */
   .math-bind {
     white-space: nowrap;
-  }
-
-  /* Display math - Centered and horizontally scrollable on narrow viewports
-     rather than overflowing the article measure. Extra vertical padding keeps
-     tall integrals/sums from clipping under overflow-y: hidden (which prevents
-     spurious vertical scrollbars when overflow-x: auto is set). */
-  .katex-display {
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding-block: 0.25em;
-
-    @media print {
-      overflow: visible;
-    }
   }
 
   /* ==========================================================================
@@ -2336,7 +2342,7 @@
     /* Improve heading breaks - avoid page breaks immediately after headings or glossary terms.
        Side-by-side dialogue rows must NOT apply break-after: avoid on <dt>, otherwise Blink
        pushes whole multi-turn <dl> grids onto the next page, leaving large blank gaps. */
-    h1, h2, h3, dt {
+    h1, h2, h3, h4, h5, h6, dt {
       page-break-after: avoid;
       break-after: avoid-page;
     }
@@ -2347,8 +2353,8 @@
       break-inside: avoid;
     }
 
-    /* Images, diagrams, copybook grids, vertical blocks and blockquotes should not break */
-    img, blockquote, .mermaid, p.mizige, .vertical {
+    /* Figures, images, diagrams, copybook grids, vertical blocks and blockquotes should not break */
+    figure, img, blockquote, .mermaid, p.mizige, .vertical {
       break-inside: avoid;
     }
 
@@ -2456,15 +2462,42 @@
       }
     }
 
-    /* A table may break between rows, never inside one; the browser repeats
-       its <thead> on each page by default. Without the screen's inverted
-       header fill and zebra striping, a crisp rule separates the header. */
+    /* Academic three-line tables (booktabs / 三线表) on paper: crisp top and
+       bottom rules, a lighter header mid-rule, whisper-thin body row hairlines,
+       and flush outer cell margins. Excludes Chroma's .lntable code wrappers. */
     tr {
       break-inside: avoid;
     }
 
-    thead th {
+    table:not(.lntable) {
+      margin: 1.35em 0;
+      font-size: var(--text-md);
+      line-height: 1.45;
+      border-top: 1.5px solid var(--text);
       border-bottom: 1.5px solid var(--text);
+
+      th,
+      td {
+        padding: 0.4em 0.6em;
+        border-bottom: 0.5px solid #E5E5E5;
+
+        &:first-child {
+          padding-left: 0;
+        }
+
+        &:last-child {
+          padding-right: 0;
+        }
+      }
+
+      thead th {
+        border-bottom: 0.75px solid var(--text);
+        font-weight: 700;
+      }
+
+      tbody:last-of-type tr:last-child :is(th, td) {
+        border-bottom: 0;
+      }
     }
 
     /* Smart breaking for code blocks using orphan/widow control
@@ -2615,17 +2648,19 @@
     }
 
     blockquote.alert {
-      border: 1px solid var(--border-color);
+      border: var(--border);
     }
 
-    /* Quotes print as an indent, without the ground; callouts and vertical
-       sheets keep theirs. blockquote.quote is named because its padding
-       outranks a bare element. */
+    /* Quotes print in traditional book style: inset on both sides with slightly
+       softer ink and no ground, clearly set off from body paragraphs without
+       adding a rule. blockquote.quote is named because its padding outranks
+       a bare element. */
     blockquote:not(.alert, .vertical),
     blockquote.quote {
       background: transparent;
-      margin: 0.5em 0;
-      padding-left: 1em;
+      color: #333333;
+      margin: 1em 0;
+      padding: 0.1em 1.5em 0.1em 2em;
     }
 
     /* X embed card print styles */
@@ -2660,10 +2695,14 @@
       border-radius: 0;
     }
 
-    /* Pre elements - Reset styles (container provides styling) */
+    /* Pre elements & Chroma wrappers - Reset styles (container provides styling) */
     .highlight pre {
       margin: 0;
       padding: 0;
+      background: transparent;
+    }
+
+    .chroma {
       background: transparent;
     }
 
@@ -2719,5 +2758,35 @@
       color: inherit;
       border-bottom: none;
     }
+  }
+}
+
+/* Unlayered KaTeX overrides (vendor katex.min.css is unlayered and loads after
+   main.css, so an unlayered `(0, 1, 1)` selector cleanly outranks `.katex`
+   without !important). Scales KaTeX from 1.21em down to 1.05em to match CJK
+   body optical height and curb paragraph line-height jitter. */
+article .katex {
+  font-size: 1.05em;
+  line-height: 1;
+  letter-spacing: normal;
+}
+
+article :not(.katex-display) > .katex {
+  margin-inline: 0.1em;
+}
+
+article .katex-display {
+  margin: 1.4em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25em 0.65em;
+
+  > .katex {
+    line-height: 1.2;
+  }
+
+  @media print {
+    overflow: visible;
+    padding-block: 0.25em;
   }
 }
