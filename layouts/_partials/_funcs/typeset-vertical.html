@@ -25,20 +25,38 @@ ideographic spaces (U+3000, used for 挪抬) are preserved. Supports:
 */ -}}
 {{- $html := . -}}
 
-{{- /* Hollow circle marks and inline size shifts (尊称大字 / 谦称小字).
-     Run before delegating to typeset-content.html so [text]{o}/{+}/{-} are
-     not captured as ruby annotations (<rt>o</rt>). */ -}}
-{{- if in $html "]{o}" -}}
-  {{- $html = $html | replaceRE `\[([^\[\]<\n]{1,32})\]\{o\}` `<em class="em-circle">$1</em>` -}}
-{{- end -}}
-{{- if in $html "]{+}" -}}
-  {{- $html = $html | replaceRE `\[([^\[\]<\n]{1,32})\]\{\+\}` `<span class="v-large">$1</span>` -}}
-{{- end -}}
-{{- if in $html "]{-}" -}}
-  {{- $html = $html | replaceRE `\[([^\[\]<\n]{1,32})\]\{-\}` `<span class="v-small">$1</span>` -}}
-{{- end -}}
+{{- /* Protect vertical-only closing markers (`]{o}`, `]{+}`, `]{-}`) before
+     delegating to typeset-content.html so inner `[base]{rt}` ruby expands
+     normally without the outer `[...]{o}` being misread as `<rt>o</rt>`. */ -}}
+{{- $hasCircle := in $html "]{o}" -}}
+{{- $hasLarge := in $html "]{+}" -}}
+{{- $hasSmall := in $html "]{-}" -}}
+{{- if $hasCircle }}{{- $html = replace $html "]{o}" "\x00\x06o\x00" -}}{{- end -}}
+{{- if $hasLarge }}{{- $html = replace $html "]{+}" "\x00\x06+\x00" -}}{{- end -}}
+{{- if $hasSmall }}{{- $html = replace $html "]{-}" "\x00\x06-\x00" -}}{{- end -}}
 
 {{- $html = partial "_funcs/typeset-content.html" (dict "content" $html "keepSpace" true) -}}
+
+{{- if $hasCircle }}{{- $html = replace $html "\x00\x06o\x00" "]{o}" -}}{{- end -}}
+{{- if $hasLarge }}{{- $html = replace $html "\x00\x06+\x00" "]{+}" -}}{{- end -}}
+{{- if $hasSmall }}{{- $html = replace $html "\x00\x06-\x00" "]{-}" -}}{{- end -}}
+
+{{- /* Hollow circle marks and inline size shifts (尊称大字 / 谦称小字).
+     Allow nested <ruby>, inline tags, and `((...))` notes (each counted as
+     1 unit against the 32-unit cap) so `[落霞与孤[鹜]{wù}((野鸭))齐飞…]{o}`
+     keeps ruby and side notes anchored directly to their target glyph. */ -}}
+{{- if or $hasCircle $hasLarge $hasSmall -}}
+  {{- $vUnit := `(?:\(\([^()\n<]+\)\)|<ruby>[^\[\]<\n]*<rp>[^<\n]*</rp><rt\b[^>]*>(?:[^<\n]|</?span[^>]*>)*</rt><rp>[^<\n]*</rp></ruby>|<(?:a|strong|em|del|mark)\b[^>]*>[^\[\]<\n]*</(?:a|strong|em|del|mark)>|[^\[\]<\n])` -}}
+  {{- if $hasCircle -}}
+    {{- $html = $html | replaceRE (printf `\[(%s{1,32})\]\{o\}` $vUnit) `<em class="em-circle">$1</em>` -}}
+  {{- end -}}
+  {{- if $hasLarge -}}
+    {{- $html = $html | replaceRE (printf `\[(%s{1,32})\]\{\+\}` $vUnit) `<span class="v-large">$1</span>` -}}
+  {{- end -}}
+  {{- if $hasSmall -}}
+    {{- $html = $html | replaceRE (printf `\[(%s{1,32})\]\{-\}` $vUnit) `<span class="v-small">$1</span>` -}}
+  {{- end -}}
+{{- end -}}
 
 {{- /* 抬头: leading ^^ (双抬) or ^ (单抬) inside <p> */ -}}
 {{- if findRE `<p\b[^>]*>\^` $html -}}
@@ -68,7 +86,7 @@ ideographic spaces (U+3000, used for 挪抬) are preserved. Supports:
     {{- else -}}
       {{- $chars := split $inner "" -}}
       {{- $n := len $chars -}}
-      {{- if le $n 1 -}}
+      {{- if le $n 2 -}}
         {{- $rep := printf `<span class="jiazhu"><span class="jiazhu-rp">（</span><span class="jiazhu-col">%s</span><span class="jiazhu-rp">）</span></span>` $inner -}}
         {{- $html = replace $html $m $rep 1 -}}
       {{- else -}}
@@ -90,5 +108,13 @@ ideographic spaces (U+3000, used for 挪抬) are preserved. Supports:
     {{- end -}}
   {{- end -}}
 {{- end -}}
+
+{{- /* Blink/WebKit allow a line/column break between an atomic inline
+     (<ruby> inline-flex, .jiazhu inline-grid, .pangpi inline-block) and
+     following line-start-forbidden CJK punctuation even across U+2060.
+     Wrap them in a nowrap `.v-bind` span so closing marks never orphan
+     at the top of the next column or sheet (行首禁则). */ -}}
+{{- $vAtomic := `(?:<span class="(?:jiazhu|pangpi)">(?:[^<]|</?span[^>]*>)*</span>|<ruby>(?:[^<]|</?(?:rp|rt|span)[^>]*>)*</ruby>)` -}}
+{{- $html = $html | replaceRE (printf `(%s[）」』》”’，。、；：！？]+)` $vAtomic) `<span class="v-bind">$1</span>` -}}
 
 {{- return $html -}}
