@@ -266,8 +266,10 @@ the match can then run to the next "]...{...}" anywhere in the feed.
       {{- end -}}
       {{- if $prose -}}
         {{- /* Tag stage directions before ruby expansion introduces <ruby>
-             elements inside <em>, since the character class excludes "<". */ -}}
-        {{- $prose = $prose | replaceRE `<em>(（[^<]+）|〔[^<]+〕)</em>` `<em class="stage">$1</em>` -}}
+             elements inside <em>; allow Goldmark footnote markers (<sup><a>…</a></sup>)
+             inside stage cues so annotated directions keep .stage styling. */ -}}
+        {{- $stageInner := `(?:[^<]|<sup\b[^>]*><a\b[^>]*>[^<]*</a></sup>)+` -}}
+        {{- $prose = $prose | replaceRE (printf `<em>(（%s）|〔%s〕)</em>` $stageInner $stageInner) `<em class="stage">$1</em>` -}}
         {{- /* A paragraph holding nothing but a stage direction is marked
              itself: CSS cannot tell it from one that also has speech, since
              :only-child ignores text nodes. Long scene-setting paragraphs
@@ -276,8 +278,8 @@ the match can then run to the next "]...{...}" anywhere in the feed.
              body size and ink; explicit `{.stage}` opts out of the length
              promotion. */ -}}
         {{- $prose = $prose | replaceRE `<p>(<em class="stage">[^<]{60,}</em>)</p>` `<p class="stage stage-scene">$1</p>` -}}
-        {{- $prose = $prose | replaceRE `<p>(<em class="stage">[^<]+</em>)</p>` `<p class="stage">$1</p>` -}}
-        {{- $prose = $prose | replaceRE `<p class="stage-scene">(<em class="stage">[^<]+</em>)</p>` `<p class="stage stage-scene">$1</p>` -}}
+        {{- $prose = $prose | replaceRE (printf `<p>(<em class="stage">%s</em>)</p>` $stageInner) `<p class="stage">$1</p>` -}}
+        {{- $prose = $prose | replaceRE (printf `<p class="stage-scene">(<em class="stage">%s</em>)</p>` $stageInner) `<p class="stage stage-scene">$1</p>` -}}
         {{- /* Color swatches ([label]{#hex} or []{#hex}) run before ruby so
              hex codes are not consumed as <rt> glosses. A label holding
              <code> spans chunks here and is left whole for the pass below;
@@ -311,6 +313,7 @@ the match can then run to the next "]...{...}" anywhere in the feed.
         {{- $sentEnd := `[\s,;:!?)]|&rdquo;|<|$` -}}
         {{- $prose = $prose | replaceRE (printf `((?:^|[\s(>])[a-z]{2,}|</(?:sup|a|code|strong|em|del|mark|kbd|samp)>)\.([A-Z][a-z]*(?:'|&rsquo;|&#39;)?[a-z]*(?:%s))` $sentEnd) "$1. $2" -}}
         {{- $prose = $prose | replaceRE (printf `(^|[\s(>])([A-Z][a-z]{2,})\.((?:I(?:(?:'|&rsquo;|&#39;)(?:[dms]|ve|ll|re))?|The|This|That|It(?:s|(?:'|&rsquo;|&#39;)s)?|But|And|So|For|However)(?:%s))` $sentEnd) "$1$2. $3" -}}
+        {{- $prose = $prose | replaceRE `([A-Za-z]{2,}|</(?:strong|em|a)>)([,;])([a-z]{2,}|I\b)` "$1$2 $3" -}}
       {{- end -}}
       {{- if and $holdCode $code -}}
         {{- $codeOut = $codeOut | append (printf "\x00\x01%d\x00" (len $codes)) $prose -}}
@@ -372,6 +375,12 @@ the match can then run to the next "]...{...}" anywhere in the feed.
       {{- $seg = $seg | replaceRE (printf `(</(?:code|kbd|samp)>)\s+(%s)` $cjkPunct) "$1$2" -}}
       {{- $seg = $seg | replaceRE (printf `(%s)\s+(<(?:code|kbd|samp)\b[^>]*>[A-Za-z0-9])` $cjk) "$1$2" -}}
       {{- $seg = $seg | replaceRE (printf `([A-Za-z0-9]</(?:code|kbd|samp)>)\s+(%s)` $cjk) "$1$2" -}}
+    {{- end -}}
+    {{- /* Prevent Blink/Gecko from breaking between short inline </code> and a
+         trailing line-start-forbidden CJK punctuation mark (e.g. `.ch` / `、.se`):
+         U+2060 alone is ignored across inline code box boundaries in Blink. */ -}}
+    {{- if not $feed -}}
+      {{- $seg = $seg | replaceRE `(<(?:code|kbd|samp)\b[^>]*>[^<\n]{1,24}</(?:code|kbd|samp)>)([，。、；：！？）」』》】〕〉”’])` `<span class="punct-bind">${1}${2}</span>` -}}
     {{- end -}}
     {{- /* Work around the same Goldmark 1.8 css3draft rule 3 bug when a wrapped
          line opens with ASCII punctuation (&ldquo;, &lsquo;, **, *, [, `),
@@ -496,6 +505,37 @@ the match can then run to the next "]...{...}" anywhere in the feed.
        the punctuation's empty upper space with zero horizontal advance. */ -}}
   {{- $content = $content | replaceRE `<sup( id="fnref[0-9]*:[^"]*">)(<a\b[^>]*class="footnote-ref"[^>]*>[0-9]{1,2}</a></sup>(?:</(?:em|strong|a|mark|del|i|b)>)*[，。、])([^」』）》】〕〉”’「『（《【〔〈“‘]|$)` `<sup class="fn-punct"$1$2$3` -}}
   {{- $content = $content | replaceRE `([」』）》】〕〉](?:</(?:em|strong|a|mark|del|i|b)>)*&#x2060;<sup class="fn-punct)"` `${1} fn-after-close"` -}}
+  {{- /* Bind footnote markers (and a short preceding inline <code> or single
+       character) to immediately following line-start-forbidden CJK punctuation
+       with white-space: nowrap so Gecko/Blink never strand a leading comma or
+       period after </sup> even across inline-block boundaries. Use [^<]+ inside
+       <a> so the match never spans across multiple footnotes. */ -}}
+  {{- if not $feed -}}
+    {{- $content = $content | replaceRE `((?:<(?:code|kbd|samp)\b[^>]*>[^<\n]{1,24}</(?:code|kbd|samp)>|[^\s<>])&#x2060;<sup\b[^>]*id="fnref[0-9]*:[^"]*"[^>]*><a\b[^>]*class="footnote-ref"[^>]*>[^<]+</a></sup>)([，。、；：！？）」』》】〕〉”’])` `<span class="punct-bind">${1}${2}</span>` -}}
+  {{- end -}}
 {{- end -}}
 
+{{- /* Bilingual reference-column language tagging:
+     1. Explicit `data-ref-lang="XX"` on `<dl class="bilingual">` propagates
+        `lang="XX"` onto every `<dd>` inside that `<dl>` (use `"none"` to opt out).
+     2. Otherwise, pure-ASCII/English-punctuation `<dd>` inside `dl.bilingual`
+        defaults to `lang="en"` (leaving Bengali, Cyrillic, Greek, accented
+        European scripts, and CJK untouched unless explicitly tagged). */ -}}
+{{- if in $content `<dl class="bilingual` -}}
+  {{- range $m := findRE `<dl\b[^>]*class="[^"]*\bbilingual\b[^"]*"[^>]*>[\s\S]*?</dl>` $content -}}
+    {{- $dl := $m -}}
+    {{- $explicit := findRE `data-ref-lang="([^"]+)"` $dl 1 -}}
+    {{- if $explicit -}}
+      {{- $langVal := replaceRE `^data-ref-lang="([^"]+)"$` "$1" (index $explicit 0) -}}
+      {{- if ne $langVal "none" -}}
+        {{- $dl = $dl | replaceRE `<dd>` (printf `<dd lang="%s">` $langVal) -}}
+      {{- end -}}
+    {{- else -}}
+      {{- $dl = $dl | replaceRE `<dd>((?:[\x{0020}-\x{007e}\x{2010}-\x{2027}\n]|&[A-Za-z0-9#]+;|</?(?:strong|em|a|code)\b[^>]*>){20,})</dd>` `<dd lang="en">$1</dd>` -}}
+    {{- end -}}
+    {{- if ne $dl $m -}}
+      {{- $content = replace $content $m $dl 1 -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 {{- return $content -}}

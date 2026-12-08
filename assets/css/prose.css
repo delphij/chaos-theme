@@ -582,6 +582,10 @@
       margin: 0;
     }
 
+    > br {
+      display: none;
+    }
+
     > a:has(> :is(img.svg-adapt, img[src$=".svg"])),
     img.svg-adapt,
     img[src$=".svg"] {
@@ -591,6 +595,36 @@
     img {
       max-width: 100%;
       height: auto;
+    }
+  }
+
+  /* Consecutive lightbox images in a plain paragraph (e.g. film-strip frames
+     or side-by-side pairs without explicit {.cols}): arrange in a 2-column
+     storyboard grid on desktop and print so adjacent frames compare cleanly
+     without zero-gap seam collision, and stack 1-column with a gap on mobile. */
+  p:not(.cols):has(> a[data-lightbox] + a[data-lightbox]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    align-items: start;
+
+    > a[data-lightbox] {
+      display: block;
+      margin: 0;
+    }
+
+    > br {
+      display: none;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    @media screen and (max-width: 768px) {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -1542,7 +1576,8 @@
      `typeset-content.html` wraps each chip with its opening unit (or bare
      following token) in `.color-swatch-bind` while letting long labels wrap. */
   .color-swatch-bind,
-  .ruby-bpmf-bind {
+  .ruby-bpmf-bind,
+  .punct-bind {
     white-space: nowrap;
   }
 
@@ -3070,7 +3105,8 @@
 
     @media print {
       & {
-        --dialogue-col: var(--dialogue-col-max);
+        --dialogue-col: 4.8em;
+        --dialogue-gap: 0.8em;
         margin-left: calc(-1 * var(--prose-outdent, 1) * (var(--dialogue-col) + var(--dialogue-gap)));
       }
     }
@@ -3129,6 +3165,7 @@
       }
 
       @media screen and (max-width: 768px) {
+        justify-self: auto;
         margin-top: var(--dialogue-dt-mobile-gap);
         text-align: start;
 
@@ -3155,6 +3192,10 @@
 
       dd + & {
         margin-top: var(--dialogue-dd-gap);
+      }
+
+      p + p:has(> a[data-lightbox], > img) {
+        margin-top: 0.55rem;
       }
 
       @media screen and (max-width: 768px) {
@@ -3272,7 +3313,58 @@
     }
 
     & + & {
-      margin-top: 1rem;
+      margin-top: 2rem;
+
+      @media print {
+        margin-top: 1.75em;
+      }
+    }
+
+    /* Poetic / lyric stanza mode ({.bilingual .verse}): tighten intra-stanza
+       line spacing so quatrains cohere visually against the 2rem stanza break. */
+    &.verse {
+      dt,
+      dd {
+        margin-top: 0.4rem;
+      }
+
+      dt:first-child,
+      dt:first-child + dd {
+        margin-top: 0;
+      }
+
+      @media screen and (max-width: 768px) {
+        dt {
+          margin-top: 0.7rem;
+
+          &:first-child {
+            margin-top: 0;
+          }
+        }
+
+        dd {
+          margin-top: 0.15rem;
+
+          dt:first-child + & {
+            margin-top: 0.15rem;
+          }
+        }
+      }
+
+      @media print {
+        break-inside: avoid;
+      }
+    }
+
+    /* Chorus / refrain distinction ({.bilingual .chorus}): subtle indent and
+       muted ink so repeating refrains stand apart from main verses. */
+    &.chorus {
+      padding-left: 1.25em;
+      color: var(--muted);
+
+      @media screen and (max-width: 768px) {
+        padding-left: 1em;
+      }
     }
 
     @media screen and (max-width: 768px) {
@@ -3315,6 +3407,11 @@
       line-height: var(--leading);
       /* Reference column carries foreign/Latin text; keep ragged-right */
       text-align: start;
+
+      @media print {
+        hyphens: auto;
+        hyphenate-limit-chars: 6 3 2;
+      }
 
       &:has(ruby) {
         line-height: calc(var(--leading) + var(--ruby-leading));

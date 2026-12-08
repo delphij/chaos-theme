@@ -469,6 +469,11 @@
     justify-content: center;
     padding: 0 var(--gutter);
 
+    /* Center single-column articles when no sidebar/TOC is rendered */
+    &:has(> article.post:only-child) {
+      grid-template-columns: minmax(0, var(--content-width));
+    }
+
     /* Single column centered article on tablet */
     @media (max-width: 1359px) {
       display: block;
