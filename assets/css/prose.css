@@ -2089,14 +2089,16 @@
       --vertical-rule: var(--mizige-border);
     }
 
-    /* Standalone vertical Bopomofo ruby (without side-notes): widen the column
-       slightly and nudge the rule shift right so tone marks (ˊ ˇ ˋ) stay
-       comfortably inside the right column rule on both screen and print
-       without pulling Bopomofo symbols onto the base Hanzi. */
-    &:not(.side-notes, .has-pangpi):has(rt.rt-bopomofo) {
-      --vertical-col: 2.65em;
+    /* Standalone vertical blocks (without side-notes) carrying ruby or
+       right-side emphasis marks (.em-circle / .em-dot): keep column pitch at
+       3em across desktop and mobile so half-leading clears WebKit's
+       vertical-rl text-emphasis over-box without inflating emphasis columns
+       past the ruled grid (and stays integer-aligned across 1x/1.25x/1.5x
+       zoom). Bopomofo tone marks nudge rules right. */
+    &:not(.side-notes, .has-pangpi):is(.has-inner-track, :has(ruby, .em-circle, .em-dot)) {
+      --vertical-col: 3em;
 
-      &.ruled {
+      &.ruled:has(rt.rt-bopomofo) {
         --_rule-shift: 0.22em;
       }
     }
