@@ -6,11 +6,12 @@ import { addLightDismissFallback } from './dialog-dismiss.js';
 
 /**
  * Progressive-enhancement lightbox for article images (`a[data-lightbox]`).
- * Left-clicking an image opens a native `<dialog>` overlay supporting wheel /
- * pinch zoom anchored at the pointer, drag-to-pan when zoomed, double-click
- * zoom toggle, keyboard zoom (+ / - / 0), Esc / backdrop dismiss, and a
- * direct original-file link. Middle-click, modifier-click, and no-JS
- * environments retain the plain `<a href>`.
+ * Left-clicking an image opens a native `<dialog>` overlay supporting gallery
+ * navigation (prev/next buttons, ArrowLeft/ArrowRight/Home/End, touch swipe
+ * when unzoomed, adjacent preloading), wheel / pinch zoom anchored at the
+ * pointer, drag-to-pan when zoomed, double-click zoom toggle, keyboard zoom
+ * (+ / - / 0), Esc / backdrop dismiss, and a direct original-file link.
+ * Middle-click, modifier-click, and no-JS environments retain the plain `<a href>`.
  */
 export function initLightbox() {
   const triggers = document.querySelectorAll('a[data-lightbox]');
@@ -26,15 +27,28 @@ export function initLightbox() {
     zoomOut: ds.lightboxZoomOut || 'Zoom out',
     reset: ds.lightboxReset || 'Reset zoom',
     open: ds.lightboxOpen || 'Open original',
+    prev: ds.lightboxPrev || 'Previous image',
+    next: ds.lightboxNext || 'Next image',
     close: ds.lightboxClose || 'Close',
   };
 
   let dialog = null;
   let stage = null;
   let imgEl = null;
+  let counterEl = null;
   let captionEl = null;
+  let liveEl = null;
   let zoomResetBtn = null;
   let openLink = null;
+  let prevBtn = null;
+  let nextBtn = null;
+  let closeBtn = null;
+
+  let items = [];
+  let currentIndex = -1;
+  let openedIndex = -1;
+  let loadToken = 0;
+  const preloaded = new Set();
 
   let scale = 1;
   let baseW = 0;
@@ -55,6 +69,12 @@ export function initLightbox() {
   let startY = 0;
   let startTx = 0;
   let startTy = 0;
+  let swipeCandidate = false;
+  let swiping = false;
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let swipeStartTime = 0;
+  let swipeRawDx = 0;
   let lastTapTime = 0;
   let lastTapX = 0;
   let lastTapY = 0;
@@ -177,6 +197,85 @@ export function initLightbox() {
     return btn;
   };
 
+  const collectItems = (clickedLink) => {
+    const scope = clickedLink.closest('article.post') || document;
+    return Array.from(scope.querySelectorAll('a[data-lightbox]')).filter((el) => {
+      if (!el.querySelector('img')) return false;
+      if (el === clickedLink) return true;
+      if (el.closest('details:not([open]), .tab-panel[hidden]')) return false;
+      return true;
+    });
+  };
+
+  const preloadUrl = (url) => {
+    if (!url || preloaded.has(url)) return;
+    preloaded.add(url);
+    const probe = new Image();
+    probe.decoding = 'async';
+    probe.src = url;
+  };
+
+  const updateNavControls = () => {
+    const multi = items.length > 1;
+    counterEl.hidden = !multi;
+    prevBtn.hidden = !multi;
+    nextBtn.hidden = !multi;
+    if (!multi) return;
+
+    counterEl.textContent = `${currentIndex + 1} / ${items.length}`;
+    const atStart = currentIndex <= 0;
+    const atEnd = currentIndex >= items.length - 1;
+    const focused = document.activeElement;
+    prevBtn.disabled = atStart;
+    nextBtn.disabled = atEnd;
+    if (focused === prevBtn && atStart) {
+      (atEnd ? closeBtn : nextBtn).focus({ preventScroll: true });
+    } else if (focused === nextBtn && atEnd) {
+      (atStart ? closeBtn : prevBtn).focus({ preventScroll: true });
+    }
+  };
+
+  const clearSwipe = () => {
+    swipeCandidate = false;
+    swiping = false;
+    swipeRawDx = 0;
+    stage?.classList.remove('is-swiping');
+  };
+
+  const showAt = (index, { announce = true } = {}) => {
+    if (index < 0 || index >= items.length) return;
+    const link = items[index];
+    const thumb = link?.querySelector('img');
+    if (!thumb) return;
+
+    currentIndex = index;
+    const token = ++loadToken;
+    clearSwipe();
+
+    isVector = thumb.classList.contains('svg-adapt') || /\.svg(?:$|[?#])/i.test(link.href);
+    thumbW = thumb.getBoundingClientRect().width;
+    baseW = 0;
+    baseH = 0;
+    imgEl.dataset.loadToken = String(token);
+    imgEl.src = link.href;
+    imgEl.alt = thumb.alt || '';
+    imgEl.classList.toggle('svg-adapt', thumb.classList.contains('svg-adapt'));
+    captionEl.textContent = thumb.alt || '';
+    openLink.href = link.href;
+
+    resetZoom();
+    updateNavControls();
+
+    if (items.length > 1) {
+      preloadUrl(items[index - 1]?.href);
+      preloadUrl(items[index + 1]?.href);
+      if (announce && liveEl) {
+        const alt = thumb.alt ? ` ${thumb.alt}` : '';
+        liveEl.textContent = `${index + 1} / ${items.length}${alt}`;
+      }
+    }
+  };
+
   const ensureDialog = () => {
     if (dialog) return dialog;
     dialog = document.createElement('dialog');
@@ -186,6 +285,11 @@ export function initLightbox() {
 
     const toolbar = document.createElement('div');
     toolbar.className = 'image-lightbox-bar';
+
+    counterEl = document.createElement('span');
+    counterEl.className = 'image-lightbox-counter';
+    counterEl.setAttribute('aria-hidden', 'true');
+    counterEl.hidden = true;
 
     captionEl = document.createElement('span');
     captionEl.className = 'image-lightbox-caption';
@@ -205,23 +309,42 @@ export function initLightbox() {
     openLink.title = labels.open;
     openLink.setAttribute('aria-label', labels.open);
 
-    const closeBtn = makeBtn('×', labels.close, () => dialog.close());
+    closeBtn = makeBtn('×', labels.close, () => dialog.close());
     closeBtn.autofocus = true;
 
     actions.append(zoomOutBtn, zoomResetBtn, zoomInBtn, openLink, closeBtn);
-    toolbar.append(captionEl, actions);
+    toolbar.append(counterEl, captionEl, actions);
 
     stage = document.createElement('div');
     stage.className = 'image-lightbox-stage';
+
+    prevBtn = makeBtn('‹', labels.prev, (e) => {
+      e.stopPropagation();
+      showAt(currentIndex - 1);
+    }, 'image-lightbox-nav image-lightbox-prev');
+    prevBtn.hidden = true;
+
+    nextBtn = makeBtn('›', labels.next, (e) => {
+      e.stopPropagation();
+      showAt(currentIndex + 1);
+    }, 'image-lightbox-nav image-lightbox-next');
+    nextBtn.hidden = true;
 
     imgEl = document.createElement('img');
     imgEl.className = 'image-lightbox-img';
     imgEl.decoding = 'async';
     imgEl.draggable = false;
-    imgEl.addEventListener('load', refit);
-    stage.append(imgEl);
+    imgEl.addEventListener('load', () => {
+      if (Number(imgEl.dataset.loadToken) === loadToken) refit();
+    });
+    stage.append(prevBtn, imgEl, nextBtn);
 
-    dialog.append(toolbar, stage);
+    liveEl = document.createElement('div');
+    liveEl.className = 'sr-only';
+    liveEl.setAttribute('aria-live', 'polite');
+    liveEl.setAttribute('aria-atomic', 'true');
+
+    dialog.append(toolbar, stage, liveEl);
 
     // Wheel / trackpad pinch zoom anchored at the cursor.
     dialog.addEventListener(
@@ -266,8 +389,9 @@ export function initLightbox() {
       toggleZoomAt(e.clientX, e.clientY);
     });
 
-    // Multi-touch pinch-to-zoom, single-pointer drag-to-pan, and touch double-tap.
+    // Multi-touch pinch-to-zoom, single-pointer drag-to-pan, touch swipe, and touch double-tap.
     stage.addEventListener('pointerdown', (e) => {
+      if (e.target instanceof Element && e.target.closest('.image-lightbox-nav')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (e.pointerType === 'touch' || scale > 1) {
@@ -282,6 +406,7 @@ export function initLightbox() {
         const { dist, midX, midY } = getPinch();
         pinching = true;
         dragging = false;
+        clearSwipe();
         dragged = true;
         lastTapTime = 0;
         stage.classList.remove('is-dragging');
@@ -295,6 +420,13 @@ export function initLightbox() {
         if (scale > 1) {
           beginDrag(e.clientX, e.clientY);
           e.preventDefault();
+        } else if (e.pointerType === 'touch' && items.length > 1) {
+          swipeCandidate = true;
+          swiping = false;
+          swipeStartX = e.clientX;
+          swipeStartY = e.clientY;
+          swipeStartTime = performance.now();
+          swipeRawDx = 0;
         }
       }
     });
@@ -320,6 +452,28 @@ export function initLightbox() {
         return;
       }
 
+      if (swipeCandidate && scale <= 1.01) {
+        const dx = e.clientX - swipeStartX;
+        const dy = e.clientY - swipeStartY;
+        if (!swiping && Math.hypot(dx, dy) > 10) {
+          if (Math.abs(dx) > Math.abs(dy) * 1.2) {
+            swiping = true;
+            dragged = true;
+            stage.classList.add('is-swiping');
+          } else {
+            swipeCandidate = false;
+            return;
+          }
+        }
+        if (swiping) {
+          swipeRawDx = dx;
+          const atEdge = (dx > 0 && currentIndex <= 0) || (dx < 0 && currentIndex >= items.length - 1);
+          const offset = atEdge ? dx * 0.3 : dx;
+          imgEl.style.transform = `translateX(${offset}px)`;
+        }
+        return;
+      }
+
       if (!dragging) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
@@ -341,6 +495,24 @@ export function initLightbox() {
           }
         }
         return;
+      }
+
+      if (swiping || swipeCandidate) {
+        const wasSwiping = swiping;
+        const dx = swipeRawDx;
+        const dt = Math.max(1, performance.now() - swipeStartTime);
+        clearSwipe();
+        if (wasSwiping) {
+          const velocity = Math.abs(dx) / dt;
+          const shouldStep = !cancelled && (Math.abs(dx) > 48 || (Math.abs(dx) > 24 && velocity > 0.35));
+          const nextIdx = dx < 0 ? currentIndex + 1 : currentIndex - 1;
+          if (shouldStep && nextIdx >= 0 && nextIdx < items.length) {
+            showAt(nextIdx);
+          } else {
+            imgEl.style.transform = '';
+          }
+          return;
+        }
       }
 
       if (dragging) {
@@ -373,9 +545,22 @@ export function initLightbox() {
     stage.addEventListener('pointerup', (e) => endPointer(e, false));
     stage.addEventListener('pointercancel', (e) => endPointer(e, true));
 
-    // Keyboard zoom shortcuts while open.
+    // Keyboard gallery navigation and zoom shortcuts while open.
     dialog.addEventListener('keydown', (e) => {
-      if (e.key === '+' || e.key === '=') {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowLeft' && items.length > 1) {
+        e.preventDefault();
+        showAt(currentIndex - 1);
+      } else if (e.key === 'ArrowRight' && items.length > 1) {
+        e.preventDefault();
+        showAt(currentIndex + 1);
+      } else if (e.key === 'Home' && items.length > 1) {
+        e.preventDefault();
+        showAt(0);
+      } else if (e.key === 'End' && items.length > 1) {
+        e.preventDefault();
+        showAt(items.length - 1);
+      } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         zoomTo(scale * 1.35);
       } else if (e.key === '-' || e.key === '_') {
@@ -401,14 +586,21 @@ export function initLightbox() {
     addLightDismissFallback(dialog);
 
     dialog.addEventListener('close', () => {
+      const returnLink = items[currentIndex];
+      const navigated = currentIndex !== openedIndex;
       activePointers.clear();
       pinching = false;
       dragging = false;
       dragged = false;
+      clearSwipe();
       lastTapTime = 0;
       stage.classList.remove('is-dragging');
       imgEl.removeAttribute('src');
       resetZoom();
+      if (navigated && returnLink) {
+        returnLink.scrollIntoView({ block: 'nearest' });
+        returnLink.focus({ preventScroll: true });
+      }
     });
 
     window.addEventListener('resize', refit);
@@ -429,16 +621,9 @@ export function initLightbox() {
 
     e.preventDefault();
     const dlg = ensureDialog();
-    isVector = thumb.classList.contains('svg-adapt') || /\.svg(?:$|[?#])/i.test(link.href);
-    thumbW = thumb.getBoundingClientRect().width;
-    baseW = 0;
-    baseH = 0;
-    imgEl.src = link.href;
-    imgEl.alt = thumb.alt || '';
-    imgEl.classList.toggle('svg-adapt', thumb.classList.contains('svg-adapt'));
-    captionEl.textContent = thumb.alt || '';
-    openLink.href = link.href;
+    items = collectItems(link);
+    openedIndex = Math.max(0, items.indexOf(link));
     dlg.showModal();
-    resetZoom();
+    showAt(openedIndex, { announce: false });
   });
 }

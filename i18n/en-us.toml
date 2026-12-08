@@ -167,6 +167,8 @@ lightboxZoomIn = 'Zoom in'
 lightboxZoomOut = 'Zoom out'
 lightboxResetZoom = 'Reset zoom'
 lightboxOpenOriginal = 'Open original'
+lightboxPrev = 'Previous image'
+lightboxNext = 'Next image'
 lightboxClose = 'Close'
 
 

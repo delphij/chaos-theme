@@ -164,6 +164,8 @@ lightboxZoomIn = '放大'
 lightboxZoomOut = '縮小'
 lightboxResetZoom = '重設縮放'
 lightboxOpenOriginal = '開啟原圖'
+lightboxPrev = '上一張圖片'
+lightboxNext = '下一張圖片'
 lightboxClose = '關閉'
 
 
