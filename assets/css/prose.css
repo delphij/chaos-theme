@@ -2220,6 +2220,14 @@
       text-align: end;
     }
 
+    &.ruled > p.quote-by {
+      padding-inline-end: 0.75em;
+
+      > .quote-by-dash {
+        display: none;
+      }
+    }
+
     /* Vertical Chinese puts ruby and emphasis marks on the right, so link
        underlines sit on the left (matching traditional 专名号). */
     a {

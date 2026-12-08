@@ -335,6 +335,66 @@ function splitParagraph(p, sheet, makeNextSheet, maxW) {
   return curSheet;
 }
 
+// Avoid leaving a trailing `.quote-by` attribution alone on the final sheet
+// ("orphan attribution sheet"). Pull either a short preceding paragraph
+// (such as a date line) or the final column of a multi-column paragraph onto
+// the last sheet ahead of `.quote-by`, keeping CJK kinsoku intact.
+function rescueOrphanAttribution(sheets, maxW, colPx) {
+  if (sheets.length < 2 || colPx <= 0) return;
+  const last = sheets[sheets.length - 1];
+  const prev = sheets[sheets.length - 2];
+  if (last.children.length !== 1 || !last.firstElementChild.classList.contains('quote-by')) return;
+
+  const quoteBy = last.firstElementChild;
+  const prevLast = prev.lastElementChild;
+  if (!prevLast || prevLast.nodeName !== 'P' || prevLast.classList.contains('v-title')) return;
+
+  const prevW = prevLast.getBoundingClientRect().width;
+  // Case 1: Move a short trailing paragraph (<= 2 columns) whole when the
+  // previous sheet still keeps at least one other block.
+  if (prev.children.length > 1 && prevW <= colPx * 2.25) {
+    last.insertBefore(prevLast, quoteBy);
+    if (!overflows(last, maxW)) return;
+    prev.appendChild(prevLast);
+  }
+
+  // Case 2: Pull the trailing column from a multi-column paragraph onto the
+  // last sheet ahead of `.quote-by`.
+  if (prevW <= colPx * 1.25) return;
+  const tailNode = prevLast.lastChild;
+  if (!tailNode || tailNode.nodeType !== Node.TEXT_NODE) return;
+  const text = tailNode.textContent || '';
+  if (text.length < 2) return;
+
+  const targetW = prevW - colPx * 0.5;
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    tailNode.textContent = text.slice(0, mid);
+    if (prevLast.getBoundingClientRect().width <= targetW) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  tailNode.textContent = text;
+
+  if (lo <= 0 || lo >= text.length) return;
+  const cut = adjustSplitIndex(text, lo);
+  if (cut <= 0 || cut >= text.length) return;
+
+  const cont = prevLast.cloneNode(false);
+  cont.classList.remove('taitou-1', 'taitou-2');
+  cont.appendChild(document.createTextNode(text.slice(cut)));
+  tailNode.textContent = text.slice(0, cut);
+  last.insertBefore(cont, quoteBy);
+  if (overflows(last, maxW)) {
+    last.removeChild(cont);
+    tailNode.textContent = text;
+  }
+}
+
 // Convert an overflowing right-gutter side note (`.pangpi`) into an inline
 // double-column vermilion note (`.jiazhu.jiazhu-pangpi`) so ultra-long notes
 // flow with the main text instead of crossing column rules or colliding with
@@ -604,6 +664,10 @@ function layoutBook(entry, isPrint = false) {
         // current sheet onto the next sheet (traditional woodblock pagination).
         cur.removeChild(clone);
         cur = splitParagraph(clone, cur, pushSheet, maxW);
+      }
+
+      if (sheets.length >= 2 && budget.cols >= 2) {
+        rescueOrphanAttribution(sheets, maxW, colPx);
       }
 
       if (sheets.length <= 1) {
