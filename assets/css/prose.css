@@ -3582,6 +3582,7 @@
 
   .highlight.wrap {
     --code-wrap-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5v4a3 3 0 0 0 3 3h5.5M8.8 11.8l2.7 2.7-2.7 2.7'/%3E%3C/svg%3E");
+    --code-wrap-icon-print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 24' fill='none' stroke='%23888888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5v4a3 3 0 0 0 3 3h5.5M8.8 11.8l2.7 2.7-2.7 2.7'/%3E%3C/svg%3E");
 
     pre {
       overflow-x: visible;
@@ -3619,11 +3620,16 @@
         pointer-events: none;
         mask: var(--code-wrap-icon) left 0 / 100% 1lh repeat-y;
 
-        /* The hook is painted as a masked background, which print drops by
-           default; keep it so paper shows where a line was wrapped. */
+        /* The hook is painted as a masked background on screen, which Safari PDF
+           drops (leaving a grey rectangle) and Firefox PDF rasterizes blurry.
+           In print, paint the colored vector SVG directly as background-image
+           with mask: none so all three browsers emit crisp vector arrows. */
         @media print {
           -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
+          opacity: 1;
+          mask: none;
+          background: var(--code-wrap-icon-print) left 0 / 100% 1lh repeat-y;
         }
 
         @media (forced-colors: active) {
