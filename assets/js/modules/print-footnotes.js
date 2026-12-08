@@ -15,8 +15,6 @@
 const printNotes = document.getElementById('print-references');
 const articlePost = document.querySelector('article.post');
 
-const BACK = '↩︎';  // ↩ as text, as Goldmark marks its back-links
-
 // Everything beforeprint changes, so that afterprint can undo exactly that.
 let restore = [];
 
@@ -35,14 +33,42 @@ function footnoteSection() {
 // Standard-port https:// (and a bare origin's trailing slash) is stripped in
 // visible text while keeping the full href on <a class="print-url"> so saved
 // PDFs remain clickable and explicit http://, ftp:// or :port URLs stay intact.
-const [OPEN, CLOSE] = /^(zh|ja|ko)\b/i.test(document.documentElement.lang)
-  ? ['\uFF08', '\uFF09']
-  : [' (', ')'];
+const isCjk = /^(zh|ja|ko)\b/i.test(document.documentElement.lang);
+const [OPEN, CLOSE] = isCjk ? ['\uFF08', '\uFF09'] : [' (', ')'];
+const [ALT_OPEN, ALT_CLOSE] = isCjk ? ['\u3008', '\u3009'] : [' [', ']'];
 const BARE_URL_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
 const HTTPS_ORIGIN_RE = /^https:\/\/([^/@:?#]+)(?:\/?$|([/?#].*))/;
 const CHROME_SELECTOR = '.meta, .footnotes, .series-nav, .post-footer, .print-only, #remark42, .pager';
 
-const displayUrl = url => url.replace(HTTPS_ORIGIN_RE, '$1$2');
+// Decode non-ASCII UTF-8 percent-encoding (e.g. CJK Wikipedia paths) so printed
+// URLs stay legible while leaving ASCII escapes (%20, %2F, %3F) intact.
+const decodeUtf8 = url =>
+  url.replace(/(?:%[89A-F][0-9A-F])+/gi, seq => {
+    try {
+      return decodeURIComponent(seq);
+    } catch {
+      return seq;
+    }
+  });
+
+const displayUrl = url => decodeUtf8(url.replace(HTTPS_ORIGIN_RE, '$1$2'));
+
+// Detect whether a link already sits inside parentheses within its footnote
+// container so its printed URL uses angle/square brackets instead of nested ().
+function isInsideParens(link, root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let depth = 0;
+  let node;
+  while ((node = walker.nextNode())) {
+    if (link.contains(node)) break;
+    if (link.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) break;
+    for (const ch of node.textContent) {
+      if (ch === '\uFF08' || ch === '(') depth++;
+      else if ((ch === '\uFF09' || ch === ')') && depth > 0) depth--;
+    }
+  }
+  return depth > 0;
+}
 
 function isNoteLink(link, pageUrl) {
   return Boolean(link.textContent.trim()) &&
@@ -75,7 +101,8 @@ function footnoteBody(item, pageUrl) {
     if (displayUrl(link.textContent.trim()) === displayUrl(link.href)) {
       link.replaceWith(urlLink(link));
     } else {
-      link.after(OPEN, urlLink(link), CLOSE);
+      const [o, c] = isInsideParens(link, copy) ? [ALT_OPEN, ALT_CLOSE] : [OPEN, CLOSE];
+      link.after(o, urlLink(link), c);
     }
   });
   copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
@@ -85,6 +112,7 @@ function footnoteBody(item, pageUrl) {
 function numberNotes() {
   const notes = [];
   const footnoteNumbers = new Map();
+  const linkNumbers = new Map();
   const pageUrl = location.href.split('#')[0];
 
   for (const mark of articlePost.querySelectorAll('a[href]')) {
@@ -100,8 +128,7 @@ function numberNotes() {
         if (!item) continue;
         num = notes.length + 1;
         footnoteNumbers.set(target, num);
-        // The sup Goldmark wraps the mark in carries the id to come back to.
-        notes.push({ backId: mark.parentElement.id, body: footnoteBody(item, pageUrl) });
+        notes.push(footnoteBody(item, pageUrl));
       }
       const text = mark.textContent;
       const sup = mark.parentElement;
@@ -119,12 +146,23 @@ function numberNotes() {
 
     if (!isNoteLink(mark, pageUrl)) continue;
 
-    const isBareUrl = BARE_URL_RE.test(mark.textContent.trim());
-    if (isBareUrl) mark.classList.add('print-url');
-    const num = notes.length + 1;
-    const backId = `print-note-ref-${num}`;
+    // A bare URL is already printed verbatim in the body; style it in monospace
+    // without adding a redundant note number or duplicating it in the list.
+    const isBareUrl = BARE_URL_RE.test(mark.textContent.trim()) ||
+                      displayUrl(mark.textContent.trim()) === displayUrl(mark.href);
+    if (isBareUrl) {
+      mark.classList.add('print-url');
+      restore.push(() => mark.classList.remove('print-url'));
+      continue;
+    }
+
+    let num = linkNumbers.get(mark.href);
+    if (num === undefined) {
+      num = notes.length + 1;
+      linkNumbers.set(mark.href, num);
+      notes.push([urlLink(mark)]);
+    }
     const sup = document.createElement('sup');
-    sup.id = backId;
     sup.className = 'print-note-ref';
     if (num < 100 && mark.nextSibling?.nodeType === Node.TEXT_NODE &&
         /^[，。、](?:[^」』）》】〕〉”’「『（《【〔〈“‘]|$)/.test(mark.nextSibling.textContent)) {
@@ -137,9 +175,7 @@ function numberNotes() {
     mark.after(sup);
     restore.push(() => {
       sup.remove();
-      if (isBareUrl) mark.classList.remove('print-url');
     });
-    notes.push({ backId, body: [urlLink(mark)] });
   }
   return notes;
 }
@@ -172,17 +208,10 @@ export function initPrintFootnotes() {
     heading.textContent = printNotes.dataset.heading;
 
     const list = document.createElement('ol');
-    list.append(...notes.map(({ backId, body }, index) => {
+    list.append(...notes.map((body, index) => {
       const li = document.createElement('li');
       li.id = `print-note-${index + 1}`;
-      const back = document.createElement('a');
-      back.href = `#${backId}`;
-      back.className = 'print-note-backref';
-      back.textContent = BACK;
       li.append(...body);
-      // At the end of the note's last paragraph, not on a line of its own.
-      const last = body.findLast(node => node.nodeType === Node.ELEMENT_NODE);
-      (last?.tagName === 'P' ? last : li).append(' ', back);
       return li;
     }));
     printNotes.replaceChildren(heading, list);

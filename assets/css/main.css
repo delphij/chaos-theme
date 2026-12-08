@@ -2404,9 +2404,11 @@
       max-width: 100%;
 
       /* Reserve left margin space when hanging dialogue speaker labels appear,
-         matching wide-screen layout without narrowing non-dialogue articles. */
+         matching wide-screen layout without narrowing non-dialogue articles.
+         Combined with .container's 30px (~2.25em) padding, 3.6em comfortably
+         houses the 5.6em print dialogue outdent (4.8em column + 0.8em gap). */
       &:has(dl.dialogue) {
-        padding-left: 3em;
+        padding-left: 3.6em;
       }
     }
 
@@ -2416,17 +2418,30 @@
       widows: 3;                       /* Prevent short widows with URLs */
     }
 
+    /* Prevent single-line orphans/widows in long dialogue speeches and bilingual columns */
+    dl.dialogue dd,
+    dl.bilingual :is(dt, dd) {
+      orphans: 2;
+      widows: 2;
+    }
+
     /* Improve heading breaks - avoid page breaks immediately after headings or glossary terms.
-       Side-by-side dialogue rows must NOT apply break-after: avoid on <dt>, otherwise Blink
-       pushes whole multi-turn <dl> grids onto the next page, leaving large blank gaps. */
-    h1, h2, h3, h4, h5, h6, dt {
+       Side-by-side dialogue and bilingual rows must NOT apply break-after: avoid on <dt>,
+       otherwise Blink pushes whole multi-row <dl> grids onto the next page, leaving large gaps. */
+    h1, h2, h3, h4, h5, h6, dt,
+    p.stage:has(+ dl.dialogue),
+    p.stage:has(+ p.stage) {
       page-break-after: avoid;
       break-after: avoid-page;
     }
 
-    dl.dialogue dt {
+    dl.dialogue dt,
+    dl.bilingual dt {
       page-break-after: auto;
       break-after: auto;
+    }
+
+    dl.dialogue dt {
       break-inside: avoid;
     }
 
@@ -2641,10 +2656,16 @@
       break-before: avoid-page;
     }
 
-    /* Remove link underlines for cleaner print */
-    a {
+    /* Remove link underlines and screen link tints for cleaner print */
+    a,
+    .taxo-link {
       text-decoration: none;
       color: var(--text);
+    }
+
+    .meta a,
+    .meta .taxo-link {
+      color: var(--muted);
     }
 
     /* URLs in print notes, permalink, and bare body links use the monospace
@@ -2663,8 +2684,8 @@
       font-weight: 600;
     }
 
-    .print-note-backref {
-      color: var(--primary);
+    a.footnote-backref {
+      display: none;
     }
 
     /* Print references section; an article with no notes prints none */
@@ -2677,7 +2698,7 @@
     }
 
     #print-references {
-      margin-top: 2.5em;
+      margin-top: 1.6em;
 
       /* Match the screen .footnotes short left-aligned hairline rule */
       &::before {
@@ -2707,6 +2728,10 @@
         margin-bottom: 0.45em;
         overflow-wrap: anywhere;       /* A URL breaks where it must; prose as usual */
         break-inside: avoid;
+
+        &:has(ruby) {
+          line-height: calc(1.6 + var(--ruby-leading));
+        }
       }
 
       /* A footnote's paragraphs, set as tightly as the list around them */
@@ -2717,7 +2742,7 @@
 
     /* Post footer for print - separated by whitespace, same as on screen */
     .post-footer {
-      margin-top: 2.5em;
+      margin-top: 1.6em;
       break-inside: avoid;
     }
 
@@ -2770,16 +2795,17 @@
       border: var(--border);
     }
 
-    /* Quotes print in traditional book style: inset on both sides with slightly
-       softer ink and no ground, clearly set off from body paragraphs without
-       adding a rule. blockquote.quote is named because its padding outranks
-       a bare element. */
+    /* Quotes print with a quiet left hairline rule and softer ink so commentary
+       blockquotes remain distinct from body prose even between full-width images.
+       blockquote.quote is named because its padding outranks a bare element. */
     blockquote:not(.alert, .vertical),
     blockquote.quote {
       background: transparent;
-      color: #333333;
+      border-left: 1.5pt solid var(--border-color);
+      border-radius: 0;
+      color: var(--muted);
       margin: 1em 0;
-      padding: 0.1em 1.5em 0.1em 2em;
+      padding: 0.15em 1.2em 0.15em 1.1em;
     }
 
     /* X embed card print styles */
