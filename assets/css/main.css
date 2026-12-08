@@ -2378,9 +2378,9 @@
       /* Match prose.css's (0,4,0) specificity so overflow-x: hidden does not
          survive alongside overflow-y: visible and coerce overflow-y to auto
          (which draws a scrollbar in print preview). Raise BOTH height and
-         max-height (1.14em/row vs 1.06em on screen) so Gecko's 11pt subpixel
+         max-height (1.18em/row vs 1.10em on screen) so Gecko's 12pt subpixel
          glyph rounding never wraps 1 char earlier and spills extra columns. */
-      --_print-h: var(--vertical-height, calc(var(--vertical-rows, 22) * 1.14em + var(--vertical-pad-top) + var(--vertical-pad-bot)));
+      --_print-h: var(--vertical-height, calc(var(--vertical-rows, 22) * 1.18em + var(--vertical-pad-top) + var(--vertical-pad-bot)));
       height: var(--_print-h);
       max-height: var(--_print-h);
       overflow: visible;
@@ -2400,48 +2400,89 @@
 
     .vertical {
       overflow: visible;
-      font-size: 11pt;
+      /* 12pt = exact 16px at 96dpi, so binary-fraction em strokes (0.0625em = 1px,
+         0.125em = 2px, 0.1875em = 3px) and 1.5em horizontal padding (24px) stay
+         pure em (safe for CoreGraphics / Skia PDF gradients) while resolving to
+         exact integer CSS pixels with zero border-vs-background rounding drift. */
+      font-size: 12pt;
+      --vertical-pad-l: 1.5em;
+      --vertical-pad-r: 1.5em;
       background-color: #FFFFFF;
 
       &.ruled {
+        position: relative;
         print-color-adjust: exact;
         -webkit-print-color-adjust: exact;
-        /* Use pure em units, opaque hex colors (no transparent/color-mix alpha
-           layers that Safari CoreGraphics PDF can flatten to black), and scroll
-           attachment while locking strictly to 11pt em. */
+        /* Pure em units, opaque hex colors (no transparent/color-mix alpha
+           layers that Safari CoreGraphics PDF can flatten to black), scroll
+           attachment, and --_rule-pitch locked strictly to --vertical-col.
+           When JS has attached the vector <svg class="vertical-print-grid">
+           overlay (.has-print-grid), drop CSS background-image completely so
+           PDF engines emit pure vector paths instead of tiled /Pattern or
+           /Shading objects that macOS PDFKit aliases. */
+        --_vrule: 0.0625em;
+        --_outer-gap: 0.125em;
+        --_outer-rule: 0.1875em;
+        --_outer-off: 0.3125em;
         --_rule-pitch: var(--vertical-col);
-        --vertical-rule: #999999;
+        --vertical-frame: #2B2B2B;
+        --vertical-rule: #595857;
         background-image:
-          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
-          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
-          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
-          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
           repeating-linear-gradient(
             to left,
             #FFFFFF 0,
-            #FFFFFF calc(var(--_rule-pitch) - 0.09em),
-            var(--vertical-rule) calc(var(--_rule-pitch) - 0.09em),
+            #FFFFFF calc(var(--_rule-pitch) - var(--_vrule)),
+            var(--vertical-rule) calc(var(--_rule-pitch) - var(--_vrule)),
             var(--vertical-rule) var(--_rule-pitch)
-          );
+          ),
+          linear-gradient(#FFFFFF, #FFFFFF),
+          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+          linear-gradient(#FFFFFF, #FFFFFF),
+          linear-gradient(var(--vertical-frame), var(--vertical-frame));
         background-position:
-          var(--_frame-l) var(--_frame-top),
-          var(--_frame-l) var(--_frame-bot),
-          var(--_frame-l) var(--_frame-top),
-          var(--_frame-r) var(--_frame-top),
-          calc(var(--_frame-l) + var(--_rule-pitch) * 0.5) var(--_frame-top);
+          left calc(var(--_frame-l) + var(--_rule-pitch) * 0.5) top calc(var(--_frame-top) + var(--_vrule)),
+          left calc(var(--_frame-l) + var(--_vrule)) top calc(var(--_frame-top) + var(--_vrule)),
+          left var(--_frame-l) top var(--_frame-top),
+          left calc(var(--_oframe-l) + var(--_outer-rule)) top calc(var(--_oframe-top) + var(--_outer-rule)),
+          left var(--_oframe-l) top var(--_oframe-top);
         background-size:
-          var(--_frame-w) 0.09em,
-          var(--_frame-w) 0.09em,
-          0.09em var(--_frame-h),
-          0.09em var(--_frame-h),
-          calc(var(--_frame-w) - var(--_rule-pitch) * 0.5) var(--_frame-h);
+          calc(var(--_frame-w) - var(--_rule-pitch) * 0.5) calc(var(--_frame-h) - var(--_vrule)),
+          calc(var(--_frame-w) - var(--_vrule)) calc(var(--_frame-h) - var(--_vrule)),
+          calc(var(--_frame-w) + var(--_vrule)) calc(var(--_frame-h) + var(--_vrule)),
+          calc(var(--_oframe-w) - var(--_outer-rule) * 2) calc(var(--_oframe-h) - var(--_outer-rule) * 2),
+          var(--_oframe-w) var(--_oframe-h);
         background-repeat: no-repeat;
         background-origin: border-box;
         background-clip: border-box;
         background-attachment: scroll;
 
-        > p:is(.taitou-1, .taitou-2)::before {
-          --_vrule: 0.09em;
+        &.has-print-grid {
+          background-image: none;
+        }
+
+        > svg.vertical-print-grid {
+          display: block;
+          position: absolute;
+          z-index: -4;
+          left: var(--_frame-l);
+          top: var(--_frame-top);
+          width: calc(var(--_frame-w) + var(--_vrule));
+          height: calc(var(--_frame-h) + var(--_vrule));
+          box-sizing: border-box;
+          border: var(--_vrule) solid var(--vertical-rule);
+          outline: var(--_outer-rule) solid var(--vertical-frame);
+          outline-offset: var(--_outer-gap);
+          pointer-events: none;
+          overflow: visible;
+
+          line {
+            stroke: var(--vertical-rule);
+            stroke-width: var(--_vrule);
+          }
+        }
+
+        > p:is(.taitou-1, .taitou-2)::before,
+        > p:is(.taitou-1, .taitou-2)::after {
           background: #FFFFFF;
           print-color-adjust: exact;
           -webkit-print-color-adjust: exact;
@@ -2449,7 +2490,8 @@
       }
 
       &.red-ruled {
-        --vertical-rule: #c88a8c;
+        --vertical-frame: #A83E32;
+        --vertical-rule: #C26A5E;
       }
     }
 

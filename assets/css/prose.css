@@ -1980,13 +1980,18 @@
 
   .vertical {
     --vertical-col: 2.3em;
+    --vertical-letter-spacing: 0.1em;
+    --_char-step: calc(1em + var(--vertical-letter-spacing));
     --vertical-pad-top: 2em;
     --vertical-pad-bot: 2em;
     --vertical-pad-l: 1.75em;
     --vertical-pad-r: 1.75em;
-    --vertical-frame-gap: 0.45em;
-    --vertical-rule: color-mix(in srgb, var(--muted) 28%, transparent);
-    --_vertical-h: var(--vertical-height, calc(var(--vertical-rows, 22) * 1.06em + var(--vertical-pad-top) + var(--vertical-pad-bot)));
+    --vertical-frame-gap: 0.25em;
+    --vertical-frame-gap-bot: 0.35em;
+    /* Authentic woodblock ink (乌丝栏): deep Sumi outer frame + crisp medium ink hairlines */
+    --vertical-frame: light-dark(#2B2B2B, #B8B7B2);
+    --vertical-rule: light-dark(#595857, #8C8B87);
+    --_vertical-h: var(--vertical-height, calc(var(--vertical-rows, 22) * var(--_char-step) + var(--vertical-pad-top) + var(--vertical-pad-bot)));
     writing-mode: vertical-rl;
     text-orientation: mixed;
     font-family: var(--vertical-font, "Chaos Emphasis Dot", "Source Han Serif SC", "Noto Serif CJK SC",
@@ -2010,7 +2015,7 @@
     overflow-x: auto;
     overflow-y: hidden;
     line-height: var(--vertical-col);
-    letter-spacing: 0.06em;
+    letter-spacing: var(--vertical-letter-spacing);
     text-align: start;
 
     @media screen and (max-width: 768px) {
@@ -2032,27 +2037,33 @@
     }
 
     &.ruled {
-      /* Closed four-sided single-border frame (四周单边): top, bottom, left,
-         and right outer borders enclose the interior column rules with
-         --vertical-frame-gap breathing space above and below the text box,
-         while taitou-1 / taitou-2 break upward through the top rule.
-         isolation: isolate scopes negative-z taitou caps above this element's
-         background grid and below paragraph text (never slicing glyphs). */
+      /* Traditional double-line outer frame (四周双边: thick outer border +
+         white channel + thin inner border) enclosing the interior column rules
+         with --vertical-frame-gap breathing space above and below the text box,
+         while taitou-1 / taitou-2 step both borders upward around raised
+         columns. isolation: isolate scopes negative-z taitou caps above this
+         element's background grid and below paragraph text (never slicing
+         glyphs). */
       isolation: isolate;
       --_vrule: 0.05em;
+      --_outer-gap: 0.1em;
+      --_outer-rule: 0.15em;
+      --_outer-off: calc(var(--_outer-gap) + var(--_outer-rule));
       --_rule-pitch: var(--vertical-rule-pitch, var(--vertical-col));
       --_rule-shift: 0px;
       --_frame-l: calc(var(--vertical-pad-l) + var(--_rule-shift));
-      --_frame-r: calc(100% - var(--vertical-pad-r) + var(--_rule-shift));
       --_frame-w: calc(100% - var(--vertical-pad-l) - var(--vertical-pad-r));
       --_frame-top: calc(var(--vertical-pad-top) - var(--vertical-frame-gap));
-      --_frame-bot: calc(100% - var(--vertical-pad-bot) + var(--vertical-frame-gap));
-      --_frame-h: calc(100% - var(--vertical-pad-top) - var(--vertical-pad-bot) + var(--vertical-frame-gap) * 2);
+      --_frame-h: calc(100% - var(--vertical-pad-top) - var(--vertical-pad-bot) + var(--vertical-frame-gap) + var(--vertical-frame-gap-bot));
+      --_oframe-l: calc(var(--_frame-l) - var(--_outer-off));
+      --_oframe-w: calc(var(--_frame-w) + var(--_vrule) + var(--_outer-off) * 2);
+      --_oframe-top: calc(var(--_frame-top) - var(--_outer-off));
+      --_oframe-h: calc(var(--_frame-h) + var(--_vrule) + var(--_outer-off) * 2);
+      /* Layered box-in-box frame (outer solid + channel cutout + inner solid +
+         interior cutout + column rules) guarantees seamless 90° corners with
+         zero subpixel gaps or overhangs at any zoom level across Blink, Gecko,
+         and WebKit. */
       background-image:
-        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
-        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
-        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
-        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
         /* Explicit `in srgb` prevents Gecko WebRender from falling into OKLab
            interpolation when `--vertical-rule` resolves to `color(srgb ...)`
            via `color-mix()`, which otherwise smears 1px hard stops into wide
@@ -2064,20 +2075,24 @@
           var(--vertical-rule) calc(var(--_rule-pitch) - var(--_vrule)),
           var(--vertical-rule) var(--_rule-pitch)
         ),
+        linear-gradient(var(--blockquote-bg), var(--blockquote-bg)),
+        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+        linear-gradient(var(--blockquote-bg), var(--blockquote-bg)),
+        linear-gradient(var(--vertical-frame), var(--vertical-frame)),
         linear-gradient(var(--blockquote-bg), var(--blockquote-bg));
       background-position:
-        var(--_frame-l) var(--_frame-top),
-        var(--_frame-l) var(--_frame-bot),
-        var(--_frame-l) var(--_frame-top),
-        var(--_frame-r) var(--_frame-top),
-        calc(var(--_frame-l) + var(--_rule-pitch) * 0.5) var(--_frame-top),
+        left calc(var(--_frame-l) + var(--_rule-pitch) * 0.5) top calc(var(--_frame-top) + var(--_vrule)),
+        left calc(var(--_frame-l) + var(--_vrule)) top calc(var(--_frame-top) + var(--_vrule)),
+        left var(--_frame-l) top var(--_frame-top),
+        left calc(var(--_oframe-l) + var(--_outer-rule)) top calc(var(--_oframe-top) + var(--_outer-rule)),
+        left var(--_oframe-l) top var(--_oframe-top),
         0 0;
       background-size:
-        var(--_frame-w) var(--_vrule),
-        var(--_frame-w) var(--_vrule),
-        var(--_vrule) var(--_frame-h),
-        var(--_vrule) var(--_frame-h),
-        calc(var(--_frame-w) - var(--_rule-pitch) * 0.5) var(--_frame-h),
+        calc(var(--_frame-w) - var(--_rule-pitch) * 0.5) calc(var(--_frame-h) - var(--_vrule)),
+        calc(var(--_frame-w) - var(--_vrule)) calc(var(--_frame-h) - var(--_vrule)),
+        calc(var(--_frame-w) + var(--_vrule)) calc(var(--_frame-h) + var(--_vrule)),
+        calc(var(--_oframe-w) - var(--_outer-rule) * 2) calc(var(--_oframe-h) - var(--_outer-rule) * 2),
+        var(--_oframe-w) var(--_oframe-h),
         100% 100%;
       background-repeat: no-repeat;
       background-origin: border-box;
@@ -2086,7 +2101,9 @@
     }
 
     &.red-ruled {
-      --vertical-rule: var(--mizige-border);
+      /* Authentic cinnabar vermilion (朱丝栏): rich mineral red outer frame + softer cinnabar hairlines */
+      --vertical-frame: light-dark(#A83E32, #C9766C);
+      --vertical-rule: light-dark(#C26A5E, #9E5E56);
     }
 
     /* Standalone vertical blocks (without side-notes) carrying ruby or
@@ -2145,6 +2162,10 @@
          (including ruby, `.v-title`, `.quote-by`, and WebView-inflated `<p>`)
          stay locked to the exact `--vertical-col` column pitch. */
       line-height: inherit;
+    }
+
+    > svg.vertical-print-grid {
+      display: none;
     }
 
     > p.v-title {
@@ -2248,19 +2269,21 @@
     }
 
     .taitou-1 {
-      text-indent: -1em;
+      --_taitou-h: var(--_char-step);
+      text-indent: calc(-1 * var(--_taitou-h));
     }
 
     .taitou-2 {
-      text-indent: -2em;
+      --_taitou-h: calc(2 * var(--_char-step));
+      text-indent: calc(-1 * var(--_taitou-h));
     }
 
-    /* Notched raised frame (破栏出格抬头框) on ruled sheets: cap the raised
-       column above the top rule and mask the underlying top border segment.
-       Right/left borders align to the exact [-_vrule, 0] and [pitch-_vrule, pitch]
-       tracks of the repeating column rules; opaque background extends 3px past
-       the top rule behind paragraph text (z-index: -1) so non-integer zoom
-       levels never leak a subpixel hairline across raised glyphs. */
+    /* Double-border notched raised frame (四周双边破栏抬头框) on ruled sheets:
+       ::before (z-index: -1) draws the thin inner cap and masks the underlying
+       inner top rule (and any adjacent column's outer leg); ::after (z-index: -2)
+       draws the thick outer cap offset by --_outer-off and masks the horizontal
+       outer top bar so stepped adjacent taitou columns form a continuous
+       staircase border. */
     &.ruled > p:is(.taitou-1, .taitou-2) {
       position: relative;
 
@@ -2270,6 +2293,8 @@
         z-index: -1;
         inset-block-start: calc(0px - var(--_vrule) - var(--_rule-shift, 0px));
         block-size: calc(var(--_rule-pitch) + var(--_vrule));
+        inset-inline-start: calc(-1 * var(--_taitou-h) - var(--vertical-frame-gap));
+        inline-size: calc(var(--_taitou-h) + var(--_vrule) + 2px);
         box-sizing: border-box;
         border-top: var(--_vrule) solid var(--vertical-rule);
         border-left: var(--_vrule) solid var(--vertical-rule);
@@ -2278,16 +2303,53 @@
         background: var(--blockquote-bg);
         pointer-events: none;
       }
+
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: -2;
+        inset-block-start: calc(0px - var(--_vrule) - var(--_rule-shift, 0px) - var(--_outer-off));
+        block-size: calc(var(--_rule-pitch) + var(--_vrule) + var(--_outer-off) * 2);
+        inset-inline-start: calc(-1 * var(--_taitou-h) - var(--vertical-frame-gap) - var(--_outer-off));
+        inline-size: calc(var(--_taitou-h) + var(--_outer-rule));
+        box-sizing: border-box;
+        border-top: var(--_outer-rule) solid var(--vertical-frame);
+        border-left: var(--_outer-rule) solid var(--vertical-frame);
+        border-right: var(--_outer-rule) solid var(--vertical-frame);
+        border-bottom: 0;
+        background: var(--blockquote-bg);
+        pointer-events: none;
+      }
     }
 
-    &.ruled > p.taitou-1::before {
-      inset-inline-start: calc(-1em - var(--vertical-frame-gap));
-      inline-size: calc(1em + 3px);
+    /* Visually adjacent stepped or same-height taitou columns (tagged by
+       vertical-sheets.js only when the right-hand paragraph is single-column,
+       so multi-column wrapped paragraphs never drop outer legs across intervening
+       continuation columns). */
+    &.ruled > p.taitou-step-down-l::after {
+      inset-block-start: calc(var(--_outer-gap) - var(--_rule-shift, 0px));
+      block-size: calc(var(--_rule-pitch) + var(--_outer-rule));
+      border-right: 0;
     }
 
-    &.ruled > p.taitou-2::before {
-      inset-inline-start: calc(-2em - var(--vertical-frame-gap));
-      inline-size: calc(2em + 3px);
+    &.ruled > p.taitou-step-up-r::after {
+      block-size: calc(var(--_rule-pitch) + var(--_outer-rule));
+      border-left: 0;
+    }
+
+    &.ruled > p.taitou-step-up-l::after {
+      z-index: -3;
+    }
+
+    &.ruled > p.taitou-merge-l::after {
+      block-size: calc(var(--_rule-pitch) + var(--_vrule) + var(--_outer-off));
+      border-left: 0;
+    }
+
+    &.ruled > p.taitou-merge-r::after {
+      inset-block-start: calc(0px - var(--_vrule) - var(--_rule-shift, 0px));
+      block-size: calc(var(--_rule-pitch) + var(--_vrule) + var(--_outer-off));
+      border-right: 0;
     }
 
     .v-large {

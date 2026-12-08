@@ -14,10 +14,11 @@
 // applies identically, while `white-space: nowrap` guarantees exactly one
 // column—avoiding `Range.getClientRects()` quirks in WebKit vertical-rl.
 function measureRenderedColumnPitch(sheet) {
+  const lh = parseFloat(getComputedStyle(sheet).lineHeight) || 0;
   const sample = Array.from(sheet.children).find(
     (c) => c.nodeName === 'P' && !c.classList.contains('v-title') && !c.classList.contains('quote-by')
   ) || sheet.querySelector('p');
-  if (!sample) return parseFloat(getComputedStyle(sheet).lineHeight) || 0;
+  if (!sample) return lh;
 
   const probe = document.createElement('p');
   probe.textContent = sample.textContent || '\u4e00';
@@ -25,7 +26,81 @@ function measureRenderedColumnPitch(sheet) {
   sheet.appendChild(probe);
   const w = probe.getBoundingClientRect().width;
   probe.remove();
-  return w > 0 ? w : (parseFloat(getComputedStyle(sheet).lineHeight) || 0);
+  // Only adopt probe width when a mobile WebView TextAutosizer inflates
+  // columns past CSS line-height; never let a collapsed or print-fragmented
+  // probe shrink the column pitch below CSS line-height.
+  return w > lh + 0.5 ? w : lh;
+}
+
+const TAITOU_ADJ_CLASSES = [
+  'taitou-step-down-l',
+  'taitou-step-up-r',
+  'taitou-step-up-l',
+  'taitou-merge-l',
+  'taitou-merge-r',
+];
+
+function markAdjacentTaitou(sheet, colW) {
+  const ps = Array.from(sheet.children).filter((el) => el.nodeName === 'P');
+  for (const p of ps) p.classList.remove(...TAITOU_ADJ_CLASSES);
+  if (!sheet.classList.contains('ruled') || colW <= 0) return;
+
+  const taitouLevel = (p) =>
+    p.classList.contains('taitou-2') ? 2 : p.classList.contains('taitou-1') ? 1 : 0;
+
+  for (let i = 0; i < ps.length - 1; i++) {
+    const p1 = ps[i];
+    const p2 = ps[i + 1];
+    const l1 = taitouLevel(p1);
+    const l2 = taitouLevel(p2);
+    if (!l1 || !l2) continue;
+    // Two raised columns are visually adjacent only when the preceding (right-hand)
+    // paragraph occupies a single column; a wrapped multi-column paragraph puts
+    // normal continuation columns between its raised first column and `p2`.
+    if (p1.getBoundingClientRect().width > colW * 1.25) continue;
+    if (l1 > l2) {
+      p2.classList.add('taitou-step-down-l');
+    } else if (l1 < l2) {
+      p1.classList.add('taitou-step-up-r');
+      p2.classList.add('taitou-step-up-l');
+    } else {
+      p1.classList.add('taitou-merge-l');
+      p2.classList.add('taitou-merge-r');
+    }
+  }
+}
+
+function syncPrintGrid(sheet, cols) {
+  const existing = sheet.querySelector(':scope > svg.vertical-print-grid');
+  if (existing) existing.remove();
+  sheet.classList.remove('has-print-grid');
+  if (!sheet.classList.contains('ruled') || cols < 1) return;
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'vertical-print-grid');
+  svg.setAttribute('aria-hidden', 'true');
+  for (let i = 1; i < cols; i++) {
+    const pct = `${(100 - (i * 100) / cols).toFixed(4)}%`;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', pct);
+    line.setAttribute('y1', '0');
+    line.setAttribute('x2', pct);
+    line.setAttribute('y2', '100%');
+    svg.appendChild(line);
+  }
+  sheet.appendChild(svg);
+  sheet.classList.add('has-print-grid');
+}
+
+function decorateSheet(sheet, colPx, fixedCols = 0) {
+  const cs = getComputedStyle(sheet);
+  const colW = colPx || parseFloat(cs.lineHeight) || 1;
+  const cols = fixedCols > 0
+    ? fixedCols
+    : Math.max(1, Math.round((sheet.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / colW));
+  syncPrintGrid(sheet, cols);
+  markAdjacentTaitou(sheet, colW);
 }
 
 function getSheetBudget(el, availWidth, colPx) {
@@ -38,7 +113,7 @@ function getSheetBudget(el, availWidth, colPx) {
   const px = Math.min(availWidth, Math.ceil(cols * colW + padX));
   const fontSize = parseFloat(cs.fontSize) || 20;
   const em = (cols * colW + padX) / fontSize;
-  return { px, em };
+  return { px, em, cols };
 }
 
 function toChineseNum(n) {
@@ -462,19 +537,23 @@ function layoutBook(entry, isPrint = false) {
     }
     stage.replaceChildren(firstSheet);
 
-    const colPx = measureRenderedColumnPitch(firstSheet);
+    const colPx = isPrint
+      ? (parseFloat(getComputedStyle(firstSheet).lineHeight) || 0)
+      : measureRenderedColumnPitch(firstSheet);
     const fs = parseFloat(getComputedStyle(firstSheet).fontSize) || 20;
-    const pitchEm = colPx > 0 ? colPx / fs : 0;
+    const pitchEm = !isPrint && colPx > 0 ? colPx / fs : 0;
     if (pitchEm > 0) {
       firstSheet.style.setProperty('--vertical-rule-pitch', `${pitchEm.toFixed(5)}em`);
+    } else {
+      firstSheet.style.removeProperty('--vertical-rule-pitch');
     }
-    // Cap print pagination to 36em (~396pt at 11pt, well inside both A4 and
-    // US Letter printable widths) so desktop-width `beforeprint` in Firefox /
-    // Safari never builds 25-column sheets and Chrome never clamps a wider
-    // sheet to a fractional column count.
+    // Cap print pagination to 33em (~396pt at 12pt, well inside both A4 and
+    // US Letter 1-inch printable widths) so desktop-width `beforeprint` in
+    // Firefox / Safari never builds overly wide sheets and Chrome never clamps
+    // a wider sheet to a fractional column count.
     let sheetAvailW = availW;
     if (isPrint) {
-      sheetAvailW = Math.min(availW, Math.floor(36 * fs));
+      sheetAvailW = Math.min(availW, Math.floor(33 * fs));
     }
     const budget = getSheetBudget(firstSheet, sheetAvailW, colPx);
     const maxW = budget.px;
@@ -484,6 +563,7 @@ function layoutBook(entry, isPrint = false) {
     let nextOverflow = [];
     if (!overflows(firstSheet, maxW)) {
       firstSheet.style.removeProperty('max-width');
+      decorateSheet(firstSheet, colPx);
       nextOverflow = placeSideNotes(firstSheet);
     } else {
       // Paginate across multiple stacked sheets of uniform geometry.
@@ -533,14 +613,16 @@ function layoutBook(entry, isPrint = false) {
         const s = sheets[i];
         s.style.removeProperty('max-width');
         if (sheets.length > 1) {
-          // Set sheet width in `em` so switching from 20px screen to 11pt print
+          // Set sheet width in `em` so switching from 20px screen to 12pt print
           // scales the entire sheet proportionally with exact integer columns
           // and zero reflow even if the browser prints before re-running JS.
           s.style.width = widthEm;
           s.dataset.sheetNum = toChineseNum(i + 1);
+          decorateSheet(s, colPx, budget.cols);
         } else {
           s.style.removeProperty('width');
           delete s.dataset.sheetNum;
+          decorateSheet(s, colPx);
         }
         nextOverflow.push(...placeSideNotes(s));
       }

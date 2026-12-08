@@ -931,6 +931,8 @@ def check_vertical_invariants(theme):
             fail('vertical-invariants', 'print .vertical.ruled must not use color-mix() (Safari PDF bug)')
         if 'transparent' in ruled_body:
             fail('vertical-invariants', 'print .vertical.ruled must use opaque #FFFFFF instead of transparent (Safari PDF bug)')
+        if '--_rule-pitch: var(--vertical-col)' not in ruled_body:
+            fail('vertical-invariants', 'print .vertical.ruled must lock --_rule-pitch to var(--vertical-col) (avoid print probe drift)')
 
     if 'max-height: var(--_print-h)' not in print_css:
         fail('vertical-invariants', 'print .vertical-book.is-paged must raise max-height alongside height (Gecko 11pt spill)')
