@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <rect width="640" height="400" fill="#ffffff"/>
+  <g stroke="#2b2b2b" stroke-opacity="0.22" stroke-width="1">
+    <line x1="120" y1="184" x2="520" y2="184"/>
+    <line x1="320" y1="44" x2="320" y2="324"/>
+    <line x1="210" y1="74" x2="430" y2="294"/>
+    <line x1="430" y1="74" x2="210" y2="294"/>
+  </g>
+  <g fill="#165e83" stroke="#165e83" stroke-width="1.8">
+    <circle cx="320" cy="184" r="120" fill-opacity="0.08"/>
+    <circle cx="320" cy="184" r="88" fill-opacity="0.12"/>
+    <circle cx="320" cy="184" r="56" fill-opacity="0.18"/>
+    <circle cx="320" cy="184" r="24" fill-opacity="0.28"/>
+  </g>
+  <circle cx="320" cy="184" r="4" fill="#2b2b2b"/>
+  <text x="320" y="362" fill="#595857" font-family="serif" font-size="15" text-anchor="middle">图版 II · 藍色（同心圆与极轴）</text>
+</svg>

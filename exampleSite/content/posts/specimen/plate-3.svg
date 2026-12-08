@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <rect width="640" height="400" fill="#ffffff"/>
+  <g stroke="#2b2b2b" stroke-width="1.5" stroke-linejoin="round">
+    <polygon points="320,56 460,184 320,312 180,184" fill="#316745" fill-opacity="0.10"/>
+    <polygon points="320,96 416,184 320,272 224,184" fill="#316745" fill-opacity="0.16"/>
+    <polygon points="320,136 372,184 320,232 268,184" fill="#316745" fill-opacity="0.26"/>
+    <polygon points="210,104 280,104 245,164" fill="#316745" fill-opacity="0.12"/>
+    <polygon points="430,264 360,264 395,204" fill="#316745" fill-opacity="0.12"/>
+  </g>
+  <text x="320" y="362" fill="#595857" font-family="serif" font-size="15" text-anchor="middle">图版 III · 千歳緑（菱形嵌套网格）</text>
+</svg>

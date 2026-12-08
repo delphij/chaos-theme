@@ -165,3 +165,97 @@ Markdown源码如下：
   independent, trust, non-self-governing or under any other
   limitation of sovereignty.
 {.bilingual .wide-ref}
+
+## 诗节与副歌（`{.bilingual .even .verse}` / `{.chorus}`） {#verse}
+
+排印多段歌词或分节诗时，可在`.even`基础上附加`.verse`收紧节内行距（并在打印时避免单节跨页拆散），与相邻诗节之间的`2rem`段距形成清晰节奏；重复出现的副歌再附加`.chorus`，自动左缩进并退居次级墨色（`--muted`）。下例以苏格兰民谣《友谊地久天长》（*Auld Lang Syne*，1788年，已进入公有领域）首节与副歌演示：
+
+```markdown {.wrap}
+怎能忘却旧日良朋，
+: Should auld acquaintance be forgot,
+
+从此不再记挂心头？
+: And never brought to mind?
+
+怎能忘却旧日良朋，
+: Should auld acquaintance be forgot,
+
+以及那逝去的往昔时光？
+: And auld lang syne?
+{.bilingual .even .verse}
+
+为了逝去的往昔时光，我亲爱的朋友，
+: For auld lang syne, my dear,
+
+为了那逝去的往昔时光，
+: For auld lang syne,
+
+且再共饮一杯善意之酒，
+: We'll tak a cup o' kindness yet,
+
+敬那逝去的往昔时光。
+: For auld lang syne.
+{.bilingual .even .verse .chorus}
+```
+
+实际排印效果：
+
+怎能忘却旧日良朋，
+: Should auld acquaintance be forgot,
+
+从此不再记挂心头？
+: And never brought to mind?
+
+怎能忘却旧日良朋，
+: Should auld acquaintance be forgot,
+
+以及那逝去的往昔时光？
+: And auld lang syne?
+{.bilingual .even .verse}
+
+为了逝去的往昔时光，我亲爱的朋友，
+: For auld lang syne, my dear,
+
+为了那逝去的往昔时光，
+: For auld lang syne,
+
+且再共饮一杯善意之酒，
+: We'll tak a cup o' kindness yet,
+
+敬那逝去的往昔时光。
+: For auld lang syne.
+{.bilingual .even .verse .chorus}
+
+## 对照栏语言与打印连字符（`data-ref-lang`） {#ref-lang}
+
+构建期模板会为`dl.bilingual`中的纯ASCII英文`<dd>`自动补上`lang="en"`，使浏览器在打印窄栏时可启用`hyphens: auto`自动断词而不拉出锯齿边缘。若对照原文为带重音符号的欧陆语种或其他非拉丁文字（如法语、德语、孟加拉语、日语），可在块属性中显式声明`data-ref-lang="XX"`（写`data-ref-lang="none"`则跳过标注），将对应`lang`属性透传至每个`<dd>`。下例以拉封丹寓言《乌鸦与狐狸》（1668年，公有领域）开篇四行演示`data-ref-lang="fr"`：
+
+```markdown {.wrap}
+乌鸦先生栖息在树梢，
+: Maître Corbeau, sur un arbre perché,
+
+口中衔着一块奶酪。
+: Tenait en son bec un fromage.
+
+狐狸先生闻到香气，
+: Maître Renard, par l'odeur alléché,
+
+便开口向它搭起话来：
+: Lui tint à peu près ce langage :
+{.bilingual .even .verse data-ref-lang="fr"}
+```
+
+实际排印效果：
+
+乌鸦先生栖息在树梢，
+: Maître Corbeau, sur un arbre perché,
+
+口中衔着一块奶酪。
+: Tenait en son bec un fromage.
+
+狐狸先生闻到香气，
+: Maître Renard, par l'odeur alléché,
+
+便开口向它搭起话来：
+: Lui tint à peu près ce langage :
+{.bilingual .even .verse data-ref-lang="fr"}

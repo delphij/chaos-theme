@@ -55,7 +55,10 @@ tags: ["CJK", "中文排版", "样张"]
 *雁阵惊寒，声断衡阳之[浦]{pǔ}[^fn-pu]，余韵悠然；*  
 *云销雨[霁]{jì}，彩彻区明，物换星移几度秋。*
 
-正文对照：按「经典排印惯例」[^fn-quote]。与《古籍排版札记》[^fn-book]。的通例，角标在分号前[^fn-semi]；或汉字之间[^fn-mid]之常规位置保留正常占位，而在连续双注[^fn-a][^fn-b]。处仅末位角标向句号借位。
+正文对照：按「经典排印惯例」[^fn-quote]。与《古籍排版札记》[^fn-book]。的通例，角标在分号前[^fn-semi]；或汉字之间[^fn-mid]之常规位置保留正常占位，而在连续双注[^fn-a][^fn-b]。处仅末位角标向句号借位。此外，短行内代码（24字符以内）或脚注角标紧接避头标点时，HTML输出会自动包裹`.punct-bind`（`white-space: nowrap`，RSS/Atom订阅跳过），防止Blink/Gecko在`.ch`、`.se`、`.nl`、`.de`、`kvmclock`、`ACPI-safe`等代码盒或角标[^fn-bind]，之后把标点单独断到下一行行首。
+
+> [!TIP] 打印参考文献去重、UTF-8路径解码与括号防嵌套
+> 打印或导出PDF时，`print-footnotes.js`会将正文中的重复站外链接合并为同一编号（例如再次引用[CommonMark扩展说明](https://github.github.com/gfm/)与[同一链接](https://github.github.com/gfm/)只占一条参考文献），跳过已在正文原样排出的裸URL，并将百分比编码的中文路径自动还原为可读汉字；若链接本身已位于脚注括号之内，则改用`〈…〉`包裹URL（见脚注[^fn-bind]）以避免出现双层全角括号。
 
 ### 米字格字帖展示与楷体中宫对齐 {#mizige}
 
@@ -186,7 +189,9 @@ Goldmark 1.8的`css3draft`断行规则会把任意Unicode标点（而非仅全�
 > 'single quotes', or when inline code opens with a symbol such as
 > `--flag` or
 > `/etc/rc.conf`, or follows an ASCII arrow like `TIME_OK` ->
-> `TIME_INS`, the space ahead of each token must remain intact.
+> `TIME_INS`,
+> and even when a comma or semicolon sits at a soft break;
+> it must keep the space ahead of each token intact.
 
 与此同时，正则必须放过域名、方法调用、人名与字段属性：正文里的 www.FreeBSD.org、Worm.Gibe.F、this.Think()、Dr.Web、Zoom.Quiet、User.Id 与 Order.Is 必须保持紧凑无空格；而带有`{.keep-space}`的区块则完整保留作者手写的节奏空格：
 
@@ -201,3 +206,4 @@ Goldmark 1.8的`css3draft`断行规则会把任意Unicode标点（而非仅全�
 [^fn-mid]: 角标位于汉字之间时保持正常行内占位。
 [^fn-a]: 连续双注第一条，正常占位。
 [^fn-b]: 连续双注第二条，向其后句号借位。
+[^fn-bind]: 检验角标紧接避头标点的行内绑定，以及打印时脚注括号内含UTF-8路径链接的防嵌套展示（参见中文维基百科[排版](https://zh.wikipedia.org/wiki/%E6%8E%92%E7%89%88)条目）。
