@@ -140,7 +140,17 @@ export function initLightbox() {
       imgEl.style.transform = scale > 1 ? `translate(${tx}px, ${ty}px)` : '';
     }
     stage.classList.toggle('is-zoomed', scale > 1);
-    zoomResetBtn.textContent = `${Math.round(scale * 100)}%`;
+    const displayPct = (!isVector && baseW > 0 && imgEl.naturalWidth > 0)
+      ? Math.round(((baseW * scale) / imgEl.naturalWidth) * 100)
+      : Math.round(scale * 100);
+    zoomResetBtn.textContent = `${displayPct}%`;
+  };
+
+  const getMaxScale = () => {
+    if (!isVector && baseW > 0 && imgEl?.naturalWidth > 0) {
+      return Math.max(MAX_SCALE, imgEl.naturalWidth / baseW);
+    }
+    return MAX_SCALE;
   };
 
   const resetZoom = () => {
@@ -154,8 +164,20 @@ export function initLightbox() {
     applyTransform();
   };
 
+  const toggleActualSize = () => {
+    if (scale > 1.01) {
+      resetZoom();
+      return;
+    }
+    if (!isVector && baseW > 0 && imgEl.naturalWidth > baseW * 1.01) {
+      zoomTo(imgEl.naturalWidth / baseW);
+    } else {
+      resetZoom();
+    }
+  };
+
   const zoomTo = (nextScale, clientX, clientY) => {
-    const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale));
+    const clamped = Math.min(getMaxScale(), Math.max(MIN_SCALE, nextScale));
     if (clamped === scale) return;
     if (clamped <= 1) {
       resetZoom();
@@ -298,7 +320,7 @@ export function initLightbox() {
     actions.className = 'image-lightbox-actions';
 
     const zoomOutBtn = makeBtn('−', labels.zoomOut, () => zoomTo(scale / 1.35), 'image-lightbox-step');
-    zoomResetBtn = makeBtn('100%', labels.reset, resetZoom, 'image-lightbox-zoom');
+    zoomResetBtn = makeBtn('100%', labels.reset, toggleActualSize, 'image-lightbox-zoom');
     const zoomInBtn = makeBtn('+', labels.zoomIn, () => zoomTo(scale * 1.35), 'image-lightbox-step');
 
     openLink = document.createElement('a');
