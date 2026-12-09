@@ -281,6 +281,114 @@
     user-select: none;
   }
 
+  /* Expand all | Collapse all controls for articles with >= 2 <details>:
+     1. Compact bar right below .meta at the start of the article.
+     2. Separate card below .toc inside the sticky sidebar on wide screens
+        (visually detached from the TOC card so it never reads as a TOC control).
+     Uses the theme's UI-control ink (--text resting, --primary hover/focus)
+     rather than prose hyperlink blue (--link), with WCAG 2.5.8 / 2.5.5 target
+     sizes and High Contrast Mode borders. */
+  .details-bar,
+  .toc-details-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    font-size: var(--small-size);
+    line-height: 1.4;
+    background: var(--ground);
+    border-radius: var(--radius-card);
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .details-bar {
+    margin: 0 0 1.4em;
+    padding: 6px 14px;
+  }
+
+  .toc-details-card {
+    margin-top: 12px;
+    padding: 8px 14px;
+    flex-shrink: 0;
+
+    @media (max-width: 1359px) {
+      display: none;
+    }
+  }
+
+  .details-bar-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .details-bar-count {
+    font-size: 0.88em;
+    font-variant-numeric: tabular-nums;
+    padding: 0 0.45em;
+    border-radius: var(--radius-sm);
+    background: var(--ground-head);
+    color: var(--muted);
+  }
+
+  .details-bar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+
+  .details-bar-sep {
+    color: var(--border-color);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .details-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    padding: 0 4px;
+    font: inherit;
+    font-weight: 500;
+    color: var(--text);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: color var(--transition-fast), opacity var(--transition-fast);
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+      padding: 0 8px;
+    }
+
+    &:hover:not([aria-disabled="true"]),
+    &:focus-visible:not([aria-disabled="true"]) {
+      color: var(--primary);
+    }
+
+    &[aria-disabled="true"] {
+      color: var(--muted);
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    @media (forced-colors: active) {
+      color: ButtonText;
+
+      &[aria-disabled="true"] {
+        color: GrayText;
+        opacity: 1;
+      }
+    }
+  }
+
   .cat-sep {
     margin-right: 4px;
   }
@@ -504,10 +612,13 @@
     position: sticky;
     top: var(--nav-height);            /* Below sticky header */
     align-self: start;                 /* Start at top of grid */
+    display: flex;
+    flex-direction: column;
     max-width: 280px;                  /* Constrain TOC width */
     max-height: calc(100dvh - 100px);  /* Dynamic viewport height for mobile */
 
     @media (max-width: 1359px) {
+      display: block;
       position: relative;
       top: 0;
       max-height: none;
@@ -519,6 +630,7 @@
   .toc,
   .sidebar-card {
     --panel-pad: 16px;                 /* The labels' bands bleed out by this much */
+    min-height: 0;                     /* Shrink cleanly inside flex .toc-wrapper */
     max-height: calc(100dvh - 100px);  /* Match wrapper height */
     overflow-y: auto;
     padding: var(--panel-pad);
@@ -2382,6 +2494,8 @@
     .code-vars-panel,
     .code-var-tooltip,
     .series-nav,
+    .details-bar,
+    .toc-details-card,
     button {
       display: none !important;
     }

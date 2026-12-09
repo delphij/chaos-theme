@@ -195,6 +195,9 @@ webfontsNpmNoticeBody = 'Chaosテーマのtools/fetch_webfonts.pyにより、上
 webfontsDocuments = '関連文書'
 webfontsSliceFiles = 'WOFF2ファイル'
 webfontsCodepoints = 'コードポイント'
+disclosuresLabel = '折りたたみ'
+expandAllDetails = 'すべて展開'
+collapseAllDetails = 'すべて折りたたむ'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

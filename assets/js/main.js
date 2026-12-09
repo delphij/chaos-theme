@@ -24,6 +24,7 @@ import { initSidebar } from './modules/sidebar.js';
 import { initTagCounts } from './modules/tag-counts.js';
 import { initVerticalSheets } from './modules/vertical-sheets.js';
 import { initTabs } from './modules/tabs.js';
+import { initDetailsToggle } from './modules/details-toggle.js';
 
 initTheme();
 initOverlays();
@@ -33,6 +34,7 @@ initScrollSpy();
 // final print DOM instead of getting wiped by a subsequent relayout.
 initVerticalSheets();
 initTabs();
+initDetailsToggle();
 initPrintFootnotes();
 initFootnotePopovers();
 initCodeCopy();

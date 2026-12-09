@@ -195,6 +195,9 @@ webfontsNpmNoticeBody = '使用Chaos主題的tools/fetch_webfonts.py從上游預
 webfontsDocuments = '授權檔案'
 webfontsSliceFiles = 'WOFF2字型檔案'
 webfontsCodepoints = '碼點'
+disclosuresLabel = '摺疊內容'
+expandAllDetails = '全部展開'
+collapseAllDetails = '全部收合'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]
