@@ -1,0 +1,35 @@
+{{- /*
+Returns the effective meta robots directive for a page, shared between
+<head> and sitemap.xml.
+
+Resolution order:
+1. 404 or page `private: true` -> "noindex, nofollow"
+2. Explicit page `robots` string
+3. Explicit page `noindex` boolean
+4. Taxonomy and term pages matching `site.Params.noindexTaxonomies`
+   (default ["tags", "categories", "series"]) -> "noindex, follow"
+5. Default -> "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+
+@context {page} page The current page context.
+@returns {string} The robots meta content string.
+*/ -}}
+{{- $default := "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" -}}
+{{- $robots := $default -}}
+{{- if or (eq .Kind "404") .Params.private -}}
+  {{- $robots = "noindex, nofollow" -}}
+{{- else if .Params.robots -}}
+  {{- $robots = string .Params.robots -}}
+{{- else if isset .Params "noindex" -}}
+  {{- if .Params.noindex -}}
+    {{- $robots = "noindex, nofollow" -}}
+  {{- end -}}
+{{- else if in (slice "taxonomy" "term") .Kind -}}
+  {{- $noindexTax := slice "tags" "categories" "series" -}}
+  {{- if isset site.Params "noindextaxonomies" -}}
+    {{- $noindexTax = site.Params.noindextaxonomies | default slice -}}
+  {{- end -}}
+  {{- if in $noindexTax .Data.Plural -}}
+    {{- $robots = "noindex, follow" -}}
+  {{- end -}}
+{{- end -}}
+{{- return $robots -}}

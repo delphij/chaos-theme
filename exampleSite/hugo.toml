@@ -15,6 +15,7 @@ locale = 'zh-cn'
 defaultContentLanguage = 'zh-cn'
 title = '混沌札记'
 hasCJKLanguage = true
+enableRobotsTXT = true
 # Keep false here so release tarballs (which ship without .git) build cleanly;
 # CI passes --enableGitInfo when publishing the online demo.
 enableGitInfo = false

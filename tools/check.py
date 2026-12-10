@@ -301,6 +301,20 @@ def check_xsl_wellformed(public):
             notes.append(f'xsl-wellformed: {f.name}')
 
 
+def _canonical_base_path(public):
+    """Return the site's baseURL path (always ending with '/') from index.html."""
+    base = '/'
+    home = public / 'index.html'
+    if home.exists():
+        for tag in re.findall(r'<link\s[^>]*>', home.read_text(encoding='utf-8', errors='replace'), re.I):
+            if re.search(r'\brel=["\']?canonical\b', tag, re.I):
+                m = re.search(r'\bhref=["\']?([^"\'\s>]+)', tag, re.I)
+                if m:
+                    base = urllib.parse.urlsplit(m.group(1)).path or '/'
+                break
+    return base if base.endswith('/') else base + '/'
+
+
 def check_search_links(public):
     """Every search result links a page the build published.
 
@@ -324,15 +338,7 @@ def check_search_links(public):
                  for f in public.rglob('index.html')}
     # The index links under the baseURL's path, which the output does not
     # contain: the home page's canonical link says what that path is.
-    base = '/'
-    home = public / 'index.html'
-    if home.exists():
-        for tag in re.findall(r'<link\s[^>]*>', home.read_text(encoding='utf-8', errors='replace'), re.I):
-            if re.search(r'\brel=["\']?canonical\b', tag, re.I):
-                m = re.search(r'\bhref=["\']?([^"\'\s>]+)', tag, re.I)
-                if m:
-                    base = urllib.parse.urlsplit(m.group(1)).path or '/'
-                break
+    base = _canonical_base_path(public)
     for f in indexes:
         docs = json.loads(f.read_text(encoding='utf-8')).get('docs', [])
         missing = []
@@ -567,19 +573,19 @@ def _check_schema_jsonld_page(where, text):
                             issues.append(f'{where} (BreadcrumbList position {idx} duplicates previous URL {item_url!r})')
                             break
                         prev_url = item_url
-            elif kind == 'BlogPosting':
+            elif kind in ('BlogPosting', 'Article', 'TechArticle'):
                 if not _non_empty_str(obj.get('headline')):
-                    issues.append(f'{where} (BlogPosting missing headline)')
+                    issues.append(f'{where} ({kind} missing headline)')
                 if not _is_http_url(obj.get('url')):
-                    issues.append(f'{where} (BlogPosting has invalid url {obj.get("url")!r})')
+                    issues.append(f'{where} ({kind} has invalid url {obj.get("url")!r})')
                 me = obj.get('mainEntityOfPage')
                 if me is not None:
                     me_id = me.get('@id') if isinstance(me, dict) else me
                     if not _is_http_url(me_id):
-                        issues.append(f'{where} (BlogPosting has invalid mainEntityOfPage {me_id!r})')
+                        issues.append(f'{where} ({kind} has invalid mainEntityOfPage {me_id!r})')
                 for role in ('author', 'publisher'):
                     if role in obj and not _has_entity_name(obj[role]):
-                        issues.append(f'{where} (BlogPosting {role} missing name)')
+                        issues.append(f'{where} ({kind} {role} missing name)')
             elif kind == 'WebSite':
                 if not _non_empty_str(obj.get('name')):
                     issues.append(f'{where} (WebSite missing name)')
@@ -991,6 +997,59 @@ def check_vertical_html(public):
     notes.append(f'vertical-html: {checked_blocks} vertical block(s) clean')
 
 
+def check_sitemap_robots(public):
+    """Every URL in sitemap.xml is built and indexable, and robots.txt names User-agent and Sitemap."""
+    sm_path = public / 'sitemap.xml'
+    if sm_path.exists():
+        base = _canonical_base_path(public)
+        try:
+            tree = ET.parse(sm_path)
+        except ET.ParseError as e:
+            fail('sitemap-robots', f'sitemap.xml parse error: {e}')
+        else:
+            locs = [el.text.strip() for el in tree.findall('.//{*}loc') if el.text]
+            missing = []
+            noindexed = []
+            for loc in locs:
+                path = urllib.parse.unquote(urllib.parse.urlsplit(loc).path)
+                if not path.startswith(base):
+                    missing.append(loc)
+                    continue
+                rel = path[len(base):].strip('/')
+                if rel:
+                    cand = public / rel
+                    target = cand if cand.is_file() else (cand / 'index.html')
+                else:
+                    target = public / 'index.html'
+                if not target.exists():
+                    missing.append(loc)
+                    continue
+                html_text = target.read_text(encoding='utf-8', errors='replace')
+                for tag in re.findall(r'<meta\s[^>]*>', html_text, re.I):
+                    attrs = _nav_attrs(tag)
+                    if attrs.get('name', '').lower() == 'robots' and 'noindex' in attrs.get('content', '').lower():
+                        noindexed.append(loc)
+                        break
+            if missing:
+                fail('sitemap-robots', f'sitemap.xml has {len(missing)} missing URL(s): {"; ".join(missing[:3])}')
+            if noindexed:
+                fail('sitemap-robots', f'sitemap.xml lists {len(noindexed)} noindex URL(s): {"; ".join(noindexed[:3])}')
+            if not missing and not noindexed:
+                notes.append(f'sitemap-robots: {len(locs)} sitemap URL(s) clean')
+
+    robots_path = public / 'robots.txt'
+    if robots_path.exists():
+        rtext = robots_path.read_text(encoding='utf-8', errors='replace').strip()
+        if not rtext:
+            fail('sitemap-robots', 'robots.txt is empty')
+        elif not re.search(r'(?im)^User-agent:\s*\S+', rtext):
+            fail('sitemap-robots', 'robots.txt is missing User-agent directive')
+        elif not re.search(r'(?im)^Sitemap:\s*\S+', rtext):
+            fail('sitemap-robots', 'robots.txt is missing Sitemap directive')
+        else:
+            notes.append('sitemap-robots: robots.txt clean')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1024,6 +1083,7 @@ def main():
         check_xsl_wellformed(public)
         check_search_links(public)
         check_data_api_schemas(theme, public)
+        check_sitemap_robots(public)
         check_html_pages(public, content, args.max_math_em, args.jobs, args.progress)
         check_vertical_html(public)
     else:
@@ -1032,6 +1092,7 @@ def main():
         notes.append('nav-active: skipped (no --public)')
         notes.append('search-links: skipped (no --public)')
         notes.append('data-api-schema: skipped (no --public)')
+        notes.append('sitemap-robots: skipped (no --public)')
         notes.append('unparsed-strong: skipped (no --public)')
         notes.append('unparsed-math: skipped (no --public)')
         notes.append('schema-jsonld: skipped (no --public)')

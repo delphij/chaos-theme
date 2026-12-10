@@ -109,6 +109,27 @@
   # [params.llms]
   #   limit = 0  # Maximum pages to list (0 = all main-section pages)
 
+  # Search engine indexing defaults (enable `enableRobotsTXT = true` in site hugo.toml
+  # to publish /robots.txt, which disallows /qr/ and the search index while leaving
+  # CSS/fonts/sidebar data crawlable). Taxonomy and term pages listed here default
+  # to `noindex, follow` and are omitted from sitemap.xml; set `noindexTaxonomies = []`
+  # to index all taxonomies, or `noindex = false` on an individual _index.md.
+  noindexTaxonomies = ["tags", "categories", "series"]
+
+  # Schema.org JSON-LD options (optional)
+  # [params.schema]
+  #   defaultArticleType = "BlogPosting"  # Or "Article" / "TechArticle"
+  #   breadcrumb = "auto"                 # "auto" | "category" | "section"
+  #   [params.schema.categoryTypes]
+  #     tech = "TechArticle"
+  #
+  # Extended [params.author] fields emitted into Person JSON-LD:
+  #   alternateName = "handle"
+  #   jobTitle = "..."
+  #   description = "..."
+  #   sameAs = ["https://github.com/example"]
+  #   knowsAbout = ["Topic"]
+
   # Client-side full-text search (optional, disabled by default)
   # When enabled, adds a search button to the header and hotkey '/' modal.
   # Generate search index with: python3 themes/chaos/tools/build_search_index.py

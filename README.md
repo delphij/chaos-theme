@@ -21,7 +21,7 @@ Screenshots are taken from the bundled [example site](#example-site).
 - **Print-Ready Articles**: Footnotes and cross-page links printed as one numbered list of clickable notes, hanging code line numbers with wrapped lines, and a QR permalink at the end of the printout
 - **Chinese Typography**: Modern CSS features for CJK text (`text-autospace`, `text-spacing-trim`, `hanging-punctuation`, locale-aware `--font-em` emphasis, and `text-emphasis` marks)
 - **Mathematics Support**: Built-in KaTeX integration for scientific content
-- **SEO & Licensing**: Comprehensive OpenGraph (with territory-cased locale, primary image alt, and alternates), Twitter Cards, Schema.org (JSON-LD BlogPosting/WebSite/BreadcrumbList with complete publisher metadata), multilingual hreflang and default-language x-default clusters, W3C-compliant XML sitemap, and machine-readable CC licensing support
+- **SEO & Licensing**: Comprehensive OpenGraph (with territory-cased locale, primary image alt, and alternates), Twitter Cards, Schema.org (JSON-LD `WebSite`, `BlogPosting`/`Article`/`TechArticle` with `isPartOf` series links, and `BreadcrumbList`), multilingual hreflang and default-language x-default clusters, W3C-compliant XML sitemap, `robots.txt` template with default `noindex, follow` on taxonomy/term pages, and machine-readable CC licensing support
 - **Accessible**: WCAG 2.1 AA compliant with skip-to-content links, ARIA labels, screen reader announcements, and reduced-motion support
 - **Multilingual**: Native i18n support for 5 languages (EN, zh-CN, zh-TW, JA, KO) with automatic hreflang links, localized SEO metadata, and x-default navigation paths
 
@@ -144,6 +144,8 @@ hasCJKLanguage = true
 [params]
   # Optional subtitle displayed in site header (supports Markdown)
   subtitle = "Your site description"
+  # Optional homepage & /llms.txt meta description (falls back to subtitle, then title)
+  # description = "Concise overview of the site for search engines and AI agents"
 
   # Remark42 comment system (optional)
   remarkURL = "https://remark.example.com"
@@ -222,6 +224,25 @@ hasCJKLanguage = true
   # [params.llms]
   #   limit = 0                        # Max pages to list (0 = all main-section pages)
 
+  # Search engine indexing & robots.txt (set `enableRobotsTXT = true` at top level to publish /robots.txt)
+  # noindexTaxonomies = ["tags", "categories", "series"] # Taxonomy/term pages defaulting to `noindex, follow` and omitted from sitemap.xml
+
+  # Schema.org JSON-LD options (optional)
+  # [params.schema]
+  #   defaultArticleType = "BlogPosting" # Or "Article" / "TechArticle"
+  #   breadcrumb = "auto"                # "auto" | "category" | "section"
+  #   [params.schema.categoryTypes]
+  #     tech = "TechArticle"
+  #
+  # Author entity metadata (optional; `alternateName`, `jobTitle`, `description`,
+  # `sameAs`, and `knowsAbout` enrich Person JSON-LD on WebSite and articles)
+  # [params.author]
+  #   name = "Author Name"
+  #   url = "https://example.org/about/"
+  #   alternateName = "handle"
+  #   sameAs = ["https://github.com/example"]
+  #   knowsAbout = ["Topic"]
+
   # Client-side full-text search (optional, disabled by default)
   [params.search]
     enable = true                      # Enable search button and '/' hotkey
@@ -255,6 +276,8 @@ copyright = '© Author Name'            # Optional per-page footer copyright (ma
 deprecated = false                     # Set true to demote in on-site search and display [Deprecated] badge
 searchHidden = false                   # Set true to exclude from on-site search (search engines unaffected)
 noindex = false                        # Set true to exclude from search engines, on-site search, and sitemap
+robots = ""                            # Explicit meta robots override (e.g. "noindex, follow")
+schemaType = ""                        # Override JSON-LD @type (e.g. "Article", "TechArticle")
 build = { list = 'never' }             # Hugo built-in: publish the page but keep it out of every list
 +++
 ```

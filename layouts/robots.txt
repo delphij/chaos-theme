@@ -1,0 +1,8 @@
+{{- /* Keep /_3p/, /_fonts/, and sidebar/tag-counts JSON crawlable so search engines can render CSS/fonts/math and sidebar navigation cleanly. */ -}}
+{{- $lines := slice "User-agent: *" "Allow: /" (printf "Disallow: %s" ("qr/" | relURL)) -}}
+{{- if site.Params.search.enable -}}
+  {{- $searchPrefix := printf "%s/search-index" (partial "_funcs/get-data-prefix.html" .) -}}
+  {{- $lines = $lines | append (printf "Disallow: %s" ($searchPrefix | relURL)) -}}
+{{- end -}}
+{{- $lines = $lines | append "" (printf "Sitemap: %s" ("sitemap.xml" | absURL)) -}}
+{{ delimit $lines "\n" }}

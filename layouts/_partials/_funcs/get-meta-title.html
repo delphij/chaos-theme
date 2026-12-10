@@ -7,4 +7,4 @@ Returns the appropriate title for metadata (OpenGraph, Schema, Twitter Cards).
 @example: {{ $title := partial "_funcs/get-meta-title.html" . }}
 */}}
 
-{{- return (or .Title site.Title site.Params.title | plainify) -}}
+{{- return (or (partial "_funcs/get-page-title.html" .) site.Title site.Params.title | plainify) -}}

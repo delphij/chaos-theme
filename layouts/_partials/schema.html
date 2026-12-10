@@ -1,22 +1,37 @@
 {{- /*
 Generates Schema.org structured data in JSON-LD format.
 - WebSite schema for homepage
-- BlogPosting schema for article pages
+- BlogPosting / Article / TechArticle schema for article pages
 - BreadcrumbList schema for non-home pages
 
 @context {page} page The current page context.
 @example: {{ partial "schema.html" . }}
 */}}
 
+{{- $sitePublisher := false -}}
 {{- $siteAuthor := false -}}
 {{- with site.Params.author.name -}}
-  {{- $siteAuthor = dict "@type" "Person" "name" . -}}
+  {{- $sitePublisher = dict "@type" "Person" "name" . -}}
   {{- with site.Params.author.url -}}
-    {{- $siteAuthor = merge $siteAuthor (dict "url" .) -}}
+    {{- $sitePublisher = merge $sitePublisher (dict "url" .) -}}
+  {{- end -}}
+  {{- $siteAuthor = $sitePublisher -}}
+  {{- range (slice
+      (slice "alternatename" "alternateName")
+      (slice "jobtitle" "jobTitle")
+      (slice "description" "description")
+      (slice "sameas" "sameAs")
+      (slice "knowsabout" "knowsAbout")) -}}
+    {{- $dst := index . 1 -}}
+    {{- with index site.Params.author (index . 0) -}}
+      {{- $siteAuthor = merge $siteAuthor (dict $dst .) -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- $licenseURL := partial "_funcs/get-license-url.html" . -}}
 {{- $inLanguage := site.Language.Locale -}}
+{{- $schemaCfg := site.Params.schema -}}
+{{- $catTerms := .GetTerms "categories" -}}
 
 {{- if .IsHome -}}
   {{- $website := dict
@@ -27,6 +42,9 @@ Generates Schema.org structured data in JSON-LD format.
     "description" (partialCached "_funcs/get-meta-description.html" . .RelPermalink)
     "inLanguage" $inLanguage
   -}}
+  {{- with site.Params.alternatename -}}
+    {{- $website = merge $website (dict "alternateName" .) -}}
+  {{- end -}}
   {{- if $siteAuthor -}}
     {{- $website = merge $website (dict "author" $siteAuthor) -}}
   {{- end -}}
@@ -42,21 +60,73 @@ Generates Schema.org structured data in JSON-LD format.
   {{- $ISO8601 := "2006-01-02T15:04:05-07:00" -}}
   {{- $images := partialCached "_funcs/get-page-images.html" . .RelPermalink -}}
   {{- $keywords := slice -}}
+  {{- $seriesTerms := .GetTerms "series" -}}
   {{- range .GetTerms "tags" -}}
     {{- $keywords = $keywords | append .Page.Title -}}
   {{- end -}}
-  {{- range .GetTerms "categories" -}}
+  {{- range $catTerms -}}
     {{- $keywords = $keywords | append .Page.Title -}}
+  {{- end -}}
+  {{- $keywords = $keywords | uniq -}}
+  {{- $articleType := "" -}}
+  {{- with .Params.schematype -}}
+    {{- $articleType = string . -}}
+  {{- end -}}
+  {{- $catMap := cond (and $schemaCfg (reflect.IsMap $schemaCfg)) $schemaCfg.categorytypes false -}}
+  {{- if and (not $articleType) $catMap (reflect.IsMap $catMap) -}}
+    {{- if and (reflect.IsSlice .Params.categories) (gt (len .Params.categories) 0) -}}
+      {{- $key := lower (string (index .Params.categories 0)) -}}
+      {{- with index $catMap $key -}}
+        {{- $articleType = string . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (not $articleType) (gt (len $catTerms) 0) -}}
+      {{- $key := lower (path.Base (index $catTerms 0).Path) -}}
+      {{- with index $catMap $key -}}
+        {{- $articleType = string . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (not $articleType) $schemaCfg (reflect.IsMap $schemaCfg) -}}
+    {{- with $schemaCfg.defaultarticletype -}}
+      {{- $articleType = string . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $articleType -}}
+    {{- $articleType = "BlogPosting" -}}
   {{- end -}}
   {{- $article := dict
     "@context" "https://schema.org"
-    "@type" "BlogPosting"
+    "@type" $articleType
     "headline" (partial "_funcs/get-meta-title.html" .)
     "description" (partialCached "_funcs/get-meta-description.html" . .RelPermalink)
     "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
     "url" .Permalink
     "inLanguage" $inLanguage
   -}}
+  {{- $articleSection := "" -}}
+  {{- if gt (len $catTerms) 0 -}}
+    {{- $articleSection = (index $catTerms 0).Page.Title | plainify | htmlUnescape | strings.TrimSpace -}}
+  {{- else if .Section -}}
+    {{- $articleSection = .Section -}}
+  {{- end -}}
+  {{- with $articleSection -}}
+    {{- $article = merge $article (dict "articleSection" .) -}}
+  {{- end -}}
+  {{- if gt (len $seriesTerms) 0 -}}
+    {{- $parts := slice -}}
+    {{- range $seriesTerms -}}
+      {{- $seriesName := .Page.Title | plainify | htmlUnescape | strings.TrimSpace -}}
+      {{- if and .Page.Permalink $seriesName -}}
+        {{- $parts = $parts | append (dict "@type" "CreativeWorkSeries" "name" $seriesName "url" .Page.Permalink) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if eq (len $parts) 1 -}}
+      {{- $article = merge $article (dict "isPartOf" (index $parts 0)) -}}
+    {{- else if gt (len $parts) 1 -}}
+      {{- $article = merge $article (dict "isPartOf" $parts) -}}
+    {{- end -}}
+  {{- end -}}
   {{- with .PublishDate -}}
     {{- if not .IsZero -}}
       {{- $article = merge $article (dict "datePublished" (.Format $ISO8601)) -}}
@@ -86,8 +156,8 @@ Generates Schema.org structured data in JSON-LD format.
   {{- if $articleAuthor -}}
     {{- $article = merge $article (dict "author" $articleAuthor) -}}
   {{- end -}}
-  {{- if $siteAuthor -}}
-    {{- $article = merge $article (dict "publisher" $siteAuthor) -}}
+  {{- if $sitePublisher -}}
+    {{- $article = merge $article (dict "publisher" $sitePublisher) -}}
   {{- end -}}
   {{- with $licenseURL -}}
     {{- $article = merge $article (dict "license" .) -}}
@@ -108,14 +178,40 @@ Generates Schema.org structured data in JSON-LD format.
     {{- $lastURL = $homeURL -}}
     {{- $pos = add $pos 1 -}}
   {{- end -}}
-  {{- /* Sites that redirect a section to /archives/ (site.Params.archiveBreadcrumbSections)
-         get the archives page as the crumb parent; everyone else gets the section itself. */ -}}
-  {{- $parent := "" -}}
-  {{- if in (site.Params.archiveBreadcrumbSections | default slice) .Section -}}
-    {{- $parent = site.GetPage "/archives" -}}
+  {{- $breadcrumbMode := "auto" -}}
+  {{- if and $schemaCfg (reflect.IsMap $schemaCfg) -}}
+    {{- with $schemaCfg.breadcrumb -}}
+      {{- $breadcrumbMode = string . -}}
+    {{- end -}}
   {{- end -}}
-  {{- if not $parent -}}
-    {{- with .Section -}}
+  {{- if eq $breadcrumbMode "auto" -}}
+    {{- if or (eq (site.Params.listStyle | default "summary") "index") (eq (site.Params.pagerOrder | default "date") "category") -}}
+      {{- $breadcrumbMode = "category" -}}
+    {{- else -}}
+      {{- $breadcrumbMode = "section" -}}
+    {{- end -}}
+  {{- end -}}
+  {{- /* Sites that redirect a section to /archives/ (site.Params.archiveBreadcrumbSections)
+         get the archives page as the crumb parent; everyone else gets the category
+         or section depending on schema.breadcrumb. */ -}}
+  {{- $parent := "" -}}
+  {{- if eq .Kind "page" -}}
+    {{- if and (eq $breadcrumbMode "category") (gt (len $catTerms) 0) -}}
+      {{- $catPage := (index $catTerms 0).Page -}}
+      {{- if $catPage.Permalink -}}
+        {{- $parent = $catPage -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (not $parent) (in (site.Params.archiveBreadcrumbSections | default slice) .Section) -}}
+      {{- $parent = site.GetPage "/archives" -}}
+    {{- end -}}
+    {{- if not $parent -}}
+      {{- with .Section -}}
+        {{- $parent = site.GetPage (printf "/%s" .) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else if eq .Kind "term" -}}
+    {{- with .Data.Plural -}}
       {{- $parent = site.GetPage (printf "/%s" .) -}}
     {{- end -}}
   {{- end -}}
