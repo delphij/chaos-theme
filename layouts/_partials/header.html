@@ -8,7 +8,13 @@
   <button type="button" class="btn-icon menu-toggle" id="menuToggle" aria-label="{{ T "menuToggle" }}" aria-expanded="false" aria-controls="mainNav">☰</button>
   <nav class="main-links" id="mainNav" aria-label="{{ T "mainNavigation" }}">
     {{- partial "menu.html" (dict "menuID" "main" "page" .) }}
+    {{- $showHeaderFeed := true -}}
+    {{- if isset site.Params "showheaderfeed" -}}
+      {{- $showHeaderFeed = site.Params.showHeaderFeed -}}
+    {{- end -}}
+    {{- if $showHeaderFeed }}
     <a href="{{ "atom.xml" | absURL }}" title="{{ T "atomFeed" }}" rel="alternate" type="application/atom+xml">{{ T "feedLabel" }}</a>
+    {{- end }}
   </nav>
   {{- if site.Params.search.enable -}}
   <button type="button" class="btn-icon search-toggle" id="searchToggle" aria-label="{{ T "search" }}" title="{{ T "search" }} (/)">

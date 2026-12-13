@@ -48,6 +48,12 @@
   # Set true to always display HH:MM, or false to show only YYYY-MM-DD.
   # showTime = true
 
+  # Header feed link display control (optional; default: true in 1.x)
+  # Controls whether the RSS/Atom link is shown in the top navigation bar.
+  # Planned to default to false in 2.0; set false now to hide it while keeping
+  # <link rel="alternate"> feed autodiscovery in <head>.
+  # showHeaderFeed = true
+
   # Article pager navigation (optional)
   # pagerScope:
   #   "section"      (default) step through the article's own Hugo section

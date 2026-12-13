@@ -183,6 +183,12 @@ hasCJKLanguage = true
   # Set true to always show HH:MM, or false to show only YYYY-MM-DD.
   # showTime = true
 
+  # Header feed link display control (optional; default: true in 1.x)
+  # Controls whether the RSS/Atom link appears in the top navigation bar.
+  # Planned to default to false in 2.0; set false to hide it while keeping
+  # <link rel="alternate"> feed autodiscovery in <head>.
+  # showHeaderFeed = true
+
   # Article pager navigation (optional)
   # pagerScope = "section"               # "section" (default): article's own Hugo section;
                                          # "mainSections": site's main-section pages
@@ -979,7 +985,7 @@ On screens ≤768px, the navigation menu automatically switches to a hamburger m
   - Press Escape key to close
 - **Accessibility**: Full keyboard navigation with focus management
 
-The menu includes all configured navigation items plus the RSS/Atom feed link.
+The menu includes all configured navigation items, plus the RSS/Atom feed link when `showHeaderFeed` is enabled (default `true` in 1.x; planned to default to `false` in 2.0).
 
 ## Table of Contents
 

@@ -30,6 +30,11 @@ here.
 
 ### Added
 
+- **Header feed link toggle (`showHeaderFeed`)**: Added `[params] showHeaderFeed`
+  to control whether the RSS/Atom link appears in the top navigation bar.
+  Defaults to `true` in 1.x for backwards compatibility and can be hidden via
+  `showHeaderFeed = false` (planned to default to `false` in 2.0); `<head>`
+  `<link rel="alternate">` feed autodiscovery is unaffected.
 - **Serif typography mode (`bodyFont = "serif"`)**: Opt-in site-wide (or per-page
   front matter) serif typography (`--font-body`) pairing vendored **STIX Two
   Text 2.13b171** (Roman & Italic variable Latin/Pinyin subsets) and **Source
