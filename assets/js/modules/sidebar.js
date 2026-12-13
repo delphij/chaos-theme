@@ -48,7 +48,7 @@ function buildWidget(section, currentPath) {
 
   widget.append(heading, cloud);
 
-  if (section.more?.url && section.more?.text) {
+  if (section.more?.url && section.more?.text && normalizePath(section.more.url) !== currentPath) {
     const footer = document.createElement('div');
     footer.className = 'sidebar-widget-footer';
     const more = document.createElement('a');

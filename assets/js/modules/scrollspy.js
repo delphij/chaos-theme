@@ -65,9 +65,9 @@ export function initScrollSpy() {
   // 2. A-Z Tag Navigation on Tags page
   setupScrollSpy(document.querySelector('.sidebar-tag-nav'), '#hot-tags, .tag-letter-group[id]');
 
-  // 3. Year / Group Timeline Navigation on Archives page
-  setupScrollSpy(document.querySelector('.sidebar-year-list'), '.archive-year-section[id], .archive-section[id]');
+  // 3. Year Timeline Navigation on Archives page
+  setupScrollSpy(document.querySelector('.sidebar-year-list'), '.archive-year-section[id]');
 
-  // 4. Category Jump Navigation on Categories and Index Homepage
+  // 4. Category / Group Jump Navigation on Categories and Grouped Index Archives
   setupScrollSpy(document.querySelector('.sidebar-cat-nav'), '.archive-section[id]');
 }

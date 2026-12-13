@@ -2,25 +2,20 @@
 Dispatcher partial to select the appropriate contextual sidebar.
 - Article pages: Table of Contents (TOC)
 - /tags/       : Tags A-Z Jump Navigation Sidebar
-- /archives/   : Archives Year Timeline Sidebar
-- Home & other : Browsing Guide Sidebar (categories & tags)
+- /categories/ : Categories In-Page Jump Sidebar
+- /archives/   : Archives Year / Group Timeline Sidebar
+- Home & other : Browsing Guide Sidebar (core categories & popular tags)
 */}}
+{{- $isArchives := or (eq .Section "archives") (eq .Type "archives") -}}
 {{- if .IsPage -}}
   {{ partial "toc.html" . }}
 {{- else if and (eq .Kind "taxonomy") (eq .Data.Plural "tags") -}}
   {{ partial "tags-sidebar.html" . }}
-{{- else if or (eq .Section "archives") (eq .Type "archives") -}}
-  {{- $isIndex := eq (partial "_funcs/get-list-style.html" .) "index" -}}
-  {{- $order := site.Params.pagerOrder | default "date" -}}
-  {{- if and $isIndex (not (in (slice "section" "category") $order)) -}}
-    {{ partialCached "home-sidebar.html" . false site.Language.Lang }}
-  {{- else -}}
-    {{ partial "archives-sidebar.html" . }}
-  {{- end -}}
+{{- else if and (eq .Kind "taxonomy") (eq .Data.Plural "categories") -}}
+  {{ partial "categories-sidebar.html" . }}
+{{- else if and $isArchives (or (ne (partial "_funcs/get-list-style.html" .) "index") (in (slice "section" "category") (site.Params.pagerOrder | default "date"))) -}}
+  {{ partial "archives-sidebar.html" . }}
 {{- else -}}
-  {{- /* Cached: the browsing guide is the same on every list page except
-         /categories/ and an index-style homepage, which switch to the in-page
-         category jump cloud. */ -}}
-  {{- $hideCategories := or (and (eq .Kind "taxonomy") (eq .Data.Plural "categories")) (and .IsHome (eq (partial "_funcs/get-list-style.html" .) "index")) -}}
-  {{ partialCached "home-sidebar.html" . $hideCategories site.Language.Lang }}
+  {{- $sidebarSrc := partialCached "_funcs/get-sidebar-json.html" . site.Language.Lang -}}
+<aside class="home-sidebar toc-wrapper" aria-label="{{ T `browsingGuide` }}" data-sidebar-src="{{ $sidebarSrc }}" hidden></aside>
 {{- end -}}
