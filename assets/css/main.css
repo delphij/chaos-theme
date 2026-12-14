@@ -106,6 +106,7 @@
   .sidebar-year-item,
   .tag-flat-item,
   .taxo-link,
+  .post-author a,
   .archive-post-title,
   .archive-cat-label,
   .search-item-link,
@@ -1072,17 +1073,21 @@
     margin-inline-end: 0.9em;
   }
 
-  .archive-post-author {
+  .archive-post-author,
+  .post-author {
     font-family: var(--font-em);
     font-style: italic;
     font-synthesis-style: none;
-    font-size: var(--text-md);
     color: var(--muted);
-    line-height: 1.45;
 
     &:lang(ko) {
       font-synthesis-style: auto;
     }
+  }
+
+  .archive-post-author {
+    font-size: var(--text-md);
+    line-height: 1.45;
   }
 
   .archive-post-main {
@@ -1158,7 +1163,8 @@
   .post-summary-content,
   .page-description,
   .archive-post-desc,
-  .archive-post-author {
+  .archive-post-author,
+  .post-author {
     text-spacing-trim: normal;
     font-feature-settings: "chws" 1;
     line-break: strict;
@@ -1208,6 +1214,15 @@
 
   .reading-stats {
     font-family: var(--font-mono-digits), var(--font-body);
+  }
+
+  .post-author a {
+    color: inherit;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--primary);
+    }
   }
 
   /* Post footer metadata at the end of article (tags & last modified date).

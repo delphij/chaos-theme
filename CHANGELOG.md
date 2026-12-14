@@ -28,6 +28,15 @@ here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Unified `.post-author` styling in `post-meta.html`**: Aligned `.post-author`
+  on article headers and summary cards with `.archive-post-author` (`--font-em`
+  KaiTi / true Latin italic, `--muted` ink, dropped prose dotted underline on
+  linked authors with `--primary` on hover/focus), and extended on-demand KaiTi
+  webfont loading in `head/webfonts.html` to single pages and summary-card list
+  pages displaying authored entries.
+
 ### Added
 
 - **Guest author attributions in compact lists (`showGuestAuthor = true`)**:
