@@ -12,6 +12,8 @@ column drops the year and shows MM-DD.
 @context {bool} showDate      Show the date column (default: true).
 @context {bool} fullDate      Keep YYYY-MM-DD on narrow screens when rows are not
                               grouped under year headings (default: false).
+@context {bool} showDesc      Show explicit front-matter description below
+                              title when non-empty (default: false).
 
 @example: {{ partial "archive-row.html" (dict "page" . "category" true) }}
 */ -}}
@@ -21,6 +23,7 @@ column drops the year and shows MM-DD.
   {{- $showDate = .showDate -}}
 {{- end -}}
 {{- $fullDate := .fullDate | default false -}}
+{{- $showDesc := and (.showDesc | default false) (ne $p.Description "") -}}
 {{- $label := $p.Title -}}
 {{- $tooltip := "" -}}
 {{- if .seriesTitle -}}
@@ -29,7 +32,7 @@ column drops the year and shows MM-DD.
     {{- if ne . $p.Title -}}{{- $tooltip = $p.Title -}}{{- end -}}
   {{- end -}}
 {{- end -}}
-<div class="archive-post-row">
+<div class="archive-post-row{{ if $showDesc }} archive-post-row--with-desc{{ end }}">
   {{- if $showDate }}
   {{- if $fullDate }}
   <time class="archive-date archive-date--full" datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format "2006-01-02" }}</time>
@@ -40,7 +43,14 @@ column drops the year and shows MM-DD.
   </time>
   {{- end }}
   {{- end }}
+  {{- if $showDesc }}
+  <div class="archive-post-main">
+    <a class="archive-post-title" href="{{ $p.RelPermalink }}"{{ with $tooltip }} title="{{ . }}"{{ end }}>{{ $label }}</a>
+    <p class="archive-post-desc">{{ $p.Description }}</p>
+  </div>
+  {{- else }}
   <a class="archive-post-title" href="{{ $p.RelPermalink }}"{{ with $tooltip }} title="{{ . }}"{{ end }}>{{ $label }}</a>
+  {{- end }}
   {{- if .category -}}
     {{- range first 1 ($p.GetTerms "categories") }}
   <a class="archive-cat-label" href="{{ .RelPermalink }}" title="{{ T `categoryTitle` (dict `Name` .LinkTitle) }}">{{ .LinkTitle }}</a>

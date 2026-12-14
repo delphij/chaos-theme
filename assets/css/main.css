@@ -890,6 +890,13 @@
     line-height: 1.5;
   }
 
+  .page-description {
+    font-size: var(--font-size-base);
+    color: var(--text);
+    margin: 12px 0 0;
+    line-height: 1.65;
+  }
+
   /* Jump targets of the /tags/ and /archives/ sidebars land a little below
      the navigation, where their headings read as a fresh start. */
   .tags-section,
@@ -1018,6 +1025,10 @@
     }
   }
 
+  .archive-post-row--with-desc {
+    padding-block: 7px;
+  }
+
   /* On narrow screens the date column narrows and shows the short date */
   .archive-date {
     font-size: var(--text-sm);
@@ -1055,6 +1066,18 @@
     color: var(--text);
     flex: 1;
     line-height: 1.45;
+  }
+
+  .archive-post-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .archive-post-desc {
+    font-size: var(--text-sm);
+    color: var(--muted);
+    margin: 3px 0 0;
+    line-height: 1.55;
   }
 
   .archive-cat-label {
@@ -1115,7 +1138,9 @@
      - font-feature-settings: "chws" 1 - Enables OpenType Contextual Half-width Spacing for adjacent CJK punctuation
      - line-break: strict - Enforces strict CJK line-breaking rules */
   article.post,
-  .post-summary-content {
+  .post-summary-content,
+  .page-description,
+  .archive-post-desc {
     text-spacing-trim: normal;
     font-feature-settings: "chws" 1;
     line-break: strict;
@@ -1872,6 +1897,161 @@
       margin-left: auto;
       text-align: right;
     }
+
+    &[data-load-more-active] {
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      --pull: 0;
+      --pull-y: 0px;
+
+      .page-next {
+        position: relative;
+        overflow: hidden;
+        margin-left: 0;
+        text-align: center;
+        transform: translateY(var(--pull-y));
+        transition:
+          color var(--transition-fast),
+          background var(--transition-fast),
+          transform 380ms cubic-bezier(0.22, 1.4, 0.36, 1);
+
+        /* Elastic tension fill rising from bottom edge while pulling */
+        &::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: var(--paper);
+          transform-origin: bottom;
+          transform: scaleY(var(--pull));
+          transition: transform 320ms cubic-bezier(0.22, 1.4, 0.36, 1);
+          pointer-events: none;
+        }
+
+        @media (forced-colors: active) {
+          &::before {
+            display: none;
+          }
+        }
+      }
+
+      /* Track active pull 1:1 without transition lag */
+      &[data-pulling] .page-next,
+      &[data-pulling] .page-next::before {
+        transition: none;
+      }
+
+      &[data-pull-ready] .page-next {
+        color: var(--primary);
+      }
+
+      .page-next-label {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Calm Wairo sheen while fetching on slow connections */
+      .page-next[data-state="loading"] {
+        cursor: progress;
+
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            100deg,
+            transparent 20%,
+            color-mix(in srgb, var(--paper) 85%, transparent) 50%,
+            transparent 80%
+          );
+          transform: translateX(-100%);
+          animation: chaos-pager-sheen 1.5s ease-in-out infinite;
+          pointer-events: none;
+        }
+
+        @media (forced-colors: active) {
+          &::after {
+            display: none;
+          }
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .page-next,
+        .page-next::before {
+          transform: none;
+          transition: color var(--transition-fast), background var(--transition-fast);
+        }
+
+        .page-next[data-state="loading"] {
+          opacity: 0.7;
+
+          &::after {
+            animation: none;
+          }
+        }
+      }
+    }
+
+    .pager-hint {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--muted);
+      transition: opacity var(--transition-fast);
+    }
+
+    &[data-loading] .pager-hint {
+      opacity: 0.4;
+    }
+  }
+
+  /* Quiet page separator inserted before each load-more batch */
+  .post-page-marker {
+    display: flex;
+    justify-content: center;
+    margin: 36px 0 32px;
+
+    span {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--muted);
+      background: var(--ground);
+      padding: 4px 14px;
+      border-radius: var(--radius-sm);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (forced-colors: active) {
+      span {
+        border: 1px solid CanvasText;
+      }
+    }
+  }
+
+  .post-page-batch {
+    animation: chaos-batch-enter 360ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  @keyframes chaos-pager-sheen {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes chaos-batch-enter {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   /* ==========================================================================
@@ -2488,6 +2668,7 @@
     .skip-link,
     .toc-wrapper,
     .pager,
+    .post-page-marker,
     .heading-anchor,
     #remark42,
     .reading-stats,

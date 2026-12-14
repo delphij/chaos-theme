@@ -1,10 +1,18 @@
 {{- /*
-Sidebar for /archives/ page.
+Sidebar for /archives/ and year-grouped `listStyle = "list"` pages.
 Provides sticky jump navigation: by year in chronological mode, or by group
 (category/section) when listStyle is "index" with a grouped pagerOrder.
+Accepts either a page directly or (dict "page" $page "pages" $posts).
 */}}
-{{- $posts := partial "_funcs/get-main-pages.html" . -}}
-{{- $isIndex := eq (partial "_funcs/get-list-style.html" .) "index" -}}
+{{- $page := . -}}
+{{- $posts := false -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = .page -}}
+  {{- $posts = .pages -}}
+{{- else -}}
+  {{- $posts = partial "_funcs/get-main-pages.html" $page -}}
+{{- end -}}
+{{- $isIndex := eq (partial "_funcs/get-list-style.html" $page) "index" -}}
 {{- if $isIndex -}}
   {{- $order := site.Params.pagerOrder | default "date" -}}
   {{- $groups := partial "_funcs/get-index-groups.html" (dict "pages" $posts "order" $order) -}}

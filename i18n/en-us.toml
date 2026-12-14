@@ -29,6 +29,10 @@ tocToggle = 'Toggle table of contents'
 paginationLabel = 'Pagination'
 previousPage = '← Previous'
 nextPage = 'Next →'
+loadMore = 'Load more'
+loadingMore = 'Loading…'
+loadedPageAnnouncement = 'Loaded page {{ .Page }}, {{ .Count }} posts'
+loadMoreHint = 'Keep scrolling down to load automatically'
 
 # Post summary
 readMore = 'Read more…'

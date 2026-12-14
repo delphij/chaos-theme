@@ -16,6 +16,20 @@ Dispatcher partial to select the appropriate contextual sidebar.
 {{- else if and $isArchives (or (ne (partial "_funcs/get-list-style.html" .) "index") (in (slice "section" "category") (site.Params.pagerOrder | default "date"))) -}}
   {{ partial "archives-sidebar.html" . }}
 {{- else -}}
-  {{- $sidebarSrc := partialCached "_funcs/get-sidebar-json.html" . site.Language.Lang -}}
+  {{- $yearSidebar := false -}}
+  {{- $listPages := false -}}
+  {{- if or (eq .Kind "term") (eq .Kind "section") .IsHome -}}
+    {{- if .IsHome -}}
+      {{- $listPages = partial "_funcs/get-main-pages.html" . -}}
+    {{- else -}}
+      {{- $listPages = partial "_funcs/get-list-pages.html" . -}}
+    {{- end -}}
+    {{- $yearSidebar = partial "_funcs/should-group-by-year.html" (dict "page" . "pages" $listPages) -}}
+  {{- end -}}
+  {{- if $yearSidebar -}}
+    {{ partial "archives-sidebar.html" (dict "page" . "pages" $listPages) }}
+  {{- else -}}
+    {{- $sidebarSrc := partialCached "_funcs/get-sidebar-json.html" . site.Language.Lang -}}
 <aside class="home-sidebar toc-wrapper" aria-label="{{ T `browsingGuide` }}" data-sidebar-src="{{ $sidebarSrc }}" hidden></aside>
+  {{- end -}}
 {{- end -}}

@@ -14,14 +14,14 @@ paginating them would emit one identical full-size page per pager entry.
 */}}
 
 {{- $unpaginatedSections := site.Params.unpaginatedSections | default (slice "archives") -}}
-{{- $isIndex := eq (partial "_funcs/get-list-style.html" .) "index" -}}
+{{- $unpaginatedStyle := in (slice "list" "index") (partial "_funcs/get-list-style.html" .) -}}
 {{- $paginate := false -}}
 {{- if .IsHome -}}
-  {{- $paginate = not $isIndex -}}
+  {{- $paginate = not $unpaginatedStyle -}}
 {{- else if eq .Kind "term" -}}
-  {{- $paginate = not $isIndex -}}
+  {{- $paginate = not $unpaginatedStyle -}}
 {{- else if eq .Kind "section" -}}
-  {{- $paginate = and (not $isIndex) (not (in $unpaginatedSections .Section)) -}}
+  {{- $paginate = and (not $unpaginatedStyle) (not (in $unpaginatedSections .Section)) -}}
 {{- end -}}
 
 {{- $paginator := false -}}

@@ -87,8 +87,8 @@ function positionMenuFallback(menu, trigger) {
   menu.style.top = `${top}px`;
 }
 
-export function initTabs() {
-  const containers = document.querySelectorAll('.tabs');
+export function initTabs(root = document) {
+  const containers = root.querySelectorAll('.tabs');
   if (!containers.length) return;
 
   const hasPopover = 'popover' in HTMLElement.prototype;

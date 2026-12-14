@@ -1,0 +1,25 @@
+{{- /*
+Renders a chronological year-grouped timeline of archive rows.
+
+@param {Pages} pages       The page collection to group by year.
+@param {bool}  category    Show each page's primary category on the right.
+@param {bool}  series      Show each page's primary series when category is false.
+@param {bool}  seriesTitle Prefer `series_title` front matter when set.
+@param {bool}  showDesc    Show explicit front-matter description below each title.
+*/ -}}
+{{- $category := .category | default false -}}
+{{- $series := .series | default false -}}
+{{- $seriesTitle := .seriesTitle | default false -}}
+{{- $showDesc := .showDesc | default false -}}
+<div class="archive-timeline">
+  {{ range .pages.GroupByDate "2006" }}
+    <div class="archive-year-section" id="year-{{ .Key }}">
+      <h2 class="archive-year-title">{{ T "yearLabel" (dict "Year" .Key) }}</h2>
+      <div class="archive-post-list">
+        {{ range .Pages }}
+          {{ partial "archive-row.html" (dict "page" . "category" $category "series" $series "seriesTitle" $seriesTitle "showDesc" $showDesc) }}
+        {{ end }}
+      </div>
+    </div>
+  {{ end }}
+</div>

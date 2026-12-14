@@ -1,0 +1,20 @@
+{{- /*
+Returns true when a list page using listStyle = "list" should group its
+entries under year headings (paired with the year quick-jump sidebar).
+
+Applies only when dates are shown, ordering is chronological ("date"),
+there are more than 10 posts, and they span at least two calendar years.
+
+@param {page}  page  The list page context.
+@param {Pages} pages The filtered page collection to display.
+@returns {bool}
+*/ -}}
+{{- $page := .page -}}
+{{- $pages := .pages -}}
+{{- $style := partial "_funcs/get-list-style.html" $page -}}
+{{- $order := site.Params.pagerOrder | default "date" -}}
+{{- $result := false -}}
+{{- if and (eq $style "list") (not site.Params.hidePostDate) (eq $order "date") (gt (len $pages) 10) -}}
+  {{- $result = ge (len ($pages.GroupByDate "2006")) 2 -}}
+{{- end -}}
+{{- return $result -}}

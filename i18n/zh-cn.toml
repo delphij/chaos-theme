@@ -29,6 +29,10 @@ tocToggle = '切换目录'
 paginationLabel = '分页'
 previousPage = '← 上一页'
 nextPage = '下一页 →'
+loadMore = '加载更多'
+loadingMore = '加载中…'
+loadedPageAnnouncement = '已加载第 {{ .Page }} 页，共 {{ .Count }} 篇文章'
+loadMoreHint = '继续向下滚动自动加载'
 
 # Post summary
 readMore = '阅读全文…'

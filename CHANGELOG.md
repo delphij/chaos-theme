@@ -30,6 +30,26 @@ here.
 
 ### Added
 
+- **On-demand pagination loading (`loadMore = true`)**: Opt-in progressive
+  enhancement (`[params] loadMore = true`, default `false` in 1.x) that
+  upgrades the `Next` link on paginated list pages into a centered "Load more"
+  button with a quiet scroll hint (`assets/js/load-more.js`), hiding `Previous`
+  in enhanced mode and providing elastic rubber-band pull resistance before
+  automatically loading the next page when the user keeps pulling downward at
+  the bottom (filtering out trackpad/touch momentum tails). Shows a calm Wairo
+  loading sheen on slow connections, glides newly fetched batches into place
+  under quiet page markers, syncs KaTeX stylesheets and interactive post widgets
+  (`chaos:contentappended`), updates the URL bidirectionally on scroll via
+  `history.replaceState`, announces progress to screen readers, and preserves
+  static `/page/N/` links for no-JS, modified clicks, and search engines.
+- **Compact list style with descriptions (`listStyle = "list"`) & list header
+  descriptions**: Added `"list"` as a third `listStyle` option alongside
+  `"summary"` and `"index"` — renders unpaginated compact rows with explicit
+  front-matter `description` beneath titles (never falling back to `.Summary`),
+  automatically grouping dated chronological lists exceeding 10 posts across
+  multiple years under year headings paired with the year quick-jump sidebar.
+  Also renders `.Description` in `page-header.html` for list pages without body
+  `.Content`.
 - **Header feed link toggle (`showHeaderFeed`)**: Added `[params] showHeaderFeed`
   to control whether the RSS/Atom link appears in the top navigation bar.
   Defaults to `true` in 1.x for backwards compatibility and can be hidden via

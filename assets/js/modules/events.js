@@ -13,3 +13,7 @@ export const THEME_CHANGE_EVENT = 'chaos:themechange';
 // Fired on document whenever code-vars.js updates interactive parameter text
 // inside code blocks, which may change whether a code <pre> overflows.
 export const CODE_VARS_CHANGE_EVENT = 'chaos:codevarschange';
+
+// Fired on document whenever load-more.js appends a new page batch, with
+// { root } in detail so interactive post modules can initialize the new nodes.
+export const CONTENT_APPENDED_EVENT = 'chaos:contentappended';

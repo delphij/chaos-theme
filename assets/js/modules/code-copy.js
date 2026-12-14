@@ -10,8 +10,8 @@ import { CODE_VARS_CHANGE_EVENT } from './events.js';
 
 const setText = (el, label) => { el.textContent = label; };
 
-export function initCodeCopy() {
-  const blocks = document.querySelectorAll('.highlight');
+export function initCodeCopy(root = document) {
+  const blocks = root.querySelectorAll('.highlight');
   if (!blocks.length) return;
 
   const { copyLabel } = document.body.dataset;
@@ -90,6 +90,7 @@ export function initCodeCopy() {
   };
 
   blocks.forEach(block => {
+    if (block.querySelector('.code-copy-btn')) return;
     // With line numbers, Chroma writes two <pre>s into a layout table and
     // only the code column's scrolls; the line-number <pre> beside it never
     // does. render-codeblock.html already took that one's tabindex away, but

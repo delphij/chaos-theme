@@ -72,7 +72,8 @@ site.Params.pagerOrder picks the order within that scope:
 {{- end -}}
 
 {{- if or $prev $next }}
-<nav class="pager" aria-label="{{ T "paginationLabel" }}">
+{{- $loadMore := and (not .IsPage) site.Params.loadMore $next -}}
+<nav class="pager" aria-label="{{ T "paginationLabel" }}"{{ if $loadMore }} data-load-more="{{ T "loadMore" }}" data-loading="{{ T "loadingMore" }}" data-page-label="{{ T "pageNumber" (dict "Number" "{page}") }}" data-loaded-announce="{{ T "loadedPageAnnouncement" (dict "Page" "{page}" "Count" "{count}") }}" data-load-more-hint="{{ T "loadMoreHint" }}"{{ end }}>
   {{- with $prev }}
   <a class="page-prev" href="{{ .url }}"{{ with .label }} aria-label="{{ . }}"{{ end }}>{{ .text }}</a>
   {{- end }}

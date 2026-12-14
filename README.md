@@ -11,7 +11,7 @@ Screenshots are taken from the bundled [example site](#example-site).
 ## Features
 
 - **Performance-focused**: Lightweight with minimal dependencies, no JavaScript frameworks
-- **Blog & Wiki / Reference Modes**: Supports both chronological blog feeds and compact directory-style wikis or cheatsheets (`listStyle = "index"`, `alwaysShowLastmod`, `hidePostDate`, auto-titled internal links `[](/path/)`, collapsible `[!DETAILS]` blocks, interactive `code_vars`, and opt-in `/llms.txt`)
+- **Blog & Wiki / Reference Modes**: Supports chronological blog feeds with optional `loadMore = true` on-demand pagination, mixed list views with explicit article descriptions (`listStyle = "list"`), and compact directory-style wikis or cheatsheets (`listStyle = "index"`, `alwaysShowLastmod`, `hidePostDate`, auto-titled internal links `[](/path/)`, collapsible `[!DETAILS]` blocks, interactive `code_vars`, and opt-in `/llms.txt`)
 - **Dark/Light/Auto Mode**: Three-state toggle (🌓 Auto / ☀️ Light / 🌙 Dark) with live real-time OS preference synchronization
 - **Japanese Traditional Color Palette**: Built from classical 和色 (*Wairo*) at their published values — 生成り色 (*Kinari-iro*), 墨 (*Sumi*), 蘇芳 (*Suō*), 藍色 (*Ai-iro*) and 練色 (*Neri-iro*) by day; 白鼠 (*Shiro-nezumi*), 退紅 (*Arazome*) and 浅縹 (*Asa-hanada*) by night — with WCAG AA contrast targets
 - **Responsive Design**: Mobile-first layout with hamburger menu and restrained overlays
@@ -215,11 +215,19 @@ hasCJKLanguage = true
   # hidePostDate = true                  # Omit publication date from post metadata and compact index rows
   # hideReadingStats = true              # Omit word count and reading time from posts and summaries
   # alwaysShowLastmod = true             # Always show last-modified time in post footer (falling back to date)
-  # listStyle = "index"                  # "summary" (default) or "index" (compact unpaginated directory lists
-                                         # on home, section, term and archives pages; also overridable per page
-                                         # or via Hugo [[cascade]] for individual sections/taxonomies)
+  # listStyle = "index"                  # "summary" (default): summary cards with pagination;
+                                         # "list": unpaginated compact rows showing explicit front-matter
+                                         # description (auto-grouped by year with year quick-jump sidebar
+                                         # when > 10 dated posts span multiple years);
+                                         # "index": pure compact directory without descriptions.
+                                         # Overridable per page or via Hugo [[cascade]] (e.g., target
+                                         # `kind = "term"` to keep summary cards on `/` while listing
+                                         # category/tag/series pages compactly)
   # categoryPreviewCount = 10            # Preview posts per category on /categories/ and index-style homepages
                                          # (default: 10; 0 shows all posts)
+  # loadMore = true                      # Progressive on-demand pagination on paginated list pages
+                                         # (shows centered "Load more" + hint, auto-loads on continued
+                                         # bottom scroll, syncs URL bidirectionally; static /page/N/ kept for SEO/no-JS)
 
   # Static data API path prefix (optional; default: "_data")
   # The schema version segment (e.g. "v1") is owned by the theme in assets/chaos_api.json.
@@ -1164,7 +1172,7 @@ themes/chaos/
 
 `assets/js/` holds one entry point per thing the browser loads: `main.js`,
 which imports the feature modules in `assets/js/modules/`, plus `search.js`,
-`code-vars.js` and `mermaid.js`, each loaded only on pages that need it.
+`code-vars.js`, `mermaid.js` and `load-more.js`, each loaded only on pages that need it.
 
 ### `tools/`
 

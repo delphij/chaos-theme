@@ -29,6 +29,10 @@ tocToggle = '목차 전환'
 paginationLabel = '페이지네이션'
 previousPage = '← 이전 페이지'
 nextPage = '다음 페이지 →'
+loadMore = '더 불러오기'
+loadingMore = '불러오는 중…'
+loadedPageAnnouncement = '{{ .Page }}페이지({{ .Count }}개 글)를 불러왔습니다'
+loadMoreHint = '아래로 계속 스크롤하면 자동으로 불러옵니다'
 
 # Post summary
 readMore = '더 읽기…'

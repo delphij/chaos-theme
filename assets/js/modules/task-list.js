@@ -8,9 +8,11 @@
 // reloading restores the Markdown defaults) and derives an accessible name
 // from each item's own text without wrapping inline links in a <label>.
 
-export function initTaskLists() {
-  const checkboxes = document.querySelectorAll(
-    'main li > input[type="checkbox"][disabled], main li > p:first-child > input[type="checkbox"][disabled]',
+export function initTaskLists(root = document) {
+  const scope = root === document ? document.querySelector('main') : root;
+  if (!scope) return;
+  const checkboxes = scope.querySelectorAll(
+    'li > input[type="checkbox"][disabled], li > p:first-child > input[type="checkbox"][disabled]',
   );
   if (!checkboxes.length) return;
 

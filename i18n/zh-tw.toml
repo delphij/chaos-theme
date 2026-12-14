@@ -29,6 +29,10 @@ tocToggle = '切換目錄'
 paginationLabel = '分頁'
 previousPage = '← 上一頁'
 nextPage = '下一頁 →'
+loadMore = '載入更多'
+loadingMore = '載入中…'
+loadedPageAnnouncement = '已載入第 {{ .Page }} 頁，共 {{ .Count }} 篇文章'
+loadMoreHint = '繼續向下捲動自動載入'
 
 # Post summary
 readMore = '閱讀全文…'

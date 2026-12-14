@@ -22,5 +22,8 @@ so that a term page and its index page share one header treatment.
   {{- if gt $count 0 }}
   <p class="page-subtitle">{{ T "listPostCount" (dict "Count" $count) }}</p>
   {{- end }}
+  {{- if and (not .Content) .Description }}
+  <p class="page-description">{{ .Description }}</p>
+  {{- end }}
 </div>
 {{ .Content }}

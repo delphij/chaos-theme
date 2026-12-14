@@ -95,13 +95,25 @@
   #                            # (build_search_index.py also switches search dates to lastmod)
   # hideReadingStats = false   # omit word count and reading time from posts and summaries
   # alwaysShowLastmod = false  # always show last-modified time in post footer (falling back to date)
-  # listStyle = "summary"      # "summary" (default) or "index" (compact unpaginated directory lists
-  #                            # on home, section, term and archives pages, following pagerOrder;
-  #                            # overridable per page or via Hugo [[cascade]])
+  # listStyle = "summary"      # "summary" (default): summary cards with pagination
+  #                            # "list": unpaginated compact rows with optional front-matter
+  #                            #   description (auto-grouped by year with year sidebar when >10
+  #                            #   dated posts span multiple years)
+  #                            # "index": pure compact unpaginated directory without descriptions
+  #                            # (overridable per page or via Hugo [[cascade]])
 
   # Number of preview posts listed under each category on /categories/ and
   # index-style homepages (default: 10; 0 shows all posts)
   # categoryPreviewCount = 10
+
+  # Progressive on-demand pagination loading (optional, disabled by default)
+  # When true, paginated list pages show a centered "Load more" button with a
+  # quiet scroll hint, auto-load the next page when the user intentionally
+  # keeps scrolling down after the button is visible (momentum-filtered, no
+  # arbitrary page cap), hide "Previous" in enhanced mode, sync the URL
+  # bidirectionally on scroll via history.replaceState, and preserve static
+  # /page/N/ links for no-JS, modified clicks, and search engines.
+  # loadMore = false
 
   # Static data API path prefix (optional; default: "_data").
   # Publishes fixed-URL JSON payloads (sidebar.json, tag-counts.json, search-index*.json)

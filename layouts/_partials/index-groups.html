@@ -9,6 +9,7 @@ home.html so all index views emit identical markup and row options.
 @param {bool}  showCat     Show primary category on the right of each row.
 @param {bool}  showSeries  Show primary series on the right of each row (when showCat is false).
 @param {bool}  seriesTitle Prefer `series_title` front matter when set.
+@param {bool}  showDesc    Show explicit front-matter description below each title.
 
 @example: {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" true "showCat" true) }}
 */ -}}
@@ -16,6 +17,7 @@ home.html so all index views emit identical markup and row options.
 {{- $showCat := .showCat | default false -}}
 {{- $showSeries := .showSeries | default false -}}
 {{- $seriesTitle := .seriesTitle | default false -}}
+{{- $showDesc := .showDesc | default false -}}
 {{- if .showHeaders -}}
   <div class="archive-timeline">
     {{- range .groups }}
@@ -26,7 +28,7 @@ home.html so all index views emit identical markup and row options.
         </h2>
         <div class="archive-post-list">
           {{- range .pages }}
-            {{ partial "archive-row.html" (dict "page" . "seriesTitle" $seriesTitle "showDate" $showDate "fullDate" true "category" $showCat "series" $showSeries) }}
+            {{ partial "archive-row.html" (dict "page" . "seriesTitle" $seriesTitle "showDate" $showDate "fullDate" true "category" $showCat "series" $showSeries "showDesc" $showDesc) }}
           {{- end }}
         </div>
       </div>
@@ -36,7 +38,7 @@ home.html so all index views emit identical markup and row options.
   <div class="archive-post-list">
     {{- range .groups }}
       {{- range .pages }}
-        {{ partial "archive-row.html" (dict "page" . "seriesTitle" $seriesTitle "showDate" $showDate "fullDate" true "category" $showCat "series" $showSeries) }}
+        {{ partial "archive-row.html" (dict "page" . "seriesTitle" $seriesTitle "showDate" $showDate "fullDate" true "category" $showCat "series" $showSeries "showDesc" $showDesc) }}
       {{- end }}
     {{- end }}
   </div>

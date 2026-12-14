@@ -1,0 +1,7 @@
+{{- if and (not .IsPage) site.Params.loadMore -}}
+  {{- with .Store.Get "paginator" -}}
+    {{- if .HasNext -}}
+      {{ partial "foot/script.html" "js/load-more.js" }}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
