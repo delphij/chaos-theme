@@ -176,7 +176,7 @@ the match can then run to the next "]...{...}" anywhere in the feed.
   {{- end -}}
   {{- range findRE (delimit $keepRE "|") $content -}}
     {{- $content = replace $content . (printf "\x00\x03%d\x00" (len $kept)) 1 -}}
-    {{- $kept = $kept | append (partial "_funcs/typeset-content.html" (dict "content" . "keepSpace" true)) -}}
+    {{- $kept = $kept | append (partial "_funcs/typeset-content.html" (dict "content" . "keepSpace" true "feed" $feed)) -}}
   {{- end -}}
 {{- end -}}
 {{- $cjk := `[\x{4e00}-\x{9fff}\x{3400}-\x{4dbf}\x{3000}-\x{303f}\x{ff00}-\x{ffef}]` -}}
@@ -459,6 +459,7 @@ the match can then run to the next "]...{...}" anywhere in the feed.
     {{- $content = replace $content (printf "\x00\x03%d\x00" $k) (index $kept $k) -}}
   {{- end -}}
 {{- end -}}
+{{- if $strip -}}
 {{- /* Mark Bopomofo <rt> annotations across prose, keep-space, vertical, and
      mizige blocks in one pass so CSS keeps letters and tone marks on
      --font-bopomofo. Outside feeds, also wrap each syllable and isolate
@@ -537,5 +538,6 @@ the match can then run to the next "]...{...}" anywhere in the feed.
       {{- $content = replace $content $m $dl 1 -}}
     {{- end -}}
   {{- end -}}
+{{- end -}}
 {{- end -}}
 {{- return $content -}}
