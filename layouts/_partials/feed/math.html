@@ -13,7 +13,8 @@ against 1.7 KB of TeX.
 
 @example: {{ partial "feed/math.html" . }}
 */ -}}
-{{- $tex := trim .Inner "\n" -}}
+{{- $inner := cond (eq .Type "block") (partial "_funcs/clean-math-inner.html" .Inner) .Inner -}}
+{{- $tex := trim $inner "\n" -}}
 {{- if eq .Type "block" -}}
 <pre><code class="language-tex">$$
 {{ $tex }}

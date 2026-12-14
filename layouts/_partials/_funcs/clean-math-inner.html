@@ -1,0 +1,49 @@
+{{- /*
+Strips Markdown blockquote prefix markers (`> `) that Goldmark's passthrough
+extension leaks into `.Inner` for multi-line display math blocks inside
+blockquotes, alerts, and `[!DETAILS]` cards:
+
+    > $$
+    > a = b
+    > $$
+
+Goldmark hands `.Inner` = "\n> a = b\n> " to the passthrough render hook.
+We only strip a leading blockquote layer when:
+  1. The first line (after opening `$$`) is blank;
+  2. The last line (before closing `$$`) consists solely of `>` markers
+     and whitespace; and
+  3. Every continuation line starts with `^[ \t]{0,3}>`.
+This guarantees zero false positives on ordinary multi-line LaTeX that
+happens to begin a line with `>`.
+
+@param {string} . Raw `.Inner` from the passthrough render hook.
+@returns {string}
+*/ -}}
+{{- $inner := . -}}
+{{- if strings.Contains $inner "\n" -}}
+  {{- $lines := split (replace $inner "\r\n" "\n") "\n" -}}
+  {{- if eq (strings.TrimSpace (index $lines 0)) "" -}}
+    {{- range seq 4 -}}
+      {{- $last := index $lines (sub (len $lines) 1) -}}
+      {{- if findRE `^[ \t]{0,3}>([ \t]{0,3}>)*[ \t]*$` $last -}}
+        {{- $allQuoted := true -}}
+        {{- range $i, $line := $lines -}}
+          {{- if and (gt $i 0) (not (findRE `^[ \t]{0,3}>` $line)) -}}
+            {{- $allQuoted = false -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if $allQuoted -}}
+          {{- $stripped := slice (index $lines 0) -}}
+          {{- range $i, $line := $lines -}}
+            {{- if gt $i 0 -}}
+              {{- $stripped = $stripped | append (replaceRE `^[ \t]{0,3}> ?` "" $line) -}}
+            {{- end -}}
+          {{- end -}}
+          {{- $lines = $stripped -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $inner = delimit $lines "\n" -}}
+  {{- end -}}
+{{- end -}}
+{{- return $inner -}}

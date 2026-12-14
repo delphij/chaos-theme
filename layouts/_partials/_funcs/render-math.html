@@ -9,9 +9,10 @@ server-side transform.ToMath, wrapping inline expressions in
 @returns {template.HTML}
 */ -}}
 {{- $display := or .displayMode false -}}
+{{- $inner := cond $display (partial "_funcs/clean-math-inner.html" .inner) .inner -}}
 {{- $opts := dict "output" "htmlAndMathml" "displayMode" $display -}}
 {{- $html := "" -}}
-{{- with try (transform.ToMath .inner $opts) -}}
+{{- with try (transform.ToMath $inner $opts) -}}
   {{- with .Err -}}
     {{- errorf "Unable to render mathematical markup to HTML using the transform.ToMath function. The KaTeX display engine threw the following error: %s: see %s." . $.position -}}
   {{- else -}}
