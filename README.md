@@ -1244,6 +1244,13 @@ python3 themes/chaos/tools/check.py --public public
   `--public`)
 - every published versioned data API file under `/_data/v<N>/` conforms to
   the theme-owned schema contract in `assets/chaos_api.json` (needs `--public`)
+- no unparsed `**` (`unparsed-strong`) or math delimiters (`unparsed-math`) in
+  rendered prose, and no KaTeX display equations wider than `--max-math-em`
+  (`display-math-width`, needs `--public`)
+- vertical CJK print invariants (`vertical-invariants`) and rendered
+  `.vertical` HTML hygiene (`vertical-html`, needs `--public`)
+- `sitemap.xml` / `robots.txt` consistency (`sitemap-robots`) and Schema.org
+  JSON-LD validation (`schema-jsonld`, needs `--public`)
 
 Exit status is 1 on failure, so a build script can stop on it.
 
@@ -1308,8 +1315,9 @@ on a loopback port, and drives headless Chrome over the DevTools Protocol with
 Node's built-in WebSocket -- no npm packages. Chrome is found from `--chrome`,
 then `$CHROME_BIN`, then the usual macOS locations and names on `$PATH`.
 
-`search_harness.mjs` and this script are the two tools here that need Node,
-and no site build should run either.
+`search_harness.mjs`, `test_vertical.mjs` (a CDP vertical typesetting
+regression harness), and this script are the things here that need Node, and no
+site build should run any of them.
 
 ## Dependencies
 

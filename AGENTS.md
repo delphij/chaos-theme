@@ -6,7 +6,7 @@ This document provides essential context for AI models and human contributors co
 
 ### Design Principles
 * **Minimalism**: Add features only when necessary; prefer simplicity over complexity
-* **Performance First**: Every byte counts - keep core JavaScript lean (~10KB gzipped / ~9KB brotli, before any on-demand Mermaid or KaTeX), efficient CSS
+* **Performance First**: Every byte counts - keep core JavaScript lean (~16KB gzipped / ~14KB brotli, before any on-demand Mermaid, KaTeX, or `load-more.js`), efficient CSS
 * **Visual language**: Use `--radius-card` for content cards and panels, small
   radii for controls, and square neutral backgrounds for code blocks. Keep
   prose lists open and unboxed. Use the shared light/dark palette in
@@ -191,8 +191,9 @@ README.md for the full list.
   `auxmark.py`, `generate_default_card.py`
 - **Diagnostics and maintenance**, never in a build: `search_harness.mjs`,
   `check_chroma.py` after a Hugo upgrade (see `assets/css/syntax-upgrade.md`),
-  and `take_screenshots.mjs`, which retakes `images/*.png` from `exampleSite`
-  after a visible change
+  `test_vertical.mjs` (CDP vertical typesetting regression harness), and
+  `take_screenshots.mjs`, which retakes `images/*.png` from `exampleSite` after a
+  visible change
 
 `hugo` alone still builds the theme; none of these is a dependency of the
 templates.
@@ -204,16 +205,19 @@ The two added for this theme's own correctness:
   inside URL-typed attributes (`data-*-url-*`), authored script left inline in
   a template, template indentation leaking into the feeds, an XSL stylesheet
   that no longer parses as XML, a menu whose active entry is not the page's
-  own, a search result linking a page that was not published, and published
-  static data API payloads (`/_data/v<N>/*.json`) conforming to
-  `assets/chaos_api.json`. Python 3 only, exit 1 on failure, and it belongs in
-  the build right after `hugo`
+  own, a search result linking a page that was not published, published static
+  data API payloads (`/_data/v<N>/*.json`) conforming to
+  `assets/chaos_api.json`, `unparsed-strong` / `unparsed-math` prose delimiter
+  checks, `display-math-width` overflow checks, `vertical-invariants` /
+  `vertical-html`, `sitemap-robots` consistency, and `schema-jsonld` validation.
+  Python 3 only, exit 1 on failure, and it belongs in the build right after
+  `hugo`
 - `tools/search_harness.mjs` -- runs `assets/js/search.js` against a real
   index in a stubbed DOM; `--compare <file>` checks a change against the
   version it replaces. Derives its queries from the index, so it carries no
   site's content. Pass `--body`, or most queries return a single result and
-  a ranking change cannot show. With `take_screenshots.mjs`, the only things
-  here that need Node
+  a ranking change cannot show. With `take_screenshots.mjs` and
+  `test_vertical.mjs`, the only things here that need Node
 
 Add a check to `check.py` when a mistake gets through that a build would not
 have caught -- that is what it is for, and every check in it was put there by

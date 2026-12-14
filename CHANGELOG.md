@@ -28,6 +28,20 @@ here.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-13
+
+Opt-in serif typography (`bodyFont = "serif"`) with vendored STIX Two Text,
+IBM Plex Mono, and Source Han Serif Bold; compact description-aware list views
+(`listStyle = "list"`), elastic on-demand pagination (`loadMore = true`), and a
+`showHeaderFeed` navbar toggle; SEO `robots.txt`, taxonomy `noindex` defaults,
+and richer Schema.org JSON-LD; in-place footnote popovers, expand/collapse-all
+disclosure bars, and gallery lightbox zoom/swipe navigation; multi-column
+editorial lists and image grids (`{.cols}`), bilingual dialogues, vertical
+Bopomofo ruby, and expanded vertical CJK typesetting (`{.vertical}`); plus
+parallelized Python tooling, Arphic/OFL webfont `/_fonts/` compliance pages,
+upgraded KaTeX (`0.19.1`) and polyxslt (`1.1.1`), and cross-browser print/WebView
+fixes. Requires Hugo 0.158.0 or later, as before.
+
 ### Added
 
 - **On-demand pagination loading (`loadMore = true`)**: Opt-in progressive
@@ -88,8 +102,53 @@ here.
   `assets/_fonts/<slug>/<version>/.ready` (atomically replacing both `static`
   and `assets` version directories on rebuild) so `public/_fonts/` stays free of
   build dotfiles.
+- **SEO, `robots.txt`, taxonomy `noindex` defaults, and richer Schema.org JSON-LD**:
+  Centralized meta robots resolution in `_funcs/get-robots.html` (defaulting
+  `tags`, `categories`, and `series` taxonomy/term pages to `noindex, follow`
+  and omitting them from `sitemap.xml`), added `layouts/robots.txt`, and
+  enriched JSON-LD with `[params.schema]` article type mapping (`BlogPosting`,
+  `Article`, `TechArticle`), `CreativeWorkSeries` `isPartOf`, category-aware
+  `BreadcrumbList`, and extended `[params.author]` `Person` metadata.
+- **Expand-all / collapse-all disclosures bar & sidebar widget**: Added synced
+  top bar and sticky sidebar card whenever an article contains two or more
+  content `<details>` blocks.
+- **Lightbox gallery navigation, touch swipe, keyboard shortcuts & pixel zoom**:
+  Extended the `<dialog>` lightbox with prev/next gallery controls, touch swipe,
+  keyboard shortcuts, full-stage high-resolution display, and live pixel zoom
+  ratio readout with click-to-toggle fit/100% zoom.
+- **In-place footnote popovers & unified print endnotes**: Added interactive
+  footnote popovers with jump-to-footnote links, alongside styled `<hr>` rules
+  and unified clickable print endnotes.
+- **Homepage pinned posts (`pinned: true`)**: Added support for pinning selected
+  posts to the homepage summary stream.
+- **Editorial lists (`{.cols}`), responsive image grids (`p.cols`), bilingual
+  dialogue & Bopomofo ruby**: Added auto-fitting multi-column lists, pure-CSS
+  editorial list markers, responsive `p.cols` image rows, `.dialogue.bilingual`
+  with single-column selection lock, right-side vertical Bopomofo ruby in
+  horizontal prose, bilingual verse/lang & kinsoku punctuation binding, and
+  soft/hideable `.no-dash` quote attributions.
+- **Vertical CJK typesetting (`{.vertical}`) enhancements & CDP test harness**:
+  Added double-border frames, exact-pitch taitou and caps, vector print grid
+  lines, nested ruby/notes inside circle emphasis, ruled frames and side notes,
+  orphan attribution sheet prevention, static invariants in `check.py`, and
+  `tools/test_vertical.mjs`.
+- **Parallelized tooling, `--progress` reporting & static checks**: Parallelized
+  `tools/check.py` and `tools/build_search_index.py` with adaptive elapsed
+  timing and `--progress`, added `unparsed-math` and `display-math-width` checks
+  in `check.py`, and added browser bookmarklet capture import to
+  `tools/fetch_x_embed.py`.
 
 ### Changed
+
+- **Index-mode homepage sidebar**: Index-style homepages now display the
+  browsing guide sidebar with simplified `sidebar.html` dispatch.
+- **Webfont pipeline refactoring**: Switched Kaiyuan Kai SC to its npm
+  package, adopted table-driven `HAN_TIERS` and lazy `TTFont` cmap loading,
+  stabilized build IDs with frozen WOFF2 timestamps, and minified `font.css`.
+- **Prose, mobile & `exampleSite` polish**: Styled missing HTML prose elements,
+  unified `<details>` disclosures, refined ruby spacing and mobile
+  table/diagram layouts, and expanded `exampleSite` guides, palette SVGs, and
+  typographic specimens.
 
 - **Accent-tinted text selection (`--selection-bg`)**: Added a translucent
   `--accent` wash for `::selection` (18% light / 28% dark via `light-dark()`
@@ -117,6 +176,17 @@ here.
   containers stay ragged-right; extended `:has(ruby)` leading compensation to
   `<dt>` elements; and restored inherited `"chws" 1` punctuation trimming on
   mobile dialogue stage cues (`font-feature-settings: inherit`).
+- **Print layout fixes**: Deduplicated print notes, decoded UTF-8 URLs in print
+  endnotes, rendered wrapped code continuation arrows as vector SVGs, and
+  prevented flex-column fragmentation overlap on vertical sheets.
+- **Vertical CJK, typography & TOC fixes**: Widened standalone ruby/emphasis
+  column pitch to `3em` for WebKit, kept vertical column rules aligned under
+  mobile WebView text zoom, added `--font-ruby` for full combining diacritic
+  coverage, matched quote-by attributions after any preceding block element, and
+  rendered inline KaTeX math in the table of contents.
+- **Hugo < 0.166 & release tarball CI compatibility**: Switched
+  `get-body-font.html` to a single `return` for Hugo < 0.166 and passed
+  `--enableGitInfo` in CI so release tarballs build cleanly without `.git`.
 
 ## [1.6.0] - 2026-11-28
 
@@ -810,7 +880,8 @@ First stable release. Requires Hugo 0.158.0 or later, standard edition.
 - `tools/check.py` no longer reports the feeds' own indentation as leaked
   template whitespace when the site is built without `--minify`.
 
-[Unreleased]: https://github.com/delphij/chaos-theme/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/delphij/chaos-theme/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/delphij/chaos-theme/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/delphij/chaos-theme/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/delphij/chaos-theme/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/delphij/chaos-theme/compare/v1.3.0...v1.4.0
