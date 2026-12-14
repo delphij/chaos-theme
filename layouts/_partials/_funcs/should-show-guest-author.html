@@ -1,0 +1,15 @@
+{{- /*
+Returns true when a list page should show non-site-owner author attributions
+after post titles in compact list rows.
+
+Overridable per page (or via Hugo [[cascade]]) with `showGuestAuthor`.
+Defaults to site.Params.showGuestAuthor (false when omitted).
+
+@context {page} page The list page context.
+@returns {bool}
+*/ -}}
+{{- $show := site.Params.showGuestAuthor | default false -}}
+{{- if isset .Params "showguestauthor" -}}
+  {{- $show = .Params.showGuestAuthor -}}
+{{- end -}}
+{{- return $show -}}

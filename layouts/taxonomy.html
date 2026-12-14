@@ -47,6 +47,7 @@
       {{- end -}}
     {{- end -}}
     {{- $showDate := not site.Params.hidePostDate -}}
+    {{- $showAuthor := partial "_funcs/should-show-guest-author.html" . -}}
     <div class="archive-timeline">
       {{ range sort $seriesList "latestDate" "desc" }}
         <div class="archive-section" id="{{ .id }}">
@@ -60,7 +61,7 @@
                 <div class="series-year-label">{{ T "yearLabel" (dict "Year" .Key) }}</div>
                 <div class="archive-post-list">
                   {{ range .Pages }}
-                    {{ partial "archive-row.html" (dict "page" . "seriesTitle" true "category" true) }}
+                    {{ partial "archive-row.html" (dict "page" . "seriesTitle" true "category" true "showAuthor" $showAuthor) }}
                   {{ end }}
                 </div>
               </div>
@@ -68,7 +69,7 @@
           {{- else }}
             <div class="archive-post-list">
               {{ range .posts }}
-                {{ partial "archive-row.html" (dict "page" . "seriesTitle" true "category" true "showDate" false) }}
+                {{ partial "archive-row.html" (dict "page" . "seriesTitle" true "category" true "showDate" false "showAuthor" $showAuthor) }}
               {{ end }}
             </div>
           {{- end }}

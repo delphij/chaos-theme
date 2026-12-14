@@ -2,24 +2,25 @@
   <h1 class="sr-only">{{ site.Title }}</h1>
   {{ .Content }}
   {{- $style := partial "_funcs/get-list-style.html" . -}}
+  {{- $showAuthor := partial "_funcs/should-show-guest-author.html" . -}}
   {{- if eq $style "index" -}}
     {{- if gt (len site.Taxonomies.categories) 0 -}}
       {{ partial "category-index.html" (dict "page" . "terms" site.Taxonomies.categories.ByCount) }}
     {{- else -}}
       {{- $posts := partial "_funcs/get-main-pages.html" . -}}
       {{- $groups := partial "_funcs/get-index-groups.html" (dict "pages" $posts "order" (site.Params.pagerOrder | default "date")) -}}
-      {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" false "showSeries" true) }}
+      {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" false "showSeries" true "showAuthor" $showAuthor) }}
     {{- end -}}
   {{- else if eq $style "list" -}}
     {{- $posts := partial "_funcs/get-main-pages.html" . -}}
     {{- if partial "_funcs/should-group-by-year.html" (dict "page" . "pages" $posts) -}}
-      {{ partial "year-timeline.html" (dict "pages" $posts "category" true "showDesc" true) }}
+      {{ partial "year-timeline.html" (dict "pages" $posts "category" true "showDesc" true "showAuthor" $showAuthor) }}
     {{- else -}}
       {{- $order := site.Params.pagerOrder | default "date" -}}
       {{- $groups := partial "_funcs/get-index-groups.html" (dict "pages" $posts "order" $order) -}}
       {{- $showHeaders := and (gt (len $groups) 0) (ne (index $groups 0).title "") -}}
       {{- $showCat := or (not $showHeaders) (ne $order "category") -}}
-      {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" $showHeaders "showCat" $showCat "showSeries" (not $showCat) "showDesc" true) }}
+      {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" $showHeaders "showCat" $showCat "showSeries" (not $showCat) "showDesc" true "showAuthor" $showAuthor) }}
     {{- end -}}
   {{- else -}}
     {{ with .Store.Get "paginator" }}

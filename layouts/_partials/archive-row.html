@@ -14,6 +14,8 @@ column drops the year and shows MM-DD.
                               grouped under year headings (default: false).
 @context {bool} showDesc      Show explicit front-matter description below
                               title when non-empty (default: false).
+@context {bool} showAuthor    Show non-site-owner author attribution after
+                              title when set (default: false).
 
 @example: {{ partial "archive-row.html" (dict "page" . "category" true) }}
 */ -}}
@@ -24,6 +26,10 @@ column drops the year and shows MM-DD.
 {{- end -}}
 {{- $fullDate := .fullDate | default false -}}
 {{- $showDesc := and (.showDesc | default false) (ne $p.Description "") -}}
+{{- $guestAuthor := false -}}
+{{- if .showAuthor -}}
+  {{- $guestAuthor = partial "_funcs/get-guest-author.html" $p -}}
+{{- end -}}
 {{- $label := $p.Title -}}
 {{- $tooltip := "" -}}
 {{- if .seriesTitle -}}
@@ -43,10 +49,12 @@ column drops the year and shows MM-DD.
   </time>
   {{- end }}
   {{- end }}
-  {{- if $showDesc }}
+  {{- if or $showDesc $guestAuthor }}
   <div class="archive-post-main">
-    <a class="archive-post-title" href="{{ $p.RelPermalink }}"{{ with $tooltip }} title="{{ . }}"{{ end }}>{{ $label }}</a>
+    <a class="archive-post-title" href="{{ $p.RelPermalink }}"{{ with $tooltip }} title="{{ . }}"{{ end }}>{{ $label }}</a>{{- with $guestAuthor }} <span class="archive-post-author">{{ .name }}</span>{{- end }}
+    {{- if $showDesc }}
     <p class="archive-post-desc">{{ $p.Description }}</p>
+    {{- end }}
   </div>
   {{- else }}
   <a class="archive-post-title" href="{{ $p.RelPermalink }}"{{ with $tooltip }} title="{{ . }}"{{ end }}>{{ $label }}</a>

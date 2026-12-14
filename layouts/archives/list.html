@@ -1,6 +1,7 @@
 {{ define "main" }}
   {{- $style := partial "_funcs/get-list-style.html" . -}}
   {{- $isIndex := eq $style "index" -}}
+  {{- $showAuthor := partial "_funcs/should-show-guest-author.html" . -}}
   {{- $posts := partial "_funcs/get-main-pages.html" . -}}
   <div class="page-title-group">
     <h1 class="page-title">{{ partial "_funcs/get-page-title.html" . }}</h1>
@@ -12,9 +13,9 @@
     {{- $groups := partial "_funcs/get-index-groups.html" (dict "pages" $posts "order" $order) -}}
     {{- $showHeaders := and (gt (len $groups) 0) (ne (index $groups 0).title "") -}}
     {{- $showCat := or (not $showHeaders) (ne $order "category") -}}
-    {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" $showHeaders "showCat" $showCat "showSeries" (not $showCat)) }}
+    {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" $showHeaders "showCat" $showCat "showSeries" (not $showCat) "showAuthor" $showAuthor) }}
   {{- else -}}
-    {{ partial "year-timeline.html" (dict "pages" $posts "category" true "showDesc" (eq $style "list")) }}
+    {{ partial "year-timeline.html" (dict "pages" $posts "category" true "showDesc" (eq $style "list") "showAuthor" $showAuthor) }}
   {{- end -}}
 {{ end }}
 

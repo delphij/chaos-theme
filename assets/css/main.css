@@ -1068,6 +1068,23 @@
     line-height: 1.45;
   }
 
+  .archive-post-title:has(+ .archive-post-author) {
+    margin-inline-end: 0.9em;
+  }
+
+  .archive-post-author {
+    font-family: var(--font-em);
+    font-style: italic;
+    font-synthesis-style: none;
+    font-size: var(--text-md);
+    color: var(--muted);
+    line-height: 1.45;
+
+    &:lang(ko) {
+      font-synthesis-style: auto;
+    }
+  }
+
   .archive-post-main {
     flex: 1;
     min-width: 0;
@@ -1140,7 +1157,8 @@
   article.post,
   .post-summary-content,
   .page-description,
-  .archive-post-desc {
+  .archive-post-desc,
+  .archive-post-author {
     text-spacing-trim: normal;
     font-feature-settings: "chws" 1;
     line-break: strict;

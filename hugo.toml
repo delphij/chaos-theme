@@ -115,6 +115,12 @@
   # /page/N/ links for no-JS, modified clicks, and search engines.
   # loadMore = false
 
+  # Non-owner author display in compact list rows (optional, disabled by default)
+  # When true, posts whose `author` differs from `params.author.name` /
+  # `alternateName` show their author attribution after the title in `--font-em`
+  # (`--muted` ink, separated by whitespace; overridable per page or [[cascade]]).
+  # showGuestAuthor = false
+
   # Static data API path prefix (optional; default: "_data").
   # Publishes fixed-URL JSON payloads (sidebar.json, tag-counts.json, search-index*.json)
   # under /<prefix>/v<schema>/. The schema version segment (e.g. "v1") is owned by

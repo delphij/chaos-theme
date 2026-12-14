@@ -28,6 +28,16 @@ here.
 
 ## [Unreleased]
 
+### Added
+
+- **Guest author attributions in compact lists (`showGuestAuthor = true`)**:
+  Opt-in `[params] showGuestAuthor` (overridable per page or via
+  `[[cascade]]`, default `false` in 1.x) displays non-site-owner author names
+  after post titles in compact list rows (`archive-row.html`) using pure
+  whitespace separation, same font size, `--font-em` (upright KaiTi for CJK /
+  true italic for Latin), and `--muted` ink, with on-demand KaiTi webfont
+  loading in `head/webfonts.html`.
+
 ## [1.7.0] - 2026-12-13
 
 Opt-in serif typography (`bodyFont = "serif"`) with vendored STIX Two Text,

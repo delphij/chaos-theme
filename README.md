@@ -228,6 +228,9 @@ hasCJKLanguage = true
   # loadMore = true                      # Progressive on-demand pagination on paginated list pages
                                          # (shows centered "Load more" + hint, auto-loads on continued
                                          # bottom scroll, syncs URL bidirectionally; static /page/N/ kept for SEO/no-JS)
+  # showGuestAuthor = true               # Show non-site-owner author after titles in compact list rows
+                                         # (separated by whitespace, rendered in --font-em / --muted;
+                                         # overridable per page or via Hugo [[cascade]])
 
   # Static data API path prefix (optional; default: "_data")
   # The schema version segment (e.g. "v1") is owned by the theme in assets/chaos_api.json.

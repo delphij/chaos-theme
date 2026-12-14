@@ -16,18 +16,19 @@ same filtered collection, listed in full.
   {{- $style := partial "_funcs/get-list-style.html" . -}}
   {{- if in (slice "list" "index") $style -}}
     {{- $isList := eq $style "list" -}}
+    {{- $showAuthor := partial "_funcs/should-show-guest-author.html" . -}}
     {{- $order := site.Params.pagerOrder | default "date" -}}
     {{- $pages := partial "_funcs/get-list-pages.html" . -}}
     {{- $isCatTerm := and (eq .Kind "term") (eq .Data.Plural "categories") -}}
     {{- $isSeriesTerm := and (eq .Kind "term") (eq .Data.Plural "series") -}}
     {{- if partial "_funcs/should-group-by-year.html" (dict "page" . "pages" $pages) -}}
       {{- $showCat := not $isCatTerm -}}
-      {{ partial "year-timeline.html" (dict "pages" $pages "category" $showCat "series" (and (not $showCat) (not $isSeriesTerm)) "seriesTitle" $isSeriesTerm "showDesc" true) }}
+      {{ partial "year-timeline.html" (dict "pages" $pages "category" $showCat "series" (and (not $showCat) (not $isSeriesTerm)) "seriesTitle" $isSeriesTerm "showDesc" true "showAuthor" $showAuthor) }}
     {{- else -}}
       {{- $groups := partial "_funcs/get-index-groups.html" (dict "pages" $pages "order" $order) -}}
       {{- $showHeaders := and (gt (len $groups) 1) (ne (index $groups 0).title "") -}}
       {{- $showCat := and (not $isCatTerm) (or (not $showHeaders) (ne $order "category")) -}}
-      {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" $showHeaders "showCat" $showCat "showSeries" (and (not $showCat) (not $isSeriesTerm)) "seriesTitle" $isSeriesTerm "showDesc" $isList) }}
+      {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" $showHeaders "showCat" $showCat "showSeries" (and (not $showCat) (not $isSeriesTerm)) "seriesTitle" $isSeriesTerm "showDesc" $isList "showAuthor" $showAuthor) }}
     {{- end -}}
   {{- else if .Store.Get "paginator" -}}
     {{- with .Store.Get "paginator" }}

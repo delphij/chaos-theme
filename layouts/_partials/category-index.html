@@ -12,6 +12,7 @@ listStyle = "index".
 */ -}}
 {{- $page := .page -}}
 {{- $isIndex := eq (partial "_funcs/get-list-style.html" $page) "index" -}}
+{{- $showAuthor := partial "_funcs/should-show-guest-author.html" $page -}}
 {{- $order := site.Params.pagerOrder | default "date" -}}
 {{- $limit := 10 -}}
 {{- if isset site.Params "categorypreviewcount" -}}
@@ -36,7 +37,7 @@ listStyle = "index".
         </h2>
         <div class="archive-post-list">
           {{- range $shown }}
-            {{ partial "archive-row.html" (dict "page" . "showDate" (not site.Params.hidePostDate) "fullDate" true "series" true) }}
+            {{ partial "archive-row.html" (dict "page" . "showDate" (not site.Params.hidePostDate) "fullDate" true "series" true "showAuthor" $showAuthor) }}
           {{- end }}
         </div>
         {{- if and (gt $limit 0) (gt $total $limit) }}

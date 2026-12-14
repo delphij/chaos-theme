@@ -1,0 +1,20 @@
+{{- /*
+Returns per-page author metadata (dict with "name" and optional "url") when
+the page specifies an author other than the site owner, or false otherwise.
+
+Compares case-insensitively against site.Params.author.name and
+site.Params.author.alternateName.
+
+@context {page} The post page context.
+@returns {dict|bool}
+*/ -}}
+{{- $guest := false -}}
+{{- with partial "_funcs/get-page-author.html" . -}}
+  {{- $name := strings.TrimSpace .name -}}
+  {{- $owner := strings.TrimSpace (site.Params.author.name | default "") -}}
+  {{- $alt := strings.TrimSpace (site.Params.author.alternateName | default "") -}}
+  {{- if and $name (ne (lower $name) (lower $owner)) (or (not $alt) (ne (lower $name) (lower $alt))) -}}
+    {{- $guest = . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $guest -}}

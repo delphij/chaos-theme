@@ -16,6 +16,25 @@
         (partial "_funcs/has-feature.html" (dict "page" $page "markup" "<i "))
         (partial "_funcs/has-feature.html" (dict "page" $page "markup" `class="mizige`))
         $needPangpi -}}
+  {{- if and (not $needKai) (not $page.IsPage) (partial "_funcs/should-show-guest-author.html" $page) -}}
+    {{- $checkPages := slice -}}
+    {{- if or (eq $page.Section "archives") (eq $page.Type "archives") -}}
+      {{- $checkPages = partial "_funcs/get-main-pages.html" $page -}}
+    {{- else if or (eq $page.Kind "term") (eq $page.Kind "section") -}}
+      {{- if in (slice "list" "index") (partial "_funcs/get-list-style.html" $page) -}}
+        {{- $checkPages = partial "_funcs/get-list-pages.html" $page -}}
+      {{- end -}}
+    {{- else if and (eq $page.Kind "taxonomy") (in (slice "categories" "series") $page.Data.Plural) -}}
+      {{- $checkPages = partial "_funcs/get-main-pages.html" $page -}}
+    {{- else if and $page.IsHome (in (slice "list" "index") (partial "_funcs/get-list-style.html" $page)) -}}
+      {{- $checkPages = partial "_funcs/get-main-pages.html" $page -}}
+    {{- end -}}
+    {{- range $checkPages -}}
+      {{- if and (not $needKai) (partial "_funcs/get-guest-author.html" .) -}}
+        {{- $needKai = true -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 {{- partial "head/webfont-links.html" (dict
       "isSerif" $isSerif
