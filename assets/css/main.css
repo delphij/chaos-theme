@@ -169,11 +169,13 @@
   }
 
   /* Term chips (term-chip.html): the sidebar and /tags/ variants differ only
-     in size and colour. */
+     in size and colour. Stay inline-block rather than inline-flex so the
+     [data-count]::after suffix remains an inline run: blockifying ::after
+     into a flex item collapses its leading space and lets Safari's inherited
+     hanging-punctuation: first pull "(" back over the tag label. */
   .sidebar-tag-item,
   .tag-flat-item {
-    display: inline-flex;
-    align-items: center;
+    display: inline-block;
   }
 
   /* ==========================================================================
