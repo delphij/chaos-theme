@@ -73,8 +73,8 @@
 
 @font-face {
   font-family: "IBM Plex Mono";
-  src: url("{{ "_3p/ibm-plex-mono/2.5.0/IBMPlexMono-Bold-Latin1.woff2" | relURL }}") format("woff2");
-  font-weight: 700;
+  src: url("{{ "_3p/ibm-plex-mono/2.5.0/IBMPlexMono-SemiBold-Latin1.woff2" | relURL }}") format("woff2");
+  font-weight: 600 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA,
@@ -878,7 +878,7 @@
        Latin/numerals/Pinyin hit the vendored STIX Two Text variable face (with
        metric-calibrated Georgia / Times New Roman fallbacks to prevent CLS);
        CJK ideographs and full-width punctuation fall through to local or
-       self-hosted Source Han Serif SC (Regular 400 + Bold 700, font-display:
+       self-hosted Source Han Serif SC (Regular 400 + SemiBold 600, font-display:
        fallback) with platform Songti fallbacks. */
     --font-serif: "STIX Two Text", "Chaos Serif Latin Fallback",
                   "Chaos Serif Latin Fallback TNR",
@@ -947,8 +947,8 @@
 
     /* Z-index layers - Consistent stacking context */
     --z-nav: 40;                       /* Sticky navigation header */
-    --z-overlay: 50;                   /* Overlays (menu, TOC) */
-    --z-modal: 60;                     /* Floating buttons (TOC toggle) */
+    --z-overlay: 50;                   /* Overlays (mobile menu); TOC pill sits just below */
+    --z-modal: 60;                     /* Modal sheets (narrow-screen TOC) */
     --z-top: 100;                      /* Top layer (skip link, announcements) */
 
     /* Visible keyboard focus, separate from hover and selection (WCAG 2.4.7). */
@@ -956,10 +956,12 @@
     --focus-offset: 3px;
 
     /* Elevation and shadows */
+    --backdrop-scrim: light-dark(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.6));
     --shadow-dialog:
       0 16px 36px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.6)),
       0 4px 12px light-dark(rgba(0, 0, 0, 0.04), transparent),
       0 0 0 1px light-dark(transparent, rgba(255, 255, 255, 0.08));
+    --shadow-pill: 0 2px 10px light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.45));
 
     &:has(> head > meta[name="color-scheme"][content="dark"]) {
       color-scheme: dark;

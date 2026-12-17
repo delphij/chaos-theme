@@ -13,7 +13,7 @@
 ## Why the official Latin1 split
 
 The official `@ibm/plex-mono` release ships pre-split `Latin1` WOFF2 subsets
-(~17 KB Regular, ~17 KB Bold, ~19 KB Italic) covering ASCII, Latin-1, and
+(~17 KB Regular, ~17 KB SemiBold, ~19 KB Italic) covering ASCII, Latin-1, and
 typographic punctuation, leaving CJK comments inside code blocks to fall straight
 through to the CJK body/system font.
 
@@ -26,7 +26,7 @@ BASE="https://cdn.jsdelivr.net/npm/@ibm/plex-mono@${VERSION}"
 
 mkdir -p "${DEST}"
 curl -fsSL -o "${DEST}/LICENSE" "${BASE}/LICENSE.txt"
-for style in Regular Bold Italic; do
+for style in Regular SemiBold Italic; do
   curl -fsSL -o "${DEST}/IBMPlexMono-${style}-Latin1.woff2" \
     "${BASE}/fonts/split/woff2/IBMPlexMono-${style}-Latin1.woff2"
 done

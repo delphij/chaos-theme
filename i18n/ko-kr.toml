@@ -24,6 +24,7 @@ themeAutoMode = '시스템 설정 연동 활성화됨'
 menuToggle = '메뉴 전환'
 tableOfContents = '목차'
 tocToggle = '목차 전환'
+tocClose = '목차 닫기'
 
 # Pagination
 paginationLabel = '페이지네이션'

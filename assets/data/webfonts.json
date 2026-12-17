@@ -45,20 +45,20 @@
       "slug": "serif-bold",
       "family": "Source Han Serif SC Web",
       "label": {
-        "zh-cn": "思源宋体（简体中文，Bold 700）",
-        "zh-tw": "思源宋體（簡體中文，Bold 700）",
-        "en-us": "Source Han Serif SC (Simplified Chinese, Bold 700)",
-        "ja-jp": "源ノ明朝（簡体字中国語・Bold 700）",
-        "ko-kr": "본명조 (간체 중국어, Bold 700)"
+        "zh-cn": "思源宋体（简体中文，SemiBold 600）",
+        "zh-tw": "思源宋體（簡體中文，SemiBold 600）",
+        "en-us": "Source Han Serif SC (Simplified Chinese, SemiBold 600)",
+        "ja-jp": "源ノ明朝（簡体字中国語・SemiBold 600）",
+        "ko-kr": "본명조 (간체 중국어, SemiBold 600)"
       },
       "role": "serif-bold",
       "type": "otf",
-      "version": "0",
+      "version": "1",
       "minorRev": 0,
-      "fontWeight": "700",
+      "fontWeight": "600 900",
       "fontDisplay": "fallback",
-      "url": "https://github.com/adobe-fonts/source-han-serif/raw/2.003R/SubsetOTF/CN/SourceHanSerifCN-Bold.otf",
-      "sha512": "sha512-1fGihEXHLefeb3H/LhsQt34U9KyjmEu3QcrohMUT4WJ+cWAfQFwxy49DJExThFkqAKXwwD7bXmiVDAerfbu3Eg==",
+      "url": "https://github.com/adobe-fonts/source-han-serif/raw/2.003R/SubsetOTF/CN/SourceHanSerifCN-SemiBold.otf",
+      "sha512": "sha512-9WeTVjraMDkDE6FV3qvaeiNy9oZyPpyT4vlwmwDt4FwPBBdtr0S29TQHIUfqcbD63+JrE+vWrXmGUT2S+hYNEQ==",
       "licenseUrl": "https://github.com/adobe-fonts/source-han-serif/raw/2.003R/LICENSE.txt"
     }
   ]

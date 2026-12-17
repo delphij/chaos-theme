@@ -157,6 +157,9 @@
     scroll-target-group: auto;
   }
 
+  /* Keep active navigation and sidebar links at their resting weight so
+     proportional Latin serifs (STIX Two Text) never widen or reflow when
+     scrollspy advances; colour + paper wash carry the highlight cleanly. */
   .sidebar-tag-item:is(:target-current, .active),
   .sidebar-nav-jump:is(:target-current, .active),
   .sidebar-az-item:is(:target-current, .active),
@@ -164,8 +167,12 @@
   .toc-content a:is(:target-current, .active),
   .series-nav-link.active {
     color: var(--primary);
-    font-weight: 600;
     background: var(--paper);
+
+    @media (forced-colors: active) {
+      outline: 1px solid Highlight;
+      outline-offset: -1px;
+    }
   }
 
   /* Term chips (term-chip.html): the sidebar and /tags/ variants differ only
@@ -647,22 +654,124 @@
     }
   }
 
-  .toc {
-    /* TOC: Switch to mobile overlay behavior on tablet */
+  .toc-backdrop {
+    display: none;
+
     @media (max-width: 1359px) {
-      display: none;
-      position: fixed;
-      top: var(--nav-height);
-      left: 0;
-      right: 0;
-      bottom: 0;
-      max-height: calc(100dvh - var(--nav-height));
-      z-index: var(--z-overlay);
-      --panel-pad: 24px;
-      border-radius: 0;
+      & {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: calc(var(--z-modal) - 1);
+        background: var(--backdrop-scrim);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity var(--transition-fast), visibility 0s linear 0.2s;
+      }
+
+      .toc-wrapper:has(.toc.toc-open) & {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity var(--transition-fast), visibility 0s linear 0s;
+      }
+    }
+  }
+
+  .toc {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    /* TOC: Full-width clean bottom sheet on narrow viewports, with symmetric
+       padding, an inline progress bar + close row at the top, and compact
+       unboxed rows. Uses visibility/opacity instead of display:none so native
+       CSS scroll-target-group (:target-current) keeps tracking while closed. */
+    @media (max-width: 1359px) {
+      & {
+        position: fixed;
+        inset-inline: 0;
+        top: auto;
+        bottom: 0;
+        width: 100%;
+        max-height: min(78dvh, calc(100dvh - 48px));
+        z-index: var(--z-modal);
+        --sheet-pad: 28px;
+        padding: var(--sheet-pad);
+        padding-bottom: calc(var(--sheet-pad) + env(safe-area-inset-bottom, 0px));
+        border-radius: var(--radius-card) var(--radius-card) 0 0;
+        background: var(--surface);
+        box-shadow: var(--shadow-dialog);
+        overscroll-behavior: contain;
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--transition-fast), visibility 0s linear 0.2s;
+
+        @media (prefers-reduced-motion: no-preference) {
+          transform: translateY(100%);
+          transition:
+            transform var(--transition-normal),
+            opacity var(--transition-fast),
+            visibility 0s linear 0.3s;
+        }
+      }
+
+      @media (max-width: 480px) {
+        & {
+          --sheet-pad: 24px;
+        }
+      }
 
       &.toc-open {
-        display: block;
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+        transition: opacity var(--transition-fast), visibility 0s linear 0s;
+
+        @media (prefers-reduced-motion: no-preference) {
+          transform: translateY(0);
+          transition:
+            transform var(--transition-normal),
+            opacity var(--transition-fast),
+            visibility 0s linear 0s;
+        }
+      }
+
+      .toc-header {
+        gap: 18px;
+        margin: 0 0 16px;
+        padding: 0;
+        background: transparent;
+      }
+
+      .toc-content {
+        margin-inline: -10px;
+        line-height: 1.4;
+
+        ul ul {
+          padding-left: 18px;
+          margin-top: 0;
+        }
+
+        li {
+          margin: 0;
+        }
+
+        a {
+          padding: 6px 10px;
+
+          &:hover,
+          &:is(:target-current, .active) {
+            background: var(--ground);
+          }
+        }
+      }
+
+      @media (forced-colors: active) {
+        background: Canvas;
+        border-top: 1px solid CanvasText;
       }
     }
   }
@@ -679,27 +788,66 @@
 
   /* A panel's labels are bands of --ground-head across its full width: the
      first caps the panel, a later one divides it. */
-  .toc-title,
+  .toc-header,
   .sidebar-widget-title {
     margin-inline: calc(-1 * var(--panel-pad));
     padding: 8px var(--panel-pad);
     background: var(--ground-head);
   }
 
-  .toc-title,
+  .toc-header,
   .sidebar-card > :first-child > .sidebar-widget-title {
     margin-top: calc(-1 * var(--panel-pad));
   }
 
+  .toc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    margin-bottom: 12px;
+  }
+
   .toc-title {
     font-size: var(--text-md);
-    margin-bottom: 12px;
+    margin: 0;
+  }
+
+  .toc-sheet-progress {
+    display: none;
+  }
+
+  .toc-close {
+    display: none;
+
+    @media (max-width: 1359px) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 0;
+      width: 44px;
+      height: 44px;
+      margin: -12px;
+      border-radius: var(--radius-sm);
+      color: var(--heading);
+      transition: color var(--transition-fast);
+
+      &:hover {
+        color: var(--primary);
+      }
+    }
   }
 
   /* TOC content styling */
   .toc-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     font-size: var(--text-md);
-    line-height: 1.6;
+    line-height: 1.45;
 
     ul {
       list-style: none;
@@ -708,58 +856,259 @@
 
       ul {
         padding-left: 16px;
-        margin-top: 4px;
+        margin-top: 2px;
+
+        a {
+          font-size: var(--text-sm);
+        }
       }
     }
 
     li {
-      margin: 4px 0;
+      margin: 2px 0;
     }
 
     a {
       color: var(--muted);
       display: block;
-      padding: 6px 10px;
+      padding: 5px 10px;
     }
   }
 
-  /* TOC toggle button - floating action button on tablet/mobile */
+  /* TOC toggle pill - bottom-right floating progress & current-section trigger on tablet/mobile */
   .toc-toggle {
     display: none;
 
     @media (max-width: 1359px) {
+      & {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        position: fixed;
+        inset-inline-end: var(--gutter);
+        bottom: calc(var(--gutter) + env(safe-area-inset-bottom, 0px));
+        width: fit-content;
+        max-width: min(55vw, 220px);
+        min-block-size: 36px;
+        padding: 6px 13px 6px 8px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: var(--border);
+        box-shadow: var(--shadow-pill);
+        color: var(--heading);
+        font-size: var(--text-sm);
+        font-weight: 400;
+        line-height: 1.3;
+        z-index: calc(var(--z-overlay) - 1);
+        transition:
+          opacity var(--transition-fast),
+          border-color var(--transition-fast),
+          box-shadow var(--transition-fast);
+      }
+
+      &:hover {
+        border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+      }
+
+      &[aria-expanded="true"] {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      @media (forced-colors: active) {
+        background: Canvas;
+        color: CanvasText;
+        border: 1px solid CanvasText;
+      }
+    }
+
+    .toc-toggle-progress {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: var(--primary);
-      color: var(--primary-fg);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-      z-index: var(--z-modal);
-      transition: box-shadow var(--transition-normal);
-
-      &:hover {
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-      }
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
     }
 
-    /* Icons are block-level SVGs (normalize.css); only the swap is here */
-    .toc-icon-close {
+    .toc-toggle-icon {
+      color: var(--muted);
+    }
+
+    .toc-progress-ring {
+      --toc-ring-len: 59.69;
       display: none;
     }
 
-    &[aria-expanded="true"] {
-      .toc-icon-open {
+    .toc-progress-track {
+      color: color-mix(in srgb, var(--muted) 32%, transparent);
+
+      @media (forced-colors: active) {
+        color: GrayText;
+      }
+    }
+
+    .toc-progress-fill {
+      color: var(--primary);
+
+      @media (forced-colors: active) {
+        color: Highlight;
+      }
+    }
+
+    .toc-toggle-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  @keyframes toc-read-progress {
+    from {
+      transform: scaleX(0);
+    }
+
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes toc-ring-progress {
+    from {
+      stroke-dashoffset: var(--toc-ring-len);
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* Reading progress indicators (top hairline on desktop TOC card, pill
+     progress bar inside the narrow-screen bottom sheet, and circular ring in
+     the bottom-right pill): pure CSS scroll-driven enhancement tracking only
+     .post-body. Declared after .toc-toggle so .toc-toggle .toc-progress-ring
+     wins cleanly; quietly omitted on unsupported browsers, print, and
+     reduced-motion preferences. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) and (animation-range: 0% 100%) and (timeline-scope: --post-progress) {
+      .content-layout:has(.post-body):has(.toc-header) {
+        timeline-scope: --post-progress;
+      }
+
+      .post-body {
+        view-timeline: --post-progress block;
+        /* First value = bottom/start edge, second value = top/end edge below sticky header */
+        view-timeline-inset: 0px var(--nav-height);
+      }
+
+      @media (min-width: 1360px) {
+        .toc-header {
+          position: relative;
+
+          &::after {
+            content: "";
+            position: absolute;
+            inset-inline: 0;
+            inset-block-start: 0;
+            height: 2px;
+            background: color-mix(in srgb, var(--primary) 65%, transparent);
+            pointer-events: none;
+            transform-origin: left center;
+            animation: toc-read-progress linear both;
+          }
+
+          &:dir(rtl)::after {
+            transform-origin: right center;
+          }
+        }
+      }
+
+      @media (max-width: 1359px) {
+        .toc .toc-title {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+
+        .toc-sheet-progress {
+          display: block;
+          flex: 1;
+          height: 3px;
+          border-radius: 999px;
+          background: var(--ground-head);
+          overflow: hidden;
+        }
+
+        .toc-sheet-progress-fill {
+          display: block;
+          width: 100%;
+          height: 100%;
+          border-radius: inherit;
+          background: var(--primary);
+          transform-origin: left center;
+          animation: toc-read-progress linear both;
+
+          &:dir(rtl) {
+            transform-origin: right center;
+          }
+        }
+      }
+
+      .toc-toggle .toc-toggle-icon {
         display: none;
       }
 
-      .toc-icon-close {
+      .toc-toggle .toc-progress-ring {
         display: block;
+      }
+
+      .toc-toggle .toc-progress-fill {
+        stroke-dasharray: var(--toc-ring-len);
+        stroke-dashoffset: var(--toc-ring-len);
+        animation: toc-ring-progress linear both;
+      }
+
+      .toc-header::after,
+      .toc-sheet-progress-fill,
+      .toc-toggle .toc-progress-fill {
+        animation-timeline: --post-progress;
+        animation-range: contain 0% contain 100%;
+      }
+
+      @media (forced-colors: active) {
+        .toc-header::after,
+        .toc-sheet-progress-fill {
+          forced-color-adjust: none;
+          background: Highlight;
+        }
+      }
+    }
+  }
+
+  /* Vertical edge-fade affordance and hidden native scrollbar for sidebar scrollers.
+     Scroll-driven (not reduced-motion gated) so users with reduced motion keep the
+     scrollability cue whenever native scroll-timeline is supported. */
+  @supports (animation-timeline: scroll()) {
+    .toc-content,
+    .sidebar-card {
+      scrollbar-width: none;
+      --fade-size: 2rem;
+      scroll-padding-block: var(--fade-size);
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--fade-start) no-repeat no-clip,
+        linear-gradient(to top, black, transparent) 0 100% / 100% var(--fade-end) no-repeat no-clip;
+      animation: scroll-fade-start linear both, scroll-fade-end linear both;
+      animation-timeline: scroll(self block);
+      animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+
+      &::-webkit-scrollbar {
+        display: none;
       }
     }
   }
@@ -1324,7 +1673,6 @@
 
       &:has(> .active)::marker {
         color: var(--primary);
-        font-weight: 600;
       }
     }
   }

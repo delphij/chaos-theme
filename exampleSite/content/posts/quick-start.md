@@ -219,7 +219,7 @@ hasCJKLanguage = true
 python3 themes/chaos/tools/fetch_webfonts.py --cleanup
 ```
 
-脚本会按`themes/chaos/assets/data/webfonts.json`中锁定的SHA-512校验值下载[开元楷体](https://github.com/daizhige-org/kaiyuan-kai)（米字格与`*...*`强调）及[思源宋体](https://github.com/adobe-fonts/source-han-serif)（Regular 400 + Bold 700，用于竖排古籍与可选衬线模式），按常用字频次切分为按需加载的WOFF2子集并写入`static/_fonts/`与`assets/_fonts/`：
+脚本会按`themes/chaos/assets/data/webfonts.json`中锁定的SHA-512校验值下载[开元楷体](https://github.com/daizhige-org/kaiyuan-kai)（米字格与`*...*`强调）及[思源宋体](https://github.com/adobe-fonts/source-han-serif)（Regular 400 + SemiBold 600，用于竖排古籍与可选衬线模式），按常用字频次切分为按需加载的WOFF2子集并写入`static/_fonts/`与`assets/_fonts/`：
 
 - **首次运行**：需要Python的`fonttools`与`brotli`（如Debian/Ubuntu安装`python3-fonttools python3-brotli`，macOS可用`pip3 install fonttools brotli`）；上游字体包会缓存到`${XDG_CACHE_HOME:-~/.cache}/chaos-webfonts/`。
 - **后续运行**：已通过校验的切片会仅凭Python标准库直接跳过，不访问网络、也不重复切片；`--cleanup`会顺带清理旧版本的残留切片。

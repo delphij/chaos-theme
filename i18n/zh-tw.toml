@@ -24,6 +24,7 @@ themeAutoMode = '已啟用跟隨系統模式'
 menuToggle = '切換選單'
 tableOfContents = '目錄'
 tocToggle = '切換目錄'
+tocClose = '關閉目錄'
 
 # Pagination
 paginationLabel = '分頁'

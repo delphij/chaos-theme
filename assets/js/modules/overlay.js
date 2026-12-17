@@ -5,13 +5,17 @@
 // The mobile menu and table-of-contents overlays (open/close, click-outside,
 // focusout and Escape) plus the skip-link focus handoff to <main>.
 
+import { scrollActiveIntoView } from './scrollspy.js';
+
 // Reusable overlay toggle handler
-function setupOverlayToggle(button, overlay, openClass) {
+function setupOverlayToggle(button, overlay, openClass, onOpen, onClose) {
   if (!button || !overlay) return;
 
   const closeOverlay = () => {
+    if (!overlay.classList.contains(openClass)) return;
     overlay.classList.remove(openClass);
     button.setAttribute('aria-expanded', 'false');
+    onClose?.();
   };
 
   // Toggle on button click
@@ -19,6 +23,11 @@ function setupOverlayToggle(button, overlay, openClass) {
     e.stopPropagation();
     const isOpen = overlay.classList.toggle(openClass);
     button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    if (isOpen) {
+      onOpen?.();
+    } else {
+      onClose?.();
+    }
   });
 
   // Close when clicking links inside overlay
@@ -55,19 +64,56 @@ export function initOverlays() {
     });
   }
 
-  // Setup mobile menu toggle
-  const menuOverlay = setupOverlayToggle(
+  // Setup mobile menu and TOC overlays (mutually exclusive)
+  const tocEl = document.getElementById('tableOfContents');
+  const tocToggle = document.getElementById('tocToggle');
+  const tocClose = document.getElementById('tocClose');
+  const narrowTocMq = window.matchMedia('(max-width: 1359px)');
+  let menuOverlay = null;
+  let tocOverlay = null;
+
+  menuOverlay = setupOverlayToggle(
     document.getElementById('menuToggle'),
     document.getElementById('mainNav'),
-    'menu-open'
+    'menu-open',
+    () => tocOverlay?.closeOverlay()
   );
 
-  // Setup TOC toggle
-  const tocOverlay = setupOverlayToggle(
-    document.getElementById('tocToggle'),
-    document.getElementById('tableOfContents'),
-    'toc-open'
+  tocOverlay = setupOverlayToggle(
+    tocToggle,
+    tocEl,
+    'toc-open',
+    () => {
+      menuOverlay?.closeOverlay();
+      if (narrowTocMq.matches) {
+        tocEl.setAttribute('role', 'dialog');
+        tocEl.setAttribute('aria-modal', 'true');
+        tocClose?.focus({ preventScroll: true });
+      }
+      const scroller = tocEl?.querySelector('.toc-content');
+      const activeLink = scroller?.querySelector('a:is(:target-current, .active), a[aria-current="true"]');
+      if (activeLink) {
+        scrollActiveIntoView(scroller, activeLink, { instant: true, force: true });
+      }
+    },
+    () => {
+      tocEl?.removeAttribute('role');
+      tocEl?.removeAttribute('aria-modal');
+    }
   );
+
+  if (tocClose && tocOverlay) {
+    tocClose.addEventListener('click', () => {
+      tocOverlay.closeOverlay();
+      tocToggle?.focus();
+    });
+  }
+
+  narrowTocMq.addEventListener('change', (e) => {
+    if (!e.matches && tocEl?.classList.contains('toc-open')) {
+      tocOverlay?.closeOverlay();
+    }
+  });
 
   // Consolidated click-outside and Escape key handlers
   const overlays = [menuOverlay, tocOverlay].filter(Boolean);

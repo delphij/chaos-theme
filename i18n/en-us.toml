@@ -24,6 +24,7 @@ themeAutoMode = 'System theme enabled'
 menuToggle = 'Toggle menu'
 tableOfContents = 'Table of Contents'
 tocToggle = 'Toggle table of contents'
+tocClose = 'Close table of contents'
 
 # Pagination
 paginationLabel = 'Pagination'

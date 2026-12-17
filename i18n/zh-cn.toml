@@ -24,6 +24,7 @@ themeAutoMode = '已启用跟随系统模式'
 menuToggle = '切换菜单'
 tableOfContents = '目录'
 tocToggle = '切换目录'
+tocClose = '关闭目录'
 
 # Pagination
 paginationLabel = '分页'

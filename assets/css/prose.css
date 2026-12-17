@@ -86,14 +86,14 @@
   h5,
   h6 {
     color: var(--heading);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.35;
     text-wrap: balance;
     text-align: start;
   }
 
   /* Heading spacing is set in em so it tracks the responsive size steps, and the
-     space above is deliberately far larger than the 1.15em gap between paragraphs:
+     space above is deliberately far larger than the 1.35em gap between paragraphs:
      with the previous px values a paragraph followed by an h3 was separated by
      exactly as much air as two paragraphs, so the heading grouped with nothing. */
 
@@ -131,9 +131,16 @@
 
   /* Paragraphs - Body text with orphan/widow control for better typography */
   p {
-    margin: 0 0 1.15em;
+    margin: 0 0 1.35em;
     orphans: 2;                        /* Minimum 2 lines at bottom of column */
     widows: 2;                         /* Minimum 2 lines at top of column */
+  }
+
+  /* Use SemiBold (600) instead of 700 so CJK/serif strong emphasis stays
+     crisp and balanced in visual weight without bloating next to Regular. */
+  b,
+  strong {
+    font-weight: 600;
   }
 
   /* Links - Native dotted underline transitioning to solid on hover.

@@ -285,14 +285,15 @@ function initCodeVars() {
   if (!totalCreated) return;
 
   // Place the parameter panel right before the top-level block containing the
-  // first matching code block (walking out of any <li> or <blockquote>) so the
-  // article's opening prose reads uninterrupted, then reveal it.
+  // first matching code block (walking out of any <li> or <blockquote>) inside
+  // .post-body so the article's opening prose reads uninterrupted, then reveal it.
+  const body = article.querySelector('.post-body') || article;
   let anchor = firstDecoratedBlock;
-  while (anchor.parentElement && anchor.parentElement !== article) {
+  while (anchor.parentElement && anchor.parentElement !== body) {
     anchor = anchor.parentElement;
   }
-  if (anchor.parentElement === article) {
-    article.insertBefore(panel, anchor);
+  if (anchor.parentElement === body) {
+    body.insertBefore(panel, anchor);
   }
   panel.hidden = false;
 

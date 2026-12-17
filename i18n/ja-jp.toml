@@ -24,6 +24,7 @@ themeAutoMode = 'システム設定に連動中'
 menuToggle = 'メニュー切替'
 tableOfContents = '目次'
 tocToggle = '目次の切替'
+tocClose = '目次を閉じる'
 
 # Pagination
 paginationLabel = 'ページネーション'
