@@ -2226,50 +2226,37 @@
     margin: 1.5rem 0;
 
     /* Diagram labels are figure text, not code, so opt out of the monospace
-       and code-slab overrides every other <pre> gets. This is also load-bearing:
-       Mermaid measures label widths in a temporary <svg id="mermaid-diagram-...">
-       under <body>, then inserts the finished SVG here. Any mismatch in font,
-       size, letter-spacing, or CJK spacing/punctuation rules between <body>
-       and <pre> makes rendered labels wider than measured, overflowing
-       foreignObject and clipping CJK punctuation (especially in Safari, which
-       honours hanging-punctuation and text-spacing-trim). */
+       font-family and smaller code-slab font-size <pre> sets in prose.css.
+       Keep <pre>'s letter-spacing: normal and disabled text-autospace so
+       rendered SVG <text> never outgrows Canvas 2D measureText(), while
+       enabling OpenType half-width punctuation ("halt") to trim full-width
+       CJK brackets (e.g. "hidden（不可见）") whose trailing 0.5em glyph
+       sidebearing otherwise shifts centered SVG labels visibly to the left. */
     font-family: inherit;
     font-size: var(--font-size-base);
-    letter-spacing: inherit;
-  }
+    font-feature-settings: "halt" 1;
 
-  /* Applied to Mermaid SVGs both during measurement under <body> and after
-     insertion into pre.mermaid so text metrics match identically in every
-     engine. hanging-punctuation: none stops Safari from hanging trailing
-     full-width punctuation past fit-content during measurement (which
-     foreignObject would otherwise clip); overflow: visible guards against
-     Mermaid's Math.round(width) subpixel truncation. */
-  svg[id^="mermaid-diagram-"] {
-    hanging-punctuation: none;
-    text-autospace: normal;
-    text-spacing-trim: normal;
-    font-feature-settings: "chws" 1;
-
-    foreignObject {
-      overflow: visible;
-    }
-  }
-
-  .mermaid {
     /* Scaled to fit by normalize.css like any SVG; only the font is set here */
     svg {
       font-family: inherit;
       flex-shrink: 0;
-
-      @media print {
-        min-width: 0 !important;
-      }
     }
 
-    .edgeLabel p,
-    .edgeLabel span,
-    .labelBkg {
-      color: var(--text) !important;
+    .edgeLabel rect {
+      fill: var(--bg);
+      stroke: none;
+    }
+
+    @media print {
+      display: block;
+      overflow: visible;
+      padding: 0.75rem 0;
+      margin: 0.75rem 0;
+
+      svg {
+        margin: 0 auto;
+        min-width: 0 !important;
+      }
     }
   }
 

@@ -1330,7 +1330,7 @@ All dependencies are vendored in `static/_3p/` and `tools/vendor/` to ensure rel
 
 - **KaTeX 0.19.1**: Mathematical typesetting for scientific content
 - **instant.page 5.2.0**: Link prefetching for near-instant page transitions
-- **Mermaid 11.17.2**: Diagram and flowchart generation from text
+- **Mermaid 13.0.0**: Diagram and flowchart generation from text
 - **Noto Sans Mono 2.014** (SIL Open Font License 1.1): Monospace font subset for code blocks, dates, reading-stats digits, and print URLs in default `sans` mode
 - **STIX Two Text 2.13b171** (SIL Open Font License 1.1): Variable Roman and Italic Latin/Pinyin serif subsets for optional `bodyFont = "serif"` mode
 - **IBM Plex Mono 2.5.0** (SIL Open Font License 1.1, verbatim official Latin1 split): Humanist slab-accented monospace subsets paired with optional `bodyFont = "serif"` mode

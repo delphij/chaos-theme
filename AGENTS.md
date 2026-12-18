@@ -384,7 +384,7 @@ Only for:
 ### Current Dependencies Rationale
 - **KaTeX 0.19.1**: Best-in-class math rendering, self-contained
 - **instant.page 5.2.0**: Tiny (1KB), dramatic perceived performance improvement
-- **Mermaid 11.17.2**: Generation of diagram and flowchart from text, loaded conditionally
+- **Mermaid 13.0.0**: Generation of diagram and flowchart from text, loaded conditionally
 - **Noto Sans Mono 2.014**: Clean Latin monospace subset with consistent character metrics (default `sans` mode)
 - **STIX Two Text 2.13b171**: Variable Latin/Pinyin serif subsets for optional `bodyFont = "serif"` mode
 - **IBM Plex Mono 2.5.0**: Humanist slab-accented monospace Latin1 splits paired with `bodyFont = "serif"` mode
