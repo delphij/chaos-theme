@@ -168,7 +168,8 @@ Third-party libraries:
 4. Prefer vendoring over CDNs
 
 ### Commit Messages
-Conventional Commits format:
+Conventional Commits format, with subject lines kept under 72 characters
+(aim for ~50–68) and body lines wrapped at 72 columns:
 ```
 feat: add feature
 fix: resolve bug
