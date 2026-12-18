@@ -2226,12 +2226,33 @@
     margin: 1.5rem 0;
 
     /* Diagram labels are figure text, not code, so opt out of the monospace
-       stack every other <pre> gets. This is also load-bearing: Mermaid measures
-       label widths in a temporary container under <body>, where the inherited
-       font is the body sans stack, then the finished SVG inherits from this
-       element. A monospace <pre> here renders ~34% wider than it was measured,
-       which overflows foreignObject and clips node labels. */
+       and code-slab overrides every other <pre> gets. This is also load-bearing:
+       Mermaid measures label widths in a temporary <svg id="mermaid-diagram-...">
+       under <body>, then inserts the finished SVG here. Any mismatch in font,
+       size, letter-spacing, or CJK spacing/punctuation rules between <body>
+       and <pre> makes rendered labels wider than measured, overflowing
+       foreignObject and clipping CJK punctuation (especially in Safari, which
+       honours hanging-punctuation and text-spacing-trim). */
     font-family: inherit;
+    font-size: var(--font-size-base);
+    letter-spacing: inherit;
+  }
+
+  /* Applied to Mermaid SVGs both during measurement under <body> and after
+     insertion into pre.mermaid so text metrics match identically in every
+     engine. hanging-punctuation: none stops Safari from hanging trailing
+     full-width punctuation past fit-content during measurement (which
+     foreignObject would otherwise clip); overflow: visible guards against
+     Mermaid's Math.round(width) subpixel truncation. */
+  svg[id^="mermaid-diagram-"] {
+    hanging-punctuation: none;
+    text-autospace: normal;
+    text-spacing-trim: normal;
+    font-feature-settings: "chws" 1;
+
+    foreignObject {
+      overflow: visible;
+    }
   }
 
   .mermaid {

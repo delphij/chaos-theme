@@ -65,6 +65,7 @@ function render(isDark) {
 
 async function renderMermaid() {
   if (typeof mermaid === 'undefined' || diagrams.length === 0) return;
+  if (document.fonts) await document.fonts.ready;
   const isDark = isDarkScheme();
   await render(isDark);
   show(isDark);
