@@ -41,7 +41,6 @@ joinDiscussion = '參與評論'
 
 # Reading stats
 readingStats = '本文約{{ .WordCount }}字，閱讀大致需要{{ .ReadingTime }}分鐘'
-readingStatsParen = '（{{ .Stats }}）'
 
 # Print references
 printReferences = '註釋'

@@ -1,8 +1,8 @@
 {{- /*
 Renders a post summary card for list pages.
 
-Displays post title, date, taxonomy links, summary text, and optional
-"Read more" or "Join discussion" links. Includes reading stats.
+Displays post title, date, reading stats, taxonomy links, summary text, and
+optional "Read more" or "Join discussion" links.
 
 Accepts either a page directly or a dict `{ page, showPinned }`.
 
@@ -20,7 +20,7 @@ Accepts either a page directly or a dict `{ page, showPinned }`.
 
 <article class="post-entry{{ if $isPinned }} is-pinned{{ end }}">
   <h2 class="post-title"><a href="{{ $page.RelPermalink }}">{{ $page.LinkTitle }}</a></h2>
-  {{ partial "post-meta.html" (dict "page" $page "pinned" $isPinned) }}
+  {{ partial "post-meta.html" (dict "page" $page "pinned" $isPinned "stats" true) }}
   {{- $summary := partial "_funcs/typeset-content.html" (dict "content" $page.Summary "stripOrphanFootnotes" true) -}}
   {{- /* Strip outer <a> wrappers around summary images so they render as plain
          <img> elements (preserving alt text without adding a duplicate Tab stop
@@ -38,7 +38,6 @@ Accepts either a page directly or a dict `{ page, showPinned }`.
   {{- if $page.Truncated }}
   <div class="post-more">
     <a class="read-more" href="{{ $page.RelPermalink }}">{{ T "readMore" }}<span class="sr-only">{{ T "labelColon" }}{{ $page.LinkTitle }}</span></a>
-    {{- if not site.Params.hideReadingStats }}<span class="meta reading-stats">{{ T "readingStatsParen" (dict "Stats" (partial "reading-stats.html" $page)) }}</span>{{ end }}
   </div>
   {{- else if site.Params.remarkURL }}
   <div class="post-more">

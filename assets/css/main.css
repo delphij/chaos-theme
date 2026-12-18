@@ -223,27 +223,19 @@
     font-size: var(--h1-size);
     margin: 0 0 10px;
     letter-spacing: -0.01em;
-    text-align: start;
 
     &:is(:lang(zh), :lang(ja)) {
       letter-spacing: 0.03em;
-    }
-
-    @media screen and (max-width: 768px) {
-      font-size: 1.375rem;
     }
   }
 
   .post-entry .post-title a {
     color: var(--heading);
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       color: var(--primary);
     }
-  }
-
-  .post-summary-content {
-    margin: 14px 0;
   }
 
   .post-more {
@@ -587,8 +579,8 @@
     justify-content: center;
     padding: 0 var(--gutter);
 
-    /* Center single-column articles when no sidebar/TOC is rendered */
-    &:has(> article.post:only-child) {
+    /* Center single-column content when no sidebar/TOC is rendered */
+    &:has(> :only-child) {
       grid-template-columns: minmax(0, var(--content-width));
     }
 
@@ -1361,6 +1353,8 @@
   }
 
   .archive-post-row {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: baseline;
     gap: 14px;
@@ -1368,12 +1362,27 @@
     border-radius: var(--radius-sm);
     transition: background-color var(--transition-fast);
 
-    &:hover {
+    &:has(.archive-post-title:hover),
+    &:has(.archive-post-title:focus-visible) {
       background-color: var(--paper);
 
       .archive-post-title {
         color: var(--primary);
       }
+    }
+
+    &:has(.archive-post-title:focus-visible) {
+      outline: var(--focus-outline);
+      outline-offset: var(--focus-offset);
+
+      @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+      }
+    }
+
+    a:not(.archive-post-title) {
+      position: relative;
+      z-index: 1;
     }
   }
 
@@ -1418,6 +1427,16 @@
     color: var(--text);
     flex: 1;
     line-height: 1.45;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
   }
 
   .archive-post-title:has(+ .archive-post-author) {
@@ -1458,7 +1477,8 @@
     color: var(--muted);
     flex-shrink: 0;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       color: var(--primary);
     }
   }
@@ -1499,9 +1519,10 @@
      Includes justified text and CJK spacing optimizations.
      ========================================================================== */
 
-  /* Shared CJK prose punctuation and line-breaking rules for article bodies
-     and list-page summaries (text-autospace is inherited from body; feed
-     entries get the same rules in xml-xsl-feed.css):
+  /* Shared CJK prose punctuation and line-breaking rules for articles,
+     homepage/list summaries, page descriptions, and archive/taxonomy rows
+     (text-autospace is inherited from body; feed entries get the same rules
+     in xml-xsl-feed.css):
      - text-spacing-trim: Optimizes CJK punctuation spacing (Chrome 133+, Safari 18.2+)
      - No text-spacing shorthand: CSS Text 4 defines it, but Chrome does not
        parse it (CSS.supports() rejects even "normal"), and "auto-spaces" was
@@ -1511,17 +1532,16 @@
      - font-feature-settings: "chws" 1 - Enables OpenType Contextual Half-width Spacing for adjacent CJK punctuation
      - line-break: strict - Enforces strict CJK line-breaking rules */
   article.post,
-  .post-summary-content,
+  .post-entry,
   .page-description,
-  .archive-post-desc,
-  .archive-post-author,
-  .post-author {
+  .archive-post-row {
     text-spacing-trim: normal;
     font-feature-settings: "chws" 1;
     line-break: strict;
   }
 
-  article.post {
+  .post-body,
+  .post-summary-content {
     /* - text-align: justify - Keeps the right edge on the character grid; CJK lines
          justify between ideographs, so a full line needs at most a sliver of slack.
          With start alignment, every line that ends on trimmed punctuation or a
@@ -1542,9 +1562,8 @@
   .meta {
     color: var(--muted);
     font-size: var(--small-size);
-    margin-bottom: 8px;
+    margin-bottom: 14px;
     line-height: 1.6;
-    text-align: start;
   }
 
   .post-badge-pinned {
@@ -1653,7 +1672,6 @@
   .series-nav {
     margin: 2.5em 0 0;
     contain: layout style;
-    text-align: start;
 
     ~ .post-footer {
       margin-top: 2em;
@@ -1808,7 +1826,7 @@
   }
 
   .x-card blockquote.twitter-tweet,
-  article.post blockquote.twitter-tweet:not(.x-card blockquote) {
+  article blockquote.twitter-tweet:not(.x-card blockquote) {
     font-size: var(--text-sm);
     font-style: normal;
     line-height: 1.5;
@@ -1824,7 +1842,7 @@
   }
 
   /* Ground, radius and the forced-colours edge are the quote's own */
-  article.post blockquote.twitter-tweet:not(.x-card blockquote) {
+  article blockquote.twitter-tweet:not(.x-card blockquote) {
     margin: 1.5em auto;
     max-width: 550px;
     padding: 1em 1.25em;
@@ -1951,9 +1969,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    vertical-align: middle;
-    width: 1.35em;
-    height: 1.35em;
+    vertical-align: -0.18em;
+    width: 1.15em;
+    height: 1.15em;
     margin-left: 0.3em;
     border-radius: var(--radius-sm);
 

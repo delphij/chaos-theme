@@ -116,6 +116,10 @@
   margin: 0 0 10px;
 }
 
+.feed-entry-title:is(:lang(zh), :lang(ja)) {
+  letter-spacing: 0.03em;
+}
+
 .feed-entry-meta {
   display: flex;
   align-items: center;
@@ -141,6 +145,13 @@
   text-spacing-trim: normal;
   font-feature-settings: "chws" 1;
   line-break: strict;
+  text-align: justify;
+}
+
+@media screen and (max-width: 768px) {
+  .feed-entry-content {
+    text-align: start;
+  }
 }
 
 .feed-entry-content img {
