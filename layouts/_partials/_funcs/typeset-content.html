@@ -378,9 +378,11 @@ the match can then run to the next "]...{...}" anywhere in the feed.
     {{- end -}}
     {{- /* Prevent Blink/Gecko from breaking between short inline </code> and a
          trailing line-start-forbidden CJK punctuation mark (e.g. `.ch` / `、.se`):
-         U+2060 alone is ignored across inline code box boundaries in Blink. */ -}}
+         U+2060 alone is ignored across inline code box boundaries in Blink. Cap
+         at 15 chars to match `typeset-wbr.html` so `.punct-bind` never locks long
+         inline code into unbreakable `white-space: nowrap`. */ -}}
     {{- if not $feed -}}
-      {{- $seg = $seg | replaceRE `(<(?:code|kbd|samp)\b[^>]*>[^<\n]{1,24}</(?:code|kbd|samp)>)([，。、；：！？）」』》】〕〉”’])` `<span class="punct-bind">${1}${2}</span>` -}}
+      {{- $seg = $seg | replaceRE `(<(?:code|kbd|samp)\b[^>]*>[^<\n]{1,15}</(?:code|kbd|samp)>)([，。、；：！？）」』》】〕〉”’])` `<span class="punct-bind">${1}${2}</span>` -}}
     {{- end -}}
     {{- /* Work around the same Goldmark 1.8 css3draft rule 3 bug when a wrapped
          line opens with ASCII punctuation (&ldquo;, &lsquo;, **, *, [, `),
@@ -512,7 +514,7 @@ the match can then run to the next "]...{...}" anywhere in the feed.
        period after </sup> even across inline-block boundaries. Use [^<]+ inside
        <a> so the match never spans across multiple footnotes. */ -}}
   {{- if not $feed -}}
-    {{- $content = $content | replaceRE `((?:<(?:code|kbd|samp)\b[^>]*>[^<\n]{1,24}</(?:code|kbd|samp)>|[^\s<>])&#x2060;<sup\b[^>]*id="fnref[0-9]*:[^"]*"[^>]*><a\b[^>]*class="footnote-ref"[^>]*>[^<]+</a></sup>)([，。、；：！？）」』》】〕〉”’])` `<span class="punct-bind">${1}${2}</span>` -}}
+    {{- $content = $content | replaceRE `((?:<(?:code|kbd|samp)\b[^>]*>[^<\n]{1,15}</(?:code|kbd|samp)>|[^\s<>])&#x2060;<sup\b[^>]*id="fnref[0-9]*:[^"]*"[^>]*><a\b[^>]*class="footnote-ref"[^>]*>[^<]+</a></sup>)([，。、；：！？）」』》】〕〉”’])` `<span class="punct-bind">${1}${2}</span>` -}}
   {{- end -}}
 {{- end -}}
 

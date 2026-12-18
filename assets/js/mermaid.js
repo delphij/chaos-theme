@@ -12,15 +12,29 @@
 // Mermaid library it needs. Loading either unconditionally would put them on
 // all of the site's pages to serve the few that have a figure.
 
-import { THEME_CHANGE_EVENT } from './modules/events.js';
+import { CONTENT_APPENDED_EVENT, THEME_CHANGE_EVENT } from './modules/events.js';
 import { isDarkScheme } from './modules/color-scheme.js';
 
-const diagrams = [...document.querySelectorAll('pre.mermaid')].map((el, i) => ({
-  el,
-  code: el.textContent.trim(),
-  id: `mermaid-diagram-${i}`
-}));
-const rendered = {};
+const seen = new WeakSet();
+const diagrams = [];
+let nextId = 0;
+
+function collectDiagrams(root = document) {
+  let added = 0;
+  for (const el of root.querySelectorAll('pre.mermaid')) {
+    if (seen.has(el)) continue;
+    seen.add(el);
+    diagrams.push({
+      el,
+      code: el.textContent.trim(),
+      id: `mermaid-diagram-${nextId++}`,
+      pending: {},
+      shown: ''
+    });
+    added++;
+  }
+  return added;
+}
 
 // Keep static hex colors matching assets/css/tokens.css so diagrams remain
 // compatible with Baseline Widely Available browsers (without CSS Color 5
@@ -111,7 +125,7 @@ if (typeof mermaid !== 'undefined') {
 
 function show(mode) {
   for (const d of diagrams) {
-    if (!d[mode]) continue;
+    if (!d[mode] || d.shown === mode) continue;
     d.el.innerHTML = d[mode];
     // Prevent wide horizontal flowcharts from shrinking below ~0.68x on narrow
     // mobile viewports (which drops 16px node labels to illegible ~6px); let
@@ -121,39 +135,44 @@ function show(mode) {
     if (svg && vb && vb.length === 4 && vb[2] > 500) {
       svg.style.minWidth = `${Math.round(vb[2] * 0.68)}px`;
     }
+    d.shown = mode;
   }
 }
 
-function render(mode) {
-  return (rendered[mode] ||= (async () => {
-    const isDark = mode === 'dark';
-    // Mermaid v13 passes themeVariables.fontFamily straight into Canvas 2D
-    // `ctx.font` ("400 16px <family>"); CSS keywords like 'inherit' are
-    // rejected by Canvas and fall back to 10px sans-serif, severely
-    // under-sizing boxes. Resolve the actual computed body typography instead.
-    const { fontFamily, fontSize } = getComputedStyle(document.body);
-    const config = {
-      theme: 'base',
-      darkMode: isDark,
-      output: { cssVariables: false },
-      flowchart: { wrappingWidth: 240, minNodeWidth: 0, padding: 12, rankSpacing: 35 },
-      state: { wrappingWidth: 240 },
-      themeVariables: {
-        ...PALETTES[mode],
-        fontFamily,
-        fontSize
-      }
-    };
+async function render(mode) {
+  const todo = diagrams.filter(d => !d[mode]);
+  if (!todo.length) return;
+  const isDark = mode === 'dark';
+  // Mermaid v13 passes themeVariables.fontFamily straight into Canvas 2D
+  // `ctx.font` ("400 16px <family>"); CSS keywords like 'inherit' are
+  // rejected by Canvas and fall back to 10px sans-serif, severely
+  // under-sizing boxes. Resolve the actual computed body typography instead.
+  const { fontFamily, fontSize } = getComputedStyle(document.body);
+  const config = {
+    theme: 'base',
+    darkMode: isDark,
+    output: { cssVariables: false },
+    flowchart: { wrappingWidth: 240, minNodeWidth: 0, padding: 12, rankSpacing: 35 },
+    state: { wrappingWidth: 240 },
+    themeVariables: {
+      ...PALETTES[mode],
+      fontFamily,
+      fontSize
+    }
+  };
 
-    for (const d of diagrams) {
+  for (const d of todo) {
+    await (d.pending[mode] ||= (async () => {
       try {
         const { svg } = await mermaid.render(`${d.id}-${mode}`, d.code, { config });
         d[mode] = svg;
       } catch (err) {
         console.error('Mermaid render error:', err);
+      } finally {
+        delete d.pending[mode];
       }
-    }
-  })());
+    })());
+  }
 }
 
 let printing = false;
@@ -173,8 +192,14 @@ async function renderMermaid() {
 // No DOMContentLoaded wrapper: this script and the Mermaid library are both
 // deferred, and deferred scripts run in document order after parsing, so the
 // library is loaded and the diagrams are in the DOM by the time this runs.
+collectDiagrams(document);
 renderMermaid();
 document.addEventListener(THEME_CHANGE_EVENT, renderMermaid);
+document.addEventListener(CONTENT_APPENDED_EVENT, ({ detail }) => {
+  if (detail?.root && collectDiagrams(detail.root) > 0) {
+    renderMermaid();
+  }
+});
 window.addEventListener('beforeprint', () => {
   printing = true;
   if (diagrams.every(d => d.print)) {

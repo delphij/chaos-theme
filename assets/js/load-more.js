@@ -31,6 +31,76 @@ function syncKatexStylesheet(doc) {
   document.head.append(link);
 }
 
+const MERMAID_LIB_SELECTOR = 'script[src*="_3p/mermaid/"]';
+const MERMAID_GLUE_RE = /\/js\/mermaid(?:\.[^/?#]+)?\.js(?:$|[?#])/;
+
+function isMermaidGlue(el) {
+  return MERMAID_GLUE_RE.test(el.getAttribute('src') || '');
+}
+
+function loadScript(srcEl) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = srcEl.getAttribute('src');
+    for (const attr of ['integrity', 'crossorigin']) {
+      const val = srcEl.getAttribute(attr);
+      if (val) script.setAttribute(attr, val);
+    }
+    script.addEventListener('load', () => resolve(), { once: true });
+    script.addEventListener('error', () => {
+      script.remove();
+      reject(new Error(`Failed to load ${script.src}`));
+    }, { once: true });
+    document.body.append(script);
+  });
+}
+
+let mermaidLoading = null;
+
+function markPendingMermaid(root) {
+  for (const el of root.querySelectorAll('pre.mermaid')) {
+    if (!el.querySelector('svg') && !el.hasAttribute('data-processed')) {
+      el.setAttribute('data-processed', 'pending');
+    }
+  }
+}
+
+function clearPendingMermaid() {
+  for (const el of document.querySelectorAll('pre.mermaid[data-processed="pending"]')) {
+    el.removeAttribute('data-processed');
+  }
+}
+
+function syncMermaidScripts(doc, batch) {
+  if (!batch.querySelector('pre.mermaid')) return;
+  if (mermaidLoading) {
+    markPendingMermaid(batch);
+    return;
+  }
+  if ([...document.querySelectorAll('script[src]')].some(isMermaidGlue)) return;
+  const lib = doc.querySelector(MERMAID_LIB_SELECTOR);
+  const glue = [...doc.querySelectorAll('script[src]')].find((s) => s !== lib && isMermaidGlue(s));
+  if (!glue || (!globalThis.mermaid && !lib)) return;
+
+  let chain = Promise.resolve();
+  if (!globalThis.mermaid) {
+    // Guard unrendered <pre class="mermaid"> nodes from Mermaid's readyState ===
+    // 'complete' queueMicrotask auto-run (default palette) until js/mermaid.js
+    // finishes loading and takes over with the theme's Wairo config.
+    markPendingMermaid(document);
+    chain = loadScript(lib).then(() => {
+      globalThis.mermaid?.initialize?.({ startOnLoad: false, securityLevel: 'strict' });
+    });
+  }
+  mermaidLoading = chain
+    .then(() => loadScript(glue))
+    .catch(() => {})
+    .finally(() => {
+      clearPendingMermaid();
+      mermaidLoading = null;
+    });
+}
+
 function announce(message) {
   const region = document.getElementById('theme-announcement');
   if (!region || !message) return;
@@ -271,6 +341,7 @@ if (pager && nextLink) {
       pagerObserver.unobserve(pager);
       pagerObserver.observe(pager);
       document.dispatchEvent(new CustomEvent(CONTENT_APPENDED_EVENT, { detail: { root: batch } }));
+      syncMermaidScripts(doc, batch);
 
       const fetchedNext = doc.querySelector('.pager a.page-next');
       if (fetchedNext) {

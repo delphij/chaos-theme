@@ -45,6 +45,8 @@ Called by `_funcs/typeset-content.html`.
   {{- $wrapped = $wrapped | replaceRE `([A-Za-z0-9/+-])#([A-Za-z0-9_])` "${1}<wbr>#${2}" -}}
   {{- if hasPrefix . "<a" -}}
     {{- $wrapped = $wrapped | replaceRE `=([A-Za-z0-9_~%])` "=<wbr>${1}" -}}
+  {{- else -}}
+    {{- $wrapped = $wrapped | replaceRE `([A-Za-z0-9_\]])=([A-Za-z0-9_~%/."'(-])` "${1}=<wbr>${2}" -}}
   {{- end -}}
   {{- /* Scheme "://" breaks after, not between its slashes; non-scheme "//"
      stays intact. No break where one already exists (token start, after a
