@@ -797,6 +797,10 @@
     @media print {
       background: none;
       padding: 0;
+      /* No background/padding on paper; slice avoids unnecessary cloned-fragment
+         line-breaking quirks in WebKit print pagination. */
+      box-decoration-break: slice;
+      -webkit-box-decoration-break: slice;
     }
   }
 

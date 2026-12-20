@@ -4,7 +4,8 @@ Renders a YouTube video for the youtube shortcode across HTML and web feeds.
 On screen, emits a responsive 16:9 lazy-loaded <iframe> without Hugo's inline
 padding-bottom hack. When printing, CSS hides .youtube-embed and reveals
 .youtube-print: a compact QR code and watch URL matching .print-permalink, with
-the QR PNG referenced via --qr so browsers never fetch it on screen.
+the QR PNG inlined as a base64 data URI in --qr so screen loads make zero
+extra requests and the first print never races a network fetch.
 
 In RSS and Atom feeds (where .print-only would be visible because feed readers
 ignore main.css), omits the print QR block and wraps the player in a <figure>
@@ -86,6 +87,6 @@ stay free of template whitespace (see tools/check.py check_feed_whitespace).
   <div class="youtube-embed{{ with $class }} {{ . }}{{ end }}"><iframe src="{{ $embedSrc }}" title="{{ $caption }}" loading="{{ $loading }}" referrerpolicy="strict-origin-when-cross-origin" allow="{{ $allow }}"></iframe></div>
   {{- if .feed -}}<figcaption><a href="{{ $watchUrl }}">{{ $caption }}</a></figcaption></figure>
   {{- else -}}
-    {{- with images.QR $watchUrl (dict "scale" 2 "targetDir" "qr") -}}<div class="print-only print-permalink youtube-print" style="--qr: url('{{ .RelPermalink }}')"><p><span>{{ $caption }}</span><span><a class="print-url" href="{{ $watchUrl }}">{{ $displayUrl }}</a></span></p></div>{{- end -}}
+    {{- with partial "_funcs/get-qr-style.html" $watchUrl -}}<div class="print-only print-permalink youtube-print" style="{{ . }}"><p><span>{{ $caption }}</span><span><a class="print-url" href="{{ $watchUrl }}">{{ $displayUrl }}</a></span></p></div>{{- end -}}
   {{- end -}}
 {{- end -}}

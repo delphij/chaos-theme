@@ -3465,7 +3465,7 @@
       margin-top: 1.5em;               /* Collapses into the post footer's */
       break-inside: avoid;
 
-      /* The code, fetched only once these rules apply */
+      /* The code, inlined as a data URI so first print never races a fetch */
       &::before {
         content: var(--qr);
         flex: none;

@@ -1,0 +1,10 @@
+{{- /* Returns the inline CSS custom property (`--qr: url('data:...')`) for a
+       print-only QR code representing the given URL, or "" if generation fails.
+       Inlining the ~600B scale-2 (~0.5mm/module) PNG as a base64 data URI keeps
+       screen loads free of extra HTTP requests while ensuring first print never
+       races a pseudo-element fetch (and avoids emitting public/qr/*.png). */ -}}
+{{- $style := "" -}}
+{{- with images.QR . (dict "scale" 2) -}}
+  {{- $style = printf "--qr: url('data:%s;base64,%s')" .MediaType.Type (.Content | base64Encode) | safeCSS -}}
+{{- end -}}
+{{- return $style -}}

@@ -109,7 +109,9 @@ Shared by the HTML and feed pipelines so the two cannot drift.
     punctuation or at paragraph edges), and short formulas (single-base, or
     2-base up to 10 visible chars) adjacent to CJK opening/closing punctuation
     are wrapped in `.math-bind` (`white-space: nowrap`) so Blink cannot orphan
-    punctuation across an `inline-block` boundary.
+    punctuation across an `inline-block` boundary. Base64 `data:` URIs (such as
+    inline print QR codes from shortcodes) are likewise held in placeholders so
+    prose punctuation-spacing passes never alter `;base64,` or payload bytes.
 
  6. A linked image ([![alt](img)](url)) loses the image render hook's own
     link to the full-size file. The hook wraps every image in <a>, but it
@@ -282,6 +284,16 @@ the match can then run to the next "]...{...}" anywhere in the feed.
         {{- $katexHeld = $katexHeld | append (printf `<span class="katex">%s</span>` (delimit $kPieces "</span>")) -}}
       {{- end -}}
       {{- $seg = delimit $kOut "" -}}
+    {{- end -}}
+    {{- $dataUris := slice -}}
+    {{- if in $seg ";base64," -}}
+      {{- /* Hold base64 data URIs (e.g. inline print QR codes in shortcodes)
+           so prose punctuation-spacing passes cannot mutate `;base64,` into
+           `; base64,` or alter payload bytes. */ -}}
+      {{- range $m := findRE `data:[A-Za-z0-9.+/-]+;base64,[A-Za-z0-9+/=]+` $seg | uniq -}}
+        {{- $seg = replace $seg $m (printf "\x00\x04%d\x00" (len $dataUris)) -}}
+        {{- $dataUris = $dataUris | append $m -}}
+      {{- end -}}
     {{- end -}}
     {{- $hasEmDot := in $seg "]{.}" -}}
     {{- $hasSwatch := or (in $seg "]{#") (in $seg "]{:") -}}
@@ -541,6 +553,11 @@ the match can then run to the next "]...{...}" anywhere in the feed.
       {{- $seg = $seg | replaceRE (printf `()%s(%s)` $chipParts $bindUnit) (printf "%s${4}</span>" $bound) -}}
       {{- $seg = $seg | replaceRE (printf `()%s((?:<(?:%s)\b[^>]*>)+)(%s)` $chipParts $inlineOpen $leadUnit) (printf "${4}%s${5}</span>" $bound) -}}
       {{- $seg = replace $seg "\x00\x05" "" -}}
+    {{- end -}}
+    {{- if $dataUris -}}
+      {{- range $k, $u := $dataUris -}}
+        {{- $seg = replace $seg (printf "\x00\x04%d\x00" $k) $u -}}
+      {{- end -}}
     {{- end -}}
     {{- if $katexHeld -}}
       {{- $rParts := split $seg "\x00\x02" -}}
