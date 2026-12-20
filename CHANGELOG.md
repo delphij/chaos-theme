@@ -28,14 +28,17 @@ here.
 
 ## [Unreleased]
 
-### Changed
+## [1.8.0] - 2026-12-19
 
-- **Unified `.post-author` styling in `post-meta.html`**: Aligned `.post-author`
-  on article headers and summary cards with `.archive-post-author` (`--font-em`
-  KaiTi / true Latin italic, `--muted` ink, dropped prose dotted underline on
-  linked authors with `--primary` on hover/focus), and extended on-demand KaiTi
-  webfont loading in `head/webfonts.html` to single pages and summary-card list
-  pages displaying authored entries.
+Upgrades vendored Mermaid to `13.0.0` (DOM-free Canvas 2D SVG pipeline,
+~3.4 MiB down to ~2.5 MiB); adds scroll-driven reading progress, a redesigned
+narrow-viewport TOC bottom sheet, and SemiBold (600) typography; introduces
+extensible `:` categorical vector markers, named Wairo swatch tokens, and
+`.print-collapsed` hints; adds opt-in `showGuestAuthor` compact list
+attributions and full-row clickable archive rows; adds `link-wrapped-punct`
+checking with `--diff`/`--fix` to `tools/check.py`; inlines print QR codes as
+base64 data URIs; and lands Safari, Chromium, Firefox, and print fixes.
+Requires Hugo 0.158.0 or later, as before.
 
 ### Added
 
@@ -46,6 +49,91 @@ here.
   whitespace separation, same font size, `--font-em` (upright KaiTi for CJK /
   true italic for Latin), and `--muted` ink, with on-demand KaiTi webfont
   loading in `head/webfonts.html`.
+- **Reading progress and narrow-viewport TOC bottom sheet**: Added pure-CSS
+  scroll-driven reading progress scoped to `.post-body` (desktop 2px hairline,
+  narrow circular pill ring, and bottom-sheet progress bar), and redesigned the
+  narrow-viewport TOC as a bottom-right progress pill and full-width bottom
+  sheet with focus management, `dialog` ARIA roles, 44px close target,
+  reduced-motion fallbacks, and 5-locale `tocClose` translations.
+- **Categorical vector markers, named swatches, and `.print-collapsed` hints**:
+  Added the extensible `:` directive domain (default `:m:`) supporting numbered
+  slots (`1`–`6`) and 9 classical geometries (4 solid/open `-o` pairs plus
+  `cross`, by name or Unicode glyph) with built-in default colors, optional
+  `#color` overrides, inline vector `<svg>`, and RSS/Atom Unicode fallbacks;
+  added 7 named Wairo swatch tokens (`--swatch-red..gray`); reserved ASCII
+  directive prefixes (`# . : ! @ ~ $ =`) in brace-form ruby across
+  `typeset-content.html` and `build_search_index.py`; and added 5-locale hover
+  tooltips and `@media print` inline hints for `.print-collapsed` disclosures.
+- **Markdown link-punctuation check with `--diff` and `--fix`**: Added
+  `tools/_md_checks.py` and `tools/test_md_checks.py`, exposing
+  `link-wrapped-punct` (error), `link-hanging-punct` (warning for
+  non-autofixable block-start opening punctuation), `--diff`, and `--fix` on
+  `tools/check.py` with `--content` resolved independently of `--public`.
+
+### Changed
+
+- **Upgraded vendored Mermaid to `13.0.0`**: Replaced Mermaid `11.17.2`
+  (~3.4 MiB) with `13.0.0` (~2.5 MiB) using its DOM-free Canvas 2D SVG pipeline
+  (`output.cssVariables = false` for Baseline compatibility), tightened
+  flowchart node sizing (`minNodeWidth: 0`, `padding: 12`, `rankSpacing: 35`),
+  Wairo light/dark and neutral-paper print palettes, and OpenType `"halt"` on
+  labels.
+- **SemiBold (600) typography and unified navigation highlights**: Switched
+  headings, `b`/`strong`, Source Han Serif SC (`SourceHanSerifCN-SemiBold.otf`),
+  and IBM Plex Mono bold weights to SemiBold (600), widened paragraph spacing
+  to `1.35em`, stepped down nested TOC link size, unified regular-weight active
+  highlights with scroll-driven vertical edge-fade masks across TOC, sidebars,
+  and series navigation, and kept `code-vars` anchored inside `.post-body`.
+- **Unified `.post-author` styling in `post-meta.html`**: Aligned `.post-author`
+  on article headers and summary cards with `.archive-post-author` (`--font-em`
+  KaiTi / true Latin italic, `--muted` ink, dropped prose dotted underline on
+  linked authors with `--primary` on hover/focus), and extended on-demand KaiTi
+  webfont loading in `head/webfonts.html` to single pages and summary-card list
+  pages displaying authored entries.
+- **Full-row clickable archive rows and aligned prose layout**: Stretched
+  `.archive-post-title` click area across `.archive-post-row` with `:has()`
+  hover/focus styling, moved summary reading stats into `post-meta.html`
+  (removing unused `readingStatsParen` across all 5 locales), scoped
+  `text-align: justify` to `.post-body` and `.post-summary-content`, unified
+  `.meta` spacing and mobile `.post-title` size, kept `.heading-anchor` inside
+  heading line-boxes, extended standalone `twitter-tweet` styles to summaries,
+  centered sidebar-less `.content-layout`, and aligned `xml-xsl-feed.css`.
+- **Inline base64 print QR codes**: Extracted `_funcs/get-qr-style.html` to
+  inline scale-2 QR PNGs (~600B) as base64 data URIs inside `--qr` for both
+  `page.html` and `youtube-embed.html`, eliminating first-print pseudo-element
+  fetch races, keeping screen loads free of extra requests, stopping
+  `public/qr/*.png` output, and removing `Disallow: /qr/` from `robots.txt`.
+
+### Fixed
+
+- **Dynamic Mermaid loading in `loadMore` and inline code wrapping**: Loaded
+  Mermaid scripts dynamically when `load-more.js` appends `pre.mermaid` onto a
+  page that initially had none (shielding pending nodes from v13 auto-run and
+  rendering incrementally via `chaos:contentappended`); allowed `<wbr>` after
+  single `=` in 16+ char inline `<code>` and aligned `.punct-bind` cap from 24
+  to 15 chars.
+- **Swatch and disclosure print rendering**: Fixed Chromium/Skia PDF
+  tiling-pattern artifacts on opaque color swatches, fell back to solid vector
+  fills in `@media print` for alpha hex, fixed `.color-swatch-bind` for short
+  nested inline tags (e.g. `**`42`**`), and fixed `.print-collapsed` summary
+  flex gap in print.
+- **Typesetting post-passes and data URI safety**: Gated Bopomofo tagging,
+  tabs, footnote binding, and bilingual language tagging behind `$strip` (and
+  forwarded `$feed`) so recursive `.keep-space`/`.vertical` calls never
+  double-run them; and held base64 `data:` URIs in LIFO placeholders during
+  `typeset-content.html` passes so prose punctuation-spacing rewrites never
+  corrupt `;base64,` inside shortcode `style` attributes.
+- **Inline code print fragmentation**: Reset `box-decoration-break: slice` on
+  `:not(pre) > code` and `:not(pre) > samp` under `@media print` alongside
+  `background: none` and `padding: 0`.
+- **Multi-line display math in blockquotes**: Stripped leaked blockquote `>`
+  prefixes inside multi-line `$$...$$` display math blocks.
+- **Cross-browser Safari/Chromium/Firefox fixes**: Switched `.sidebar-tag-item`
+  and `.tag-flat-item` to `inline-block` so Safari's inherited
+  `hanging-punctuation: first` no longer overlaps tag counts onto labels;
+  aligned Mermaid label metrics and awaited `document.fonts.ready` for Safari;
+  and fixed Chromium trailing-rAF settle, Safari/Firefox offset-scan scrollspy,
+  and `ResizeObserver` auto-scroll.
 
 ## [1.7.0] - 2026-12-13
 
@@ -899,7 +987,8 @@ First stable release. Requires Hugo 0.158.0 or later, standard edition.
 - `tools/check.py` no longer reports the feeds' own indentation as leaked
   template whitespace when the site is built without `--minify`.
 
-[Unreleased]: https://github.com/delphij/chaos-theme/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/delphij/chaos-theme/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/delphij/chaos-theme/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/delphij/chaos-theme/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/delphij/chaos-theme/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/delphij/chaos-theme/compare/v1.4.0...v1.5.0

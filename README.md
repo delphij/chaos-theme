@@ -15,7 +15,7 @@ Screenshots are taken from the bundled [example site](#example-site).
 - **Dark/Light/Auto Mode**: Three-state toggle (🌓 Auto / ☀️ Light / 🌙 Dark) with live real-time OS preference synchronization
 - **Japanese Traditional Color Palette**: Built from classical 和色 (*Wairo*) at their published values — 生成り色 (*Kinari-iro*), 墨 (*Sumi*), 蘇芳 (*Suō*), 藍色 (*Ai-iro*) and 練色 (*Neri-iro*) by day; 白鼠 (*Shiro-nezumi*), 退紅 (*Arazome*) and 浅縹 (*Asa-hanada*) by night — with WCAG AA contrast targets
 - **Responsive Design**: Mobile-first layout with hamburger menu and restrained overlays
-- **Table of Contents**: Automatic TOC for article pages with sticky sidebar and active section highlighting
+- **Table of Contents**: Automatic TOC for article pages with a sticky desktop sidebar, scroll-driven reading progress, active section highlighting, and a narrow-viewport bottom sheet
 - **Instant Page Transitions & Prerendering**: Native 0ms navigation via W3C Speculation Rules API with fallback to [instant.page](https://instant.page/)
 - **View Transitions**: Native cross-document transitions between pages via CSS `@view-transition`
 - **Print-Ready Articles**: Footnotes and cross-page links printed as one numbered list of clickable notes, hanging code line numbers with wrapped lines, and a QR permalink at the end of the printout
@@ -1015,16 +1015,16 @@ The menu includes all configured navigation items, plus the RSS/Atom feed link w
 Article pages automatically display a table of contents when the content has sufficient headings (h2, h3, h4):
 
 - **Desktop (≥1360px)**: Sticky sidebar on the right side
-  - Remains visible while scrolling
+  - Remains visible while scrolling with a pure-CSS 2px reading-progress hairline and vertical scroll edge fades
   - Shows active section highlighting
   - Article width: 780px (`--content-width`) alongside a 280px TOC sidebar
   - Centered single column when TOC is absent
 
-- **Tablet/Mobile (<1360px)**: Floating button with overlay
+- **Tablet/Mobile (<1360px)**: Reading-progress pill and bottom sheet
   - Article width: up to 780px (`--content-width`) centered in the viewport
-  - Floating button in bottom-right corner
-  - Click to show/hide full-screen TOC drawer
-  - Close by clicking outside, on a link, or pressing Escape
+  - Circular reading-progress pill in the bottom-right corner
+  - Click to open/close a full-width bottom sheet (`dialog` ARIA roles, 44px close target, focus management, and reduced-motion fallbacks)
+  - Close by tapping outside, selecting a link, pressing Escape, or clicking the close button
 
 **Active Section Highlighting**:
 - Uses Intersection Observer API for efficient scroll tracking
