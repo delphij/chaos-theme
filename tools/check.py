@@ -6,6 +6,7 @@ was found by hand and none of which a build error would have surfaced. Run it
 after a build:
 
     python3 themes/chaos/tools/check.py --public public
+    python3 themes/chaos/tools/check.py --content content [--diff|--fix]
 
 Needs nothing but Python 3, which tools/build_search_index.py already requires,
 so it is cheap enough to belong in a build rather than in someone's habits: a
@@ -32,6 +33,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from _md_checks import check_content_markdown
 from _progress import Progress, add_progress_args, report_elapsed
 
 CJK = re.compile(r'[㐀-䶿一-鿿぀-ヿ가-힯]')
@@ -1056,7 +1058,11 @@ def main():
     ap.add_argument('--public', type=Path, default=None,
                     help='built site, for the checks that read output (default: skip them)')
     ap.add_argument('--content', type=Path, default=None,
-                    help='site content directory, to allow intentional \\*\\* escapes (default: <public>/../content if present)')
+                    help='site content directory, for Markdown source checks and intentional \\*\\* escapes (default: <public>/../content if present)')
+    ap.add_argument('--diff', action='store_true',
+                    help='print unified diffs for safe automatic Markdown fixes without modifying files (unless --fix is also passed)')
+    ap.add_argument('--fix', action='store_true',
+                    help='apply safe automatic Markdown fixes to --content files in place')
     ap.add_argument('--max-math-em', type=float, default=26.0,
                     help='advisory width threshold in em for KaTeX display equations (0 disables; default: 26)')
     ap.add_argument('--jobs', '-j', type=int, default=os.cpu_count() or 1,
@@ -1066,6 +1072,10 @@ def main():
     started = time.monotonic()
 
     theme = Path(__file__).resolve().parent.parent
+    public = args.public.resolve() if args.public else None
+    content = args.content.resolve() if args.content else (
+        public.parent / 'content' if public and (public.parent / 'content').is_dir() else None
+    )
 
     check_i18n_parity(theme)
     check_i18n_unused(theme)
@@ -1074,11 +1084,35 @@ def main():
     check_no_url_attr_i18n(theme)
     check_no_authored_inline_js(theme)
     check_vertical_invariants(theme)
-    if args.public:
-        public = args.public.resolve()
-        content = args.content.resolve() if args.content else (
-            public.parent / 'content' if (public.parent / 'content').is_dir() else None
-        )
+    if content:
+        if args.content is not None and not content.is_dir():
+            fail('link-wrapped-punct', f'--content path is not a directory: {content}')
+        else:
+            md_res = check_content_markdown(content, fix=args.fix, show_diff=args.diff)
+            if args.diff and md_res.diffs:
+                for diff_text in md_res.diffs:
+                    sys.stdout.write(diff_text)
+            if args.fix:
+                if md_res.fixed_links:
+                    notes.append(f'link-wrapped-punct: fixed {md_res.fixed_links} link(s) in {md_res.fixed_files} file(s)')
+                else:
+                    notes.append(f'link-wrapped-punct: {md_res.file_count} file(s) clean')
+            elif md_res.errors:
+                samples = [f'{rel}:{ln}: {before} -> {after}' for rel, ln, before, after in md_res.errors[:5]]
+                fail('link-wrapped-punct',
+                     f'{len(md_res.errors)} link(s) wrap paired CJK punctuation '
+                     f'(move paired punctuation outside [link]; run with --diff / --fix): '
+                     f'{"; ".join(samples)}')
+            else:
+                notes.append(f'link-wrapped-punct: {md_res.file_count} file(s) clean')
+            for rel, ln, snippet in md_res.warnings:
+                warn('link-hanging-punct', f'{rel}:{ln}: block-start link opens with hanging punctuation ({snippet})')
+    elif args.fix or args.diff:
+        fail('link-wrapped-punct', '--fix/--diff requires --content (or --public with sibling content/)')
+    else:
+        notes.append('link-wrapped-punct: skipped (no --content)')
+
+    if public:
         check_feed_whitespace(public)
         check_xsl_wellformed(public)
         check_search_links(public)

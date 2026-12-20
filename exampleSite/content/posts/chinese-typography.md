@@ -103,7 +103,7 @@ Chaos分两层处理这些空白，并且完全避开`<pre>`与行内`<code>`代
 > 儵与忽谋报浑沌之德，曰：「人皆有七窍以视听食息，此独无有，尝试凿之。」
 > 日凿一窍，七日而浑沌死。
 >
-> ——[《庄子·应帝王》](https://zh.wikisource.org/wiki/%E8%8E%8A%E5%AD%90/%E6%87%89%E5%B8%9D%E7%8E%8B)（参见维基百科[浑沌](https://zh.wikipedia.org/wiki/%E6%B5%91%E6%B2%8C)传说）
+> ——《[庄子·应帝王](https://zh.wikisource.org/wiki/%E8%8E%8A%E5%AD%90/%E6%87%89%E5%B8%9D%E7%8E%8B)》（参见维基百科[浑沌](https://zh.wikipedia.org/wiki/%E6%B5%91%E6%B2%8C)传说）
 
 
 ## 表格排版

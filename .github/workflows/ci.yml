@@ -63,7 +63,9 @@ jobs:
             --gc --minify --panicOnWarning --printI18nWarnings --printPathWarnings
 
       - name: Self-checks
-        run: python3 tools/check.py --public "$RUNNER_TEMP/public"
+        run: |
+          python3 -m unittest discover -s tools -p 'test_md_checks.py'
+          python3 tools/check.py --content exampleSite/content --public "$RUNNER_TEMP/public"
 
       # The demo site on GitHub Pages: built as a real site is, with the
       # search index, opt-in self-hosted webfonts, and the post-build steps,
@@ -98,7 +100,7 @@ jobs:
             --baseURL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" \
             --enableGitInfo --gc --minify --panicOnWarning
           sh tools/post_build.sh "$RUNNER_TEMP/pages"
-          python3 tools/check.py --public "$RUNNER_TEMP/pages"
+          python3 tools/check.py --content exampleSite/content --public "$RUNNER_TEMP/pages"
 
       - name: Upload demo site
         if: matrix.hugo == 'latest' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))

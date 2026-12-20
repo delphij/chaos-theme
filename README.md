@@ -1234,6 +1234,11 @@ every one of them shipped here at some point without failing a build:
 
 ```bash
 python3 themes/chaos/tools/check.py --public public
+
+# Check or auto-fix Markdown source rules without building:
+python3 themes/chaos/tools/check.py --content content
+python3 themes/chaos/tools/check.py --content content --diff
+python3 themes/chaos/tools/check.py --content content --fix
 ```
 
 - the five i18n files define the same keys
@@ -1266,6 +1271,11 @@ python3 themes/chaos/tools/check.py --public public
   `.vertical` HTML hygiene (`vertical-html`, needs `--public`)
 - `sitemap.xml` / `robots.txt` consistency (`sitemap-robots`) and Schema.org
   JSON-LD validation (`schema-jsonld`, needs `--public`)
+- no Markdown link wraps paired CJK punctuation such as `[《title》](url)`
+  (`link-wrapped-punct`, needs `--content` or a sibling `content/` of
+  `--public`; pass `--diff` to preview or `--fix` to move paired punctuation
+  outside the link in place), plus a warning (`link-hanging-punct`) when a
+  non-autofixable link opens a block with hanging punctuation
 
 Exit status is 1 on failure, so a build script can stop on it.
 

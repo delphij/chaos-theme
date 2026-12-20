@@ -210,7 +210,10 @@ The two added for this theme's own correctness:
   data API payloads (`/_data/v<N>/*.json`) conforming to
   `assets/chaos_api.json`, `unparsed-strong` / `unparsed-math` prose delimiter
   checks, `display-math-width` overflow checks, `vertical-invariants` /
-  `vertical-html`, `sitemap-robots` consistency, and `schema-jsonld` validation.
+  `vertical-html`, `sitemap-robots` consistency, `schema-jsonld` validation,
+  and `link-wrapped-punct` / `link-hanging-punct` Markdown source checks (pass
+  `--content` independently of `--public`, with `--diff` / `--fix` for safe
+  automatic unwrapping).
   Python 3 only, exit 1 on failure, and it belongs in the build right after
   `hugo`
 - `tools/search_harness.mjs` -- runs `assets/js/search.js` against a real
