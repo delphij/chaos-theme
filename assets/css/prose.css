@@ -334,8 +334,10 @@
      (filled square -> hollow diamond -> small dot) so size, optical vertical
      centering, horizontal alignment with task checkboxes, and print ink stay
      consistent across sans/serif fonts and operating systems without en-dash
-     colliding with CJK "一". Ordered lists step decimal -> lower-alpha ->
-     lower-roman. */
+     colliding with CJK "一". Filled levels paint via background with
+     print-color-adjust: exact rather than half-width borders (which floor to
+     whole pixels and leave a hollow center when print strips backgrounds).
+     Ordered lists step decimal -> lower-alpha -> lower-roman. */
   article ul:not(.cols) {
     list-style: none;
 
@@ -351,13 +353,16 @@
         width: var(--ul-marker);
         height: var(--ul-marker);
         background: var(--muted);
-        border: calc(var(--ul-marker) / 2) solid var(--muted);
+        border: 0;
         border-radius: 1px;
         transform: translateX(-50%);
         pointer-events: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
 
         @media (forced-colors: active) {
-          border-color: CanvasText;
+          forced-color-adjust: none;
+          background: CanvasText;
         }
       }
     }
@@ -367,10 +372,15 @@
     --ul-marker: 0.32em;
 
     &::before {
-      border-width: 1.25px;
+      border: 1.25px solid var(--muted);
       border-radius: 0;
       background: transparent;
       transform: translateX(-50%) rotate(45deg);
+
+      @media (forced-colors: active) {
+        background: transparent;
+        border-color: CanvasText;
+      }
     }
   }
 
@@ -379,9 +389,13 @@
 
     &::before {
       background: var(--muted);
-      border-width: calc(var(--ul-marker) / 2);
+      border: 0;
       border-radius: 50%;
       transform: translateX(-50%);
+
+      @media (forced-colors: active) {
+        background: CanvasText;
+      }
     }
   }
 
@@ -1686,6 +1700,7 @@
     --mizige-gap: calc(var(--font-size-base) * 0.55);
     --mizige-row-gap: calc(var(--font-size-base) * 0.9);
     --mizige-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 50H0M50 50H100M50 50V0M50 50V100M50 50L0 0M50 50L100 100M50 50L100 0M50 50L0 100' fill='none' stroke='black' stroke-width='1' stroke-dasharray='4 3.5' stroke-dashoffset='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+    --mizige-svg-print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 50H0M50 50H100M50 50V0M50 50V100M50 50L0 0M50 50L100 100M50 50L100 0M50 50L0 100' fill='none' stroke='%23E6CDCD' stroke-width='1' stroke-dasharray='4 3.5' stroke-dashoffset='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
 
     display: flex;
     flex-wrap: wrap;
@@ -1832,6 +1847,13 @@
         mask-image: var(--mizige-svg);
         mask-size: 100% 100%;
         mask-repeat: no-repeat;
+
+        /* Paint the vector SVG directly in print so Safari PDF never drops the
+           mask into a solid fill and Firefox PDF keeps crisp dashed lines. */
+        @media print {
+          mask-image: none;
+          background: var(--mizige-svg-print) 0 0 / 100% 100% no-repeat;
+        }
 
         @media (forced-colors: active) {
           forced-color-adjust: none;
