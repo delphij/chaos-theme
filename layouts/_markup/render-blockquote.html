@@ -100,7 +100,8 @@ gave it.
   {{- $collapsible := or (eq .AlertSign "-") (eq .AlertSign "+") (eq .AlertType "details") -}}
   {{- $extraClass := string (or .Attributes.class "") -}}
   {{- if $collapsible -}}
-  <details class="alert alert-{{ .AlertType }}{{ with $extraClass }} {{ . | htmlEscape }}{{ end }}"{{ if eq .AlertSign "+" }} open{{ end }}><summary class="alert-heading"><span class="alert-title">{{ $prefix }}{{ $title }}</span></summary><div class="alert-body">{{ with $lead }}<p>{{ . }}</p>{{ end }}{{ $text }}</div></details>
+  {{- $printCollapsed := in (split $extraClass " ") "print-collapsed" -}}
+  <details class="alert alert-{{ .AlertType }}{{ with $extraClass }} {{ . | htmlEscape }}{{ end }}"{{ if eq .AlertSign "+" }} open{{ end }}><summary class="alert-heading"{{ if $printCollapsed }} title="{{ T "printCollapsedTooltip" }}" data-print-collapsed-hint="{{ T "printCollapsedHint" }}"{{ end }}><span class="alert-title">{{ $prefix }}{{ $title }}</span></summary><div class="alert-body">{{ with $lead }}<p>{{ . }}</p>{{ end }}{{ $text }}</div></details>
   {{- else -}}
   <blockquote class="alert alert-{{ .AlertType }}{{ with $extraClass }} {{ . | htmlEscape }}{{ end }}"><p class="alert-heading">{{ $prefix }}{{ $title }}</p>{{ with $lead }}<p>{{ . }}</p>{{ end }}{{ $text }}</blockquote>
   {{- end -}}

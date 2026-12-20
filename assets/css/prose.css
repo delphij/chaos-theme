@@ -1541,16 +1541,37 @@
   }
 
   /* ==========================================================================
-     INLINE COLOR SWATCHES
-     Small square preview chips emitted by `typeset-content.html` for
-     `[label]{#hex}` (a `.color-swatch` wrapping a chip and the label) and
-     `[]{#hex}` (a bare chip). Only the chip takes `--swatch`, leaving the
-     label in the surrounding ink; a checkerboard drawn from the text color
-     shows through alpha hex values, and a hairline border separates
-     near-ground swatches from both light and dark surfaces.
+     INLINE COLOR SWATCHES & CATEGORICAL MARKERS
+     Plain square preview chips (`[label]{#color}` / `[]{#color}`) present
+     design palettes and colour values. Shaped markers (`[label]{:marker}` /
+     `[]{:marker}`, short for `{:m:marker}`) distinguish categorical items in
+     prose, lists, and legends — either numbered qualitative slots (`1`–`6`)
+     or classical geometric pairs (`circle`/`diamond`/`triangle`/`square`,
+     each solid or open `-o`, plus `cross`) writable by English name or
+     Unicode glyph. Each marker carries a built-in default Chaos traditional
+     colour via `--swatch-default`; optional `#color` suffix overrides via
+     `--swatch`. Opaque swatches use plain `background-color` so print/PDF
+     stays vector without triggering tiling-pattern artifacts; only
+     `.color-swatch-alpha` adds a checkerboard on screen, falling back to solid
+     vector fill in print.
      ========================================================================== */
 
+  .color-swatch-chip,
+  .color-swatch-fallback {
+    &[data-shape="circle"],
+    &[data-shape="circle-o"]   { --swatch-default: var(--swatch-blue); }
+    &[data-shape="diamond"],
+    &[data-shape="diamond-o"]  { --swatch-default: var(--swatch-green); }
+    &[data-shape="triangle"],
+    &[data-shape="triangle-o"] { --swatch-default: var(--swatch-orange); }
+    &[data-shape="square"],
+    &[data-shape="square-o"]   { --swatch-default: var(--swatch-purple); }
+    &[data-shape="cross"]      { --swatch-default: var(--swatch-red); }
+    &[data-slot="6"]           { --swatch-default: var(--swatch-gray); }
+  }
+
   .color-swatch-chip {
+    --swatch-fill: var(--swatch, var(--swatch-default));
     text-emphasis: none;
 
     &::before {
@@ -1563,20 +1584,72 @@
       vertical-align: -0.09em;
       border-radius: 2px;
       border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
-      background:
-        linear-gradient(var(--swatch), var(--swatch)),
-        repeating-conic-gradient(color-mix(in srgb, currentColor 20%, transparent) 0 25%, transparent 0 50%) 0 0 / 6px 6px;
+      background-color: var(--swatch-fill);
       text-emphasis: none;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
 
+    &.color-swatch-alpha::before {
+      background:
+        linear-gradient(var(--swatch-fill), var(--swatch-fill)),
+        repeating-conic-gradient(color-mix(in srgb, currentColor 20%, transparent) 0 25%, transparent 0 50%) 0 0 / 6px 6px;
+    }
+
+    &[data-shape="circle"]::before,
+    &[data-shape="circle-o"]::before {
+      border-radius: 50%;
+    }
+
+    &[data-shape="circle-o"]::before,
+    &[data-shape="square-o"]::before {
+      background: transparent;
+      border: 0.14em solid var(--swatch-fill);
+    }
+
+    &[data-shape="diamond"]::before,
+    &[data-shape="diamond-o"]::before,
+    &[data-shape="triangle"]::before,
+    &[data-shape="triangle-o"]::before,
+    &[data-shape="cross"]::before {
+      content: none;
+    }
+
+    > svg {
+      display: inline-block;
+      width: 0.88em;
+      height: 0.88em;
+      margin-inline: 0.1em 0.23em;
+      vertical-align: -0.13em;
+      color: var(--swatch-fill);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    @media print {
+      &.color-swatch-alpha:not([data-shape="square-o"]):not([data-shape="circle-o"])::before {
+        background: var(--swatch-fill);
+      }
+    }
+
     @media (forced-colors: active) {
-      &::before {
+      &::before,
+      > svg {
         forced-color-adjust: none;
+      }
+
+      &:not([data-shape="square-o"]):not([data-shape="circle-o"])::before {
         border-color: CanvasText;
       }
     }
+  }
+
+  .color-swatch-fallback {
+    --swatch-fill: var(--swatch, var(--swatch-default, currentColor));
+    margin-inline: 0.1em 0.2em;
+    color: var(--swatch-fill);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   /* Blink breaks after an atomic inline-block even across U+2060, so
@@ -2746,10 +2819,15 @@
         padding-left: 0;
 
         > summary {
+          display: block;
           padding: 0;
           font-size: var(--text-xs);
           font-weight: 400;
           color: var(--muted);
+
+          &[data-print-collapsed-hint]::after {
+            content: attr(data-print-collapsed-hint);
+          }
         }
       }
     }

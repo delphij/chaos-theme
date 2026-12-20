@@ -202,6 +202,8 @@ webfontsCodepoints = '碼點'
 disclosuresLabel = '摺疊內容'
 expandAllDetails = '全部展開'
 collapseAllDetails = '全部收合'
+printCollapsedHint = '（列印時已收合，詳見線上版）'
+printCollapsedTooltip = '列印時預設收合，展開後可一併列印'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

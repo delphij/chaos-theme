@@ -113,9 +113,10 @@ def load_stopwords_file(filepath: str) -> set:
     return words
 
 
-# Emphasis-dot [text]{.}, color swatches [label]{#hex} / []{#hex}, and ruby
-# [base]{rt} / [base]^{rt} / [base]^(rt), the theme's own inline syntax
-# (expanded for the page by typeset-content.html, whose patterns these mirror).
+# Emphasis-dot [text]{.}, color swatches [label]{#hex|#color} / []{#hex},
+# categorical markers [label]{:marker} / {:m:marker}, and ruby [base]{rt} /
+# [base]^{rt} / [base]^(rt) (brace-form ruby reserves # . : ! @ ~ $ =),
+# expanded for the page by typeset-content.html, whose patterns these mirror.
 #
 # The bracketed text excludes "[" as well as "]". Without that, a ruby run
 # inside link text, "[[義]{ぎ}[訓]{くん}](url)", matched from the link's own
@@ -124,15 +125,17 @@ def load_stopwords_file(filepath: str) -> set:
 # leak into the indexed word.
 EM_DOT_RE = re.compile(r"\[((?:\x00\d+\x00|[^\[\]\x00\n]){1,32})\]\{\.\}")
 # A swatch label counts held inline code as one unit, as the template does.
+_SWATCH_COLOR = r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4}|red|orange|yellow|green|blue|purple|gray)"
+_MARKER_TOKEN = r"(?:circle-o|circle|diamond-o|diamond|triangle-o|triangle|square-o|square|cross|[●○◆◇▲△■□×]|[1-6])"
 COLOR_SWATCH_RE = re.compile(
-    r"\[((?:\x00\d+\x00|[^\[\]\x00\n]){0,64})\]"
-    r"\{#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\}"
+    rf"\[((?:\x00\d+\x00|[^\[\]\x00\n]){{0,64}})\]"
+    rf"\{{(?:{_SWATCH_COLOR}|:(?:m:)?{_MARKER_TOKEN}(?:{_SWATCH_COLOR})?)\}}"
 )
 RUBY_UNIT_RE = re.compile(
-    r"\[([^\[\]\n]{1,32})\](?:\^?\{([^.}\n]|[^}\n]{2,32})\}|\^\(([^)\n]{1,32})\))"
+    r"\[([^\[\]\n]{1,32})\](?:\^?\{([^#.:!@~$=}\n][^}\n]{0,31})\}|\^\(([^)\n]{1,32})\))"
 )
 RUBY_RUN_RE = re.compile(
-    r"(?:\[[^\[\]\n]{1,32}\](?:\^?\{(?:[^.}\n]|[^}\n]{2,32})\}|\^\([^)\n]{1,32}\)))+"
+    r"(?:\[[^\[\]\n]{1,32}\](?:\^?\{[^#.:!@~$=}\n][^}\n]{0,31}\}|\^\([^)\n]{1,32}\)))+"
 )
 
 # Fenced blocks and inline code spans, which prose-only rewrites must not

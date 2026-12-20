@@ -85,7 +85,7 @@ Chaos在排版上的想法很直接：作者按标准Markdown正常写文章，�
 7. **[文章元数据与内容控制](../front-matter-and-metadata/)**：`deprecated`（过时降权）、`searchHidden`（隐藏检索）、`noindex`（避免收录）、`series`（系列导航与时间线）与标题段落链接。
 8. **[全文检索与阅读交互](../search-and-reading-experience/)**：两层离线全文检索（支持繁简互通）、快捷键、打印注释与文末二维码、页面即时预渲染。
 9. **[引用外部数据：YouTube与X静态嵌入](../external-embeds/)**：响应式YouTube短代码与打印二维码降级，以及静态缓存零追踪脚本的X帖文卡片。
-10. **[行内色卡与独立语录卡片](../color-swatches-and-quotes/)**：`[label]{#hex}` / `[]{#hex}` 行内十六进制色卡，以及带出处右对齐署名的`{.quote}`语录卡片。
+10. **[行内色卡与独立语录卡片](../color-swatches-and-quotes/)**：`#hex`与命名和色行内色卡、`:`域分类记号（编号槽位与实空几何记号），以及带出处右对齐署名的`{.quote}`语录卡片。
 11. **[对谈与剧本：对话体排版](../dialogue-and-scripts/)**：基于定义列表与`{.dialogue}` / `{.dialogue .script}`的访谈与剧本版式。
 12. **[双语对照：两栏平行文本排版](../bilingual-parallel-text/)**：基于`{.bilingual}`（含`.even`与`.wide-ref`变体）的中外文平行对照与单栏防误选。
 13. **[米字格与注音：字词展示排版](../mizige-copybook/)**：`{.mizige}`朱砂米字格字帖与整词/跨格义训注音。

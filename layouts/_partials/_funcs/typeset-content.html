@@ -2,15 +2,18 @@
 Applies the theme's post-rendering text conventions to a block of rendered HTML.
 Shared by the HTML and feed pipelines so the two cannot drift.
 
- 1. Emphasis marks (着重号), color swatches, and ruby (義訓) annotations,
-    outside <pre> and <code>: [text]{.} becomes <em class="em-dot">text</em>
-    (degrading to plain <em> in feed readers without the theme's stylesheet);
-    [label]{#hex} becomes <span class="color-swatch"> holding an inline colour
-    chip (<span class="color-swatch-chip">) and the label, and []{#hex} a bare
-    chip; [base]{annotation},
-    [base]^{annotation} or [base]^(annotation) becomes standard HTML <ruby>
-    (<rb> is obsolete, so the base text is a bare child, and <rp> supplies the
-    parenthetical fallback "民国十八（一九二九）" when ruby is unsupported).
+ 1. Emphasis marks (着重号), color swatches, categorical markers, and ruby
+    (義訓) annotations, outside <pre> and <code>: [text]{.} becomes
+    <em class="em-dot">text</em> (degrading to plain <em> in feed readers
+    without the theme's stylesheet); `#` swatches ([label]{#hex} / {#color} and
+    []{#hex}) become <span class="color-swatch"> / <span class="color-swatch-chip">;
+    `:` categorical markers ([label]{:marker} / {:m:marker} and []{:marker})
+    canonicalize to data-shape chips (inline <svg> in HTML, Unicode fallback in
+    feeds); [base]{annotation}, [base]^{annotation} or [base]^(annotation)
+    becomes standard HTML <ruby> (<rb> is obsolete, so the base text is a bare
+    child, and <rp> supplies the parenthetical fallback "民国十八（一九二九）"
+    when ruby is unsupported). Brace-form ruby excludes the reserved ASCII
+    directive prefixes `# . : ! @ ~ $ =`.
 
  2. Spaces an author types between CJK and Latin runs (outside <pre> and
     <code>) are removed, so that CSS text-autospace can insert the proportional
@@ -181,19 +184,53 @@ the match can then run to the next "]...{...}" anywhere in the feed.
 {{- end -}}
 {{- $cjk := `[\x{4e00}-\x{9fff}\x{3400}-\x{4dbf}\x{3000}-\x{303f}\x{ff00}-\x{ffef}]` -}}
 {{- $cjkPunct := `[\x{3001}-\x{303f}\x{ff01}-\x{ff60}]` -}}
-{{- /* Color swatches: only 3/4/6/8-digit CSS hex colours are matched, to
-     avoid colliding with prose braces. A label is up to 64 units, a tag
-     counting as one so attributes do not eat into it; the second pass also
-     takes a held <code> placeholder as a unit. The chip is its own element
-     so its ::after (U+2060) binds it to the label or following token without
-     putting nowrap on the whole label. */ -}}
-{{- $hexColor := `#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})` -}}
-{{- $swatchLabelRE := printf `\[((?:[^\[\]<\n]|<[^>\n]*>){1,64})\]\{(%s)\}` $hexColor -}}
-{{- $swatchCodeLabelRE := printf `\[((?:[^\[\]<\x00\n]|<[^>\n]*>|\x00\x01[0-9]+\x00){1,64})\]\{(%s)\}` $hexColor -}}
-{{- $swatchOnlyRE := printf `\[\]\{(%s)\}` $hexColor -}}
-{{- $swatchLabelOut := `<span class="color-swatch" title="$2"><span class="color-swatch-chip" style="--swatch:$2" aria-hidden="true"></span>$1</span>` -}}
-{{- $swatchOnlyOut := `<span class="color-swatch-chip" style="--swatch:$1" title="$1" aria-hidden="true"></span>` -}}
-{{- $chipTag := `<span class="color-swatch-chip"[^>]*></span>` -}}
+{{- /* Color swatches and categorical markers:
+     - `#` domain (`[label]{#color}` / `[]{#color}`): plain square swatches
+       using 3/4/6/8-digit CSS hex colours or the 7 named theme colours.
+     - `:` domain (`[label]{:marker}` / `[]{:marker}`, short for `:m:`):
+       shaped categorical markers supporting both numbered qualitative slots
+       (`1`–`6`) and 9 classical geometric shapes (4 solid/open pairs plus
+       `cross`, by English name or Unicode glyph), each paired with a default
+       Chaos colour via `--swatch-default`; optional `#color` suffix overrides
+       `--swatch`.
+     - `.` domain is returned strictly to typography (`[text]{.}` emphasis dots).
+     - Ruby excludes reserved ASCII directive prefixes (`#.:!@~$=`).
+     Alpha hex (4/8 digits) runs before opaque hex (3/6 digits) and named
+     colours so only alpha chips take the screen checkerboard class
+     `.color-swatch-alpha`. A label is up to 64 units, a tag counting as one
+     so attributes do not eat into it; the second pass also takes a held
+     <code> placeholder as a unit. */ -}}
+{{- $alphaHex := `#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{4})` -}}
+{{- $opaqueHex := `#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})` -}}
+{{- $namedColor := `#(red|orange|yellow|green|blue|purple|gray)` -}}
+{{- $markerToken := `(?:circle-o|circle|diamond-o|diamond|triangle-o|triangle|square-o|square|cross|[●○◆◇▲△■□×]|[1-6])` -}}
+{{- $markerPrefix := `:(?:m:)?` -}}
+{{- $labelInner := `((?:[^\[\]<\n]|<[^>\n]*>){1,64})` -}}
+{{- $codeLabelInner := `((?:[^\[\]<\x00\n]|<[^>\n]*>|\x00\x01[0-9]+\x00){1,64})` -}}
+{{- $swatchRules := slice
+  (dict "p" (printf `(%s)` $alphaHex)
+        "l" `<span class="color-swatch" title="$2"><span class="color-swatch-chip color-swatch-alpha" style="--swatch:$2" aria-hidden="true"></span>$1</span>`
+        "o" `<span class="color-swatch-chip color-swatch-alpha" style="--swatch:$1" title="$1" aria-hidden="true"></span>`)
+  (dict "p" (printf `(%s)` $opaqueHex)
+        "l" `<span class="color-swatch" title="$2"><span class="color-swatch-chip" style="--swatch:$2" aria-hidden="true"></span>$1</span>`
+        "o" `<span class="color-swatch-chip" style="--swatch:$1" title="$1" aria-hidden="true"></span>`)
+  (dict "p" $namedColor
+        "l" `<span class="color-swatch"><span class="color-swatch-chip" style="--swatch:var(--swatch-$2)" aria-hidden="true"></span>$1</span>`
+        "o" `<span class="color-swatch-chip" style="--swatch:var(--swatch-$1)" aria-hidden="true"></span>`)
+  (dict "p" (printf `%s(%s)(%s)` $markerPrefix $markerToken $alphaHex)
+        "l" `<span class="color-swatch"><span class="color-swatch-chip color-swatch-alpha" data-marker="$2" style="--swatch:$3" aria-hidden="true"></span>$1</span>`
+        "o" `<span class="color-swatch-chip color-swatch-alpha" data-marker="$1" style="--swatch:$2" aria-hidden="true"></span>`)
+  (dict "p" (printf `%s(%s)(%s)` $markerPrefix $markerToken $opaqueHex)
+        "l" `<span class="color-swatch"><span class="color-swatch-chip" data-marker="$2" style="--swatch:$3" aria-hidden="true"></span>$1</span>`
+        "o" `<span class="color-swatch-chip" data-marker="$1" style="--swatch:$2" aria-hidden="true"></span>`)
+  (dict "p" (printf `%s(%s)%s` $markerPrefix $markerToken $namedColor)
+        "l" `<span class="color-swatch"><span class="color-swatch-chip" data-marker="$2" style="--swatch:var(--swatch-$3)" aria-hidden="true"></span>$1</span>`
+        "o" `<span class="color-swatch-chip" data-marker="$1" style="--swatch:var(--swatch-$2)" aria-hidden="true"></span>`)
+  (dict "p" (printf `%s(%s)` $markerPrefix $markerToken)
+        "l" `<span class="color-swatch"><span class="color-swatch-chip" data-marker="$2" aria-hidden="true"></span>$1</span>`
+        "o" `<span class="color-swatch-chip" data-marker="$1" aria-hidden="true"></span>`)
+-}}
+{{- $chipTag := `<span class="color-swatch-(?:chip(?: color-swatch-alpha)?|fallback)"[^>]*>(?:<svg[^>]*>.*?</svg>|[^<\n]{0,2})</span>` -}}
 {{- $labelSwatch := printf `<span class="color-swatch"[^>]*>%s(?:[^<\n]|</?(?:strong|em|del|mark|a|code|kbd|samp|b|i|s|u|sub|sup|ruby|rp|rt)\b[^>]*>)*</span>` $chipTag -}}
 
 {{- $out := slice -}}
@@ -247,7 +284,7 @@ the match can then run to the next "]...{...}" anywhere in the feed.
       {{- $seg = delimit $kOut "" -}}
     {{- end -}}
     {{- $hasEmDot := in $seg "]{.}" -}}
-    {{- $hasSwatch := in $seg "]{#" -}}
+    {{- $hasSwatch := or (in $seg "]{#") (in $seg "]{:") -}}
     {{- $holdCode := or $hasEmDot $hasSwatch -}}
     {{- $codes := slice -}}
     {{- $codeOut := slice -}}
@@ -280,16 +317,25 @@ the match can then run to the next "]...{...}" anywhere in the feed.
         {{- $prose = $prose | replaceRE `<p>(<em class="stage">[^<]{60,}</em>)</p>` `<p class="stage stage-scene">$1</p>` -}}
         {{- $prose = $prose | replaceRE (printf `<p>(<em class="stage">%s</em>)</p>` $stageInner) `<p class="stage">$1</p>` -}}
         {{- $prose = $prose | replaceRE (printf `<p class="stage-scene">(<em class="stage">%s</em>)</p>` $stageInner) `<p class="stage stage-scene">$1</p>` -}}
-        {{- /* Color swatches ([label]{#hex} or []{#hex}) run before ruby so
-             hex codes are not consumed as <rt> glosses. A label holding
-             <code> spans chunks here and is left whole for the pass below;
-             ruby cannot take it either, as its "]{#hex}" chunk has no "[". */ -}}
-        {{- $prose = $prose | replaceRE $swatchLabelRE $swatchLabelOut -}}
-        {{- $prose = $prose | replaceRE $swatchOnlyRE $swatchOnlyOut -}}
+        {{- /* Color swatches ([label]{#color}) and categorical markers
+             ([label]{:marker}, short for {:m:marker}) run before ruby so codes
+             and directives are not consumed as <rt> glosses. Alpha hex runs
+             before opaque hex and named colours; overrides run before bare
+             markers. A label holding <code> spans chunks here and is left
+             whole for the pass below; ruby cannot take it either, as its
+             "]{#..." / "]{:..." chunk has no "[". */ -}}
+        {{- if $hasSwatch -}}
+          {{- range $swatchRules -}}
+            {{- $prose = $prose | replaceRE (printf `\[%s\]\{%s\}` $labelInner .p) .l -}}
+            {{- $prose = $prose | replaceRE (printf `\[\]\{%s\}` .p) .o -}}
+          {{- end -}}
+        {{- end -}}
         {{- /* The bracketed text excludes "[" as well as "]", so a stray "["
              earlier on the line ("[注：[经]{工}") cannot become part of the
-             base. tools/build_search_index.py mirrors these patterns. */ -}}
-        {{- $prose = $prose | replaceRE `\[([^\[\]\n]{1,32})\]\^?\{([^.}\n]|[^}\n]{2,32})\}` $ruby -}}
+             base. Reserved ASCII directive prefixes (# . : ! @ ~ $ =) are
+             excluded from brace-form ruby; use [base]^(...) for literal
+             symbol-leading glosses. tools/build_search_index.py mirrors these. */ -}}
+        {{- $prose = $prose | replaceRE `\[([^\[\]\n]{1,32})\]\^?\{([^#.:!@~$=}\n][^}\n]{0,31})\}` $ruby -}}
         {{- $prose = $prose | replaceRE `\[([^\[\]\n]{1,32})\]\^\(([^)\n]{1,32})\)` $ruby -}}
         {{- if $strip -}}
           {{- range seq 2 -}}
@@ -324,9 +370,63 @@ the match can then run to the next "]...{...}" anywhere in the feed.
     {{- end -}}
     {{- $seg = delimit $codeOut "" -}}
     {{- if $hasSwatch -}}
-      {{- /* Swatch labels holding inline code ([`#hex`]{#hex}), with the
-           code held in placeholders as for [text]{.} below. */ -}}
-      {{- $seg = $seg | replaceRE $swatchCodeLabelRE $swatchLabelOut -}}
+      {{- /* Swatch and marker labels holding inline code ([`#hex`]{#hex},
+           [`42`]{:diamond}), with the code held in placeholders as for
+           [text]{.} below. */ -}}
+      {{- range $swatchRules -}}
+        {{- $seg = $seg | replaceRE (printf `\[%s\]\{%s\}` $codeLabelInner .p) .l -}}
+      {{- end -}}
+      {{- /* Canonicalize data-marker values (Unicode glyphs and slots 1-6)
+           to data-shape (plus data-slot="6" for the gray solid circle), emit
+           Unicode fallbacks in feeds, and inject vector <svg> for non-box
+           shapes in HTML. */ -}}
+      {{- if in $seg "data-marker=" -}}
+        {{- range slice
+          (dict "m" "●" "a" `data-shape="circle"`)
+          (dict "m" "○" "a" `data-shape="circle-o"`)
+          (dict "m" "◆" "a" `data-shape="diamond"`)
+          (dict "m" "◇" "a" `data-shape="diamond-o"`)
+          (dict "m" "▲" "a" `data-shape="triangle"`)
+          (dict "m" "△" "a" `data-shape="triangle-o"`)
+          (dict "m" "■" "a" `data-shape="square"`)
+          (dict "m" "□" "a" `data-shape="square-o"`)
+          (dict "m" "×" "a" `data-shape="cross"`)
+          (dict "m" "1" "a" `data-shape="circle-o"`)
+          (dict "m" "2" "a" `data-shape="diamond"`)
+          (dict "m" "3" "a" `data-shape="triangle"`)
+          (dict "m" "4" "a" `data-shape="square-o"`)
+          (dict "m" "5" "a" `data-shape="cross"`)
+          (dict "m" "6" "a" `data-shape="circle" data-slot="6"`)
+        -}}
+          {{- $seg = replace $seg (printf `data-marker="%s"` .m) .a -}}
+        {{- end -}}
+        {{- $seg = replace $seg `data-marker="` `data-shape="` -}}
+        {{- if $feed -}}
+          {{- range slice
+            (dict "s" "circle" "g" "●")
+            (dict "s" "circle-o" "g" "○")
+            (dict "s" "diamond" "g" "◆")
+            (dict "s" "diamond-o" "g" "◇")
+            (dict "s" "triangle" "g" "▲")
+            (dict "s" "triangle-o" "g" "△")
+            (dict "s" "square" "g" "■")
+            (dict "s" "square-o" "g" "□")
+            (dict "s" "cross" "g" "×")
+          -}}
+            {{- $seg = $seg | replaceRE (printf `<span class="color-swatch-chip(?: color-swatch-alpha)?" data-shape="%s"((?: data-slot="[0-9]+")?(?: style="[^"]*")?)[^>]*></span>` .s) (printf `<span class="color-swatch-fallback" data-shape="%s"$1 aria-hidden="true">%s</span>` .s .g) -}}
+          {{- end -}}
+        {{- else -}}
+          {{- range slice
+            (dict "s" "diamond" "body" `<polygon points="6,0.8 11.2,6 6,11.2 0.8,6" fill="currentColor"/>`)
+            (dict "s" "diamond-o" "body" `<polygon points="6,1.4 10.6,6 6,10.6 1.4,6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`)
+            (dict "s" "triangle" "body" `<polygon points="6,1.2 11.2,10.6 0.8,10.6" fill="currentColor"/>`)
+            (dict "s" "triangle-o" "body" `<polygon points="6,2.0 10.6,10.2 1.4,10.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`)
+            (dict "s" "cross" "body" `<path d="M2.2 2.2L9.8 9.8M9.8 2.2L2.2 9.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`)
+          -}}
+            {{- $seg = $seg | replaceRE (printf `(<span class="color-swatch-chip(?: color-swatch-alpha)?" data-shape="%s"[^>]*>)</span>` .s) (printf `${1}<svg viewBox="0 0 12 12" width="12" height="12" focusable="false">%s</svg></span>` .body) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
     {{- end -}}
     {{- if $hasEmDot -}}
       {{- /* Expand [text]{.} with <code> held in placeholders (counted as 1
@@ -432,9 +532,11 @@ the match can then run to the next "]...{...}" anywhere in the feed.
            cannot bind it twice. */ -}}
       {{- $inlineOpen := `strong|em|del|mark|a|b|i|s|u|sub|sup|code|kbd|samp` -}}
       {{- $shortRuby := `<ruby>(?:<(?:strong|em|del|mark|a|b|i|s|u)\b[^>]*>)*[^<\n]{1,15}(?:</(?:strong|em|del|mark|a|b|i|s|u)>)*<rp>[^<\n]*</rp><rt>[^<\n]*</rt><rp>[^<\n]*</rp></ruby>` -}}
+      {{- $shortTag := printf `<(?:%s)\b[^>]*>[^<\n]{1,15}</(?:%s)>` $inlineOpen $inlineOpen -}}
+      {{- $shortNestedTag := printf `<(?:%s)\b[^>]*>%s</(?:%s)>` $inlineOpen $shortTag $inlineOpen -}}
       {{- $leadUnit := printf `(?:%s|&[A-Za-z0-9#]+;|[^\s<])` $shortRuby -}}
-      {{- $bindUnit := printf `(?:%s|<(?:%s)\b[^>]*>[^<\n]{1,15}</(?:%s)>|%s)` $shortRuby $inlineOpen $inlineOpen $leadUnit -}}
-      {{- $chipParts := `(<span)( class="color-swatch-chip"[^>]*></span>)` -}}
+      {{- $bindUnit := printf `(?:%s|%s|%s|%s)` $shortRuby $shortNestedTag $shortTag $leadUnit -}}
+      {{- $chipParts := `(<span)( class="color-swatch-chip(?: color-swatch-alpha)?"[^>]*>(?:<svg[^>]*>.*?</svg>)?</span>)` -}}
       {{- $bound := "<span class=\"color-swatch-bind\">${2}\x00\x05${3}" -}}
       {{- $seg = $seg | replaceRE (printf `()%s(%s)` $chipParts $bindUnit) (printf "%s${4}</span>" $bound) -}}
       {{- $seg = $seg | replaceRE (printf `()%s((?:<(?:%s)\b[^>]*>)+)(%s)` $chipParts $inlineOpen $leadUnit) (printf "${4}%s${5}</span>" $bound) -}}

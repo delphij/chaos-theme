@@ -201,6 +201,8 @@ webfontsCodepoints = '码点'
 disclosuresLabel = '折叠内容'
 expandAllDetails = '全部展开'
 collapseAllDetails = '全部收起'
+printCollapsedHint = '（打印时已收起，详见在线版）'
+printCollapsedTooltip = '打印时默认收起，展开后可一并打印'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

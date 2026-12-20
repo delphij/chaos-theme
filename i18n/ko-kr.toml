@@ -202,6 +202,8 @@ webfontsCodepoints = '코드포인트'
 disclosuresLabel = '접힌 내용'
 expandAllDetails = '모두 펼치기'
 collapseAllDetails = '모두 접기'
+printCollapsedHint = ' (인쇄 시 접힘, 온라인 판 참조)'
+printCollapsedTooltip = '인쇄 시 기본적으로 접힙니다. 펼치면 함께 인쇄됩니다'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

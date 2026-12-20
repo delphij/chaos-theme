@@ -807,6 +807,16 @@
     --alert-caution-bg: light-dark(#F4F1FC, #211B26);      /* Tint of 菖蒲色 */
     --alert-caution-border: light-dark(#674196, #A59ACA);  /* 菖蒲色 Shōbu-iro / 藤紫 Fuji-murasaki */
 
+    /* Inline swatch named palette (mapped to Chaos traditional colours so
+       categorical markers adapt cleanly to light mode, dark mode, and print). */
+    --swatch-red: var(--primary);                          /* 蘇芳 Suō / 退紅 Arazome */
+    --swatch-orange: var(--alert-important-border);        /* 柿茶 Kaki-cha / 伽羅色 Kyara-iro */
+    --swatch-yellow: light-dark(#B87D00, #E2B93B);         /* 山吹 Yamabuki-derived (>= 3.3:1 on paper) */
+    --swatch-green: var(--alert-tip-border);               /* 千歳緑 Chitose-midori / 薄青 Usu-ao */
+    --swatch-blue: var(--accent);                          /* 藍色 Ai-iro / 浅縹 Asa-hanada */
+    --swatch-purple: var(--alert-caution-border);          /* 菖蒲色 Shōbu-iro / 藤紫 Fuji-murasaki */
+    --swatch-gray: var(--muted);                           /* 墨 Sumi / muted grey */
+
     /* Syntax highlighting: GitHub's roles, and hues near its Primer palette,
        in traditional colours. syntax.css maps Chroma's token classes onto
        these roles. Each ink clears 4.5:1 on --code-bg and on a highlighted

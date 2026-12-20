@@ -202,6 +202,8 @@ webfontsCodepoints = 'codepoints'
 disclosuresLabel = 'Collapsible sections'
 expandAllDetails = 'Expand all'
 collapseAllDetails = 'Collapse all'
+printCollapsedHint = ' (collapsed in print; see online version)'
+printCollapsedTooltip = 'Collapsed in print by default; expand to include when printing'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]
