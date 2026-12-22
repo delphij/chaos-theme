@@ -1648,6 +1648,193 @@
     }
   }
 
+  /* Share bar after the post footer and the selection popover
+     (post-share.html, modules/share.js): rows of quiet icon controls, links
+     and buttons alike, in the metadata's muted colour. */
+  .post-share,
+  .selection-share {
+    .post-share-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      /* A control row, not prose: drop the article list markers and the
+         spacing prose.css puts between list items (li + li), which would
+         lift the first item above the rest. */
+      > li {
+        margin: 0;
+
+        &::before {
+          content: none;
+        }
+      }
+
+      > li[hidden] {
+        display: none;
+      }
+    }
+
+    .post-share-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition: color var(--transition-fast), background-color var(--transition-fast);
+
+      /* Comfortable touch targets where there is no pointer to aim. */
+      @media (pointer: coarse) {
+        width: 44px;
+        height: 44px;
+      }
+
+      &:hover,
+      &:focus-visible {
+        color: var(--primary);
+        background-color: var(--paper);
+      }
+
+      &.copied {
+        color: var(--alert-tip-border);
+      }
+
+      &.failed {
+        color: var(--alert-warning-border);
+      }
+
+      @media (forced-colors: active) {
+        color: LinkText;
+      }
+    }
+
+    /* Copy feedback: the link glyph gives way to a tick (or a cross), and a
+       bubble above the button repeats the label share.js has just set
+       ("Copied!" / "Copy failed") for the 2 s the state lasts. */
+    [data-share="copy"] {
+      position: relative;
+
+      .post-share-icon {
+        display: inline-flex;
+      }
+
+      .post-share-icon-copied,
+      .post-share-icon-failed,
+      &:is(.copied, .failed) .post-share-icon:first-child {
+        display: none;
+      }
+
+      &.copied .post-share-icon-copied,
+      &.failed .post-share-icon-failed {
+        display: inline-flex;
+      }
+
+      &::after {
+        content: attr(aria-label);
+        position: absolute;
+        bottom: calc(100% + 6px);
+        left: 50%;
+        translate: -50% 0;
+        padding: 3px 8px;
+        font-size: var(--text-xs);
+        line-height: 1.4;
+        white-space: nowrap;
+        color: var(--heading);
+        background: var(--surface);
+        border: var(--border);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-dialog);
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+      }
+
+      &:is(.copied, .failed)::after {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        &:is(.copied, .failed) .post-share-icon {
+          animation: post-share-pop 0.35s ease-out;
+        }
+
+        &:is(.copied, .failed)::after {
+          animation: post-share-toast 2s ease-out forwards;
+        }
+      }
+    }
+  }
+
+  .post-share {
+    margin: 1.5em 0;
+  }
+
+  /* Floats over the article beside a text selection. Placed by share.js
+     through translate from the viewport's top-left corner. */
+  .selection-share {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--z-overlay);         /* Above the TOC pill it may cover */
+    padding: 4px;
+    background: var(--surface);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-dialog);
+    /* Never wider than the screen: on a phone, nine 44px targets wrap to a
+       second row instead (share.js keeps the same margin either side). */
+    max-width: calc(100dvw - 16px);
+
+    &[hidden] {
+      display: none;
+    }
+
+    .post-share-list {
+      justify-content: center;
+      gap: 2px;
+    }
+
+    /* Touch: docked bottom-centre, on the TOC pill's baseline, clear of the
+       system selection menu and handles, which surround the selection on
+       whichever side the system picks (share.js leaves it unplaced). */
+    @media (pointer: coarse) {
+      top: auto;
+      bottom: calc(var(--gutter) + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      translate: -50% 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: selection-share-in 0.15s ease-out;
+    }
+  }
+
+  @keyframes selection-share-in {
+    from { opacity: 0; }
+  }
+
+  @keyframes post-share-pop {
+    0% { scale: 0.4; opacity: 0; }
+    60% { scale: 1.2; opacity: 1; }
+    100% { scale: 1; }
+  }
+
+  @keyframes post-share-toast {
+    0% { opacity: 0; translate: -50% 4px; }
+    12%, 80% { opacity: 1; translate: -50% 0; }
+    100% { opacity: 0; translate: -50% 0; }
+  }
+
   /* ==========================================================================
      COMPONENTS - SERIES NAVIGATION PANEL
      End-of-article series directory card matching the TOC and code-vars
@@ -3084,6 +3271,8 @@
     .code-vars-panel,
     .code-var-tooltip,
     .series-nav,
+    .post-share,
+    .selection-share,
     .details-bar,
     .toc-details-card,
     button {

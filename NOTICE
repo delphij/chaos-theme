@@ -24,6 +24,13 @@ Location: layouts/_partials/remark.html
 Website: https://remark42.com/
 The embed loader script is used to integrate the Remark42 commenting system.
 
+Simple Icons (brand icon paths)
+Released under the CC0 1.0 Universal Public Domain Dedication
+Location: layouts/_partials/icon-share.html
+Website: https://simpleicons.org/
+The Facebook, X, Threads, Reddit, LinkedIn, Bluesky, Telegram and Weibo marks
+in the share bar. The marks themselves remain trademarks of their owners.
+
 instant.page
 Copyright (c) 2019-2023 Alexandre Dieulot
 Licensed under the MIT License

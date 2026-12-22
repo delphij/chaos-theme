@@ -28,6 +28,24 @@ here.
 
 ## [Unreleased]
 
+### Added
+
+- **Share bar (`[params.share] enable = true`)**: an opt-in row of share
+  controls after the post footer, with Facebook, X, Threads, Reddit, Telegram,
+  email, copy-link and the system share sheet (`navigator.share`, shown only
+  where supported) by default, plus LinkedIn, Bluesky and Weibo on request. `networks` sets the targets and their order, and front matter
+  `share = false` hides the bar on one page. Each network is a plain link to
+  its own share page, so no third-party script is loaded. Copying swaps
+  the link icon for a tick with a brief "Copied!" bubble (no motion under
+  `prefers-reduced-motion`); the bar is hidden in print.
+- **Share a text selection (`[params.share] selection = true`)**: selecting
+  text in an article raises a small popover that shares the quote, wrapped
+  in the language's quotation marks and cut to 180 characters, to the bar's
+  networks that can carry text, or copies the quote with the link. It sits
+  above the selection, or below it on touch screens where the system's own
+  selection menu is above, follows it on scroll, and closes on Escape or when
+  the selection is cleared. Brand icons are from Simple Icons (CC0).
+
 ## [1.8.0] - 2026-12-19
 
 Upgrades vendored Mermaid to `13.0.0` (DOM-free Canvas 2D SVG pipeline,

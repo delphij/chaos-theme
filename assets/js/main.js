@@ -25,6 +25,7 @@ import { initTagCounts } from './modules/tag-counts.js';
 import { initVerticalSheets } from './modules/vertical-sheets.js';
 import { initTabs } from './modules/tabs.js';
 import { initDetailsToggle } from './modules/details-toggle.js';
+import { initShare } from './modules/share.js';
 import { CONTENT_APPENDED_EVENT } from './modules/events.js';
 
 initTheme();
@@ -45,6 +46,7 @@ initLightbox();
 initTaskLists();
 initSidebar();
 initTagCounts();
+initShare();
 
 document.addEventListener(CONTENT_APPENDED_EVENT, ({ detail }) => {
   const root = detail?.root;
