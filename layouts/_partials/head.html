@@ -63,7 +63,7 @@
     {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .Permalink site.Title | safeHTML }}
   {{ end -}}
 {{ end -}}
-{{ if and (eq .Kind "page") site.Params.remarkURL -}}
+{{ if partial "_funcs/has-comments.html" . -}}
 <link rel="preconnect" href="{{ site.Params.remarkURL }}">
 {{ end -}}
 {{ partial "schema.html" . }}

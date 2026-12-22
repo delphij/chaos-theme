@@ -25,7 +25,7 @@
   {{- with partial "_funcs/get-qr-style.html" .Permalink }}
   <div class="print-only print-permalink" style="{{ . }}">
     <p>
-      <span>{{ T (cond (not site.Params.remarkURL) "printPermalink" "printPermalinkDiscuss") }}</span>
+      <span>{{ T (cond (partial "_funcs/has-comments.html" $) "printPermalinkDiscuss" "printPermalink") }}</span>
       {{- with site.Title }}
       <span>{{ . }}</span>
       {{- end }}

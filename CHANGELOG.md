@@ -28,6 +28,13 @@ here.
 
 ## [Unreleased]
 
+### Added
+
+- `comments = false` in front matter hides the Remark42 thread on a page,
+  along with everything that points to it: the "join the discussion" link on
+  list pages, the RSS `<comments>` element, the footer attribution, the
+  preconnect hint, and the print caption's invitation to discuss.
+
 ## [1.8.0] - 2026-12-19
 
 Upgrades vendored Mermaid to `13.0.0` (DOM-free Canvas 2D SVG pipeline,

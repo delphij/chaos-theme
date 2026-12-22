@@ -74,7 +74,9 @@
       <category>{{ . }}</category>
         {{- end }}
       {{- end }}
+      {{- if ne .Params.comments false }}
       <comments>{{ .Permalink }}#comments</comments>
+      {{- end }}
       <description>{{ "<![CDATA[" | safeHTML }}{{ partial "_funcs/typeset-content.html" (dict "content" .Summary "stripOrphanFootnotes" true) | safeHTML }}{{ "]]>" | safeHTML }}</description>
       <content:encoded>{{ "<![CDATA[" | safeHTML }}{{ partial "_funcs/typeset-content.html" (dict "content" .Content "feed" true) | safeHTML }}{{ "]]>" | safeHTML }}</content:encoded>
     </item>

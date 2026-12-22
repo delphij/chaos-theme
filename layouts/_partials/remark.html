@@ -1,7 +1,8 @@
 {{- /*
 Integrates Remark42 comment system if enabled in site configuration.
 
-Requires site.Params.remarkURL to be set. Optional parameters:
+Requires site.Params.remarkURL to be set; a page opts out with `comments: false`
+in front matter (see _funcs/has-comments.html). Optional parameters:
 - remarkSiteId (default: "remark")
 - remarkLocale (default: "zh")
 - remarkNoFooter (default: "true")
@@ -11,6 +12,7 @@ Requires site.Params.remarkURL to be set. Optional parameters:
 @example: {{ partial "remark.html" . }}
 */}}
 
+{{- if partial "_funcs/has-comments.html" . }}
 {{- with site.Params.remarkURL }}
 {{- $siteId := site.Params.remarkSiteId | default "remark" }}
 {{- /* Remark42 takes a bare language code ("zh", "en", "ja"), so derive it
@@ -24,4 +26,5 @@ Requires site.Params.remarkURL to be set. Optional parameters:
 <script>var remark_config = { host: '{{ . }}', site_id: '{{ $siteId }}', locale: '{{ $locale }}', no_footer: '{{ $noFooter }}', theme: (function(m){return m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light'})(document.querySelector('meta[name="color-scheme"]')?.content) };</script>
 <script>!function(e,n){for(var o=0;o<e.length;o++){var r=n.createElement("script"),c=".js",d=n.head||n.body;"noModule"in r?(r.type="module",c=".mjs"):r.async=!0,r.defer=!0,r.src=remark_config.host+"/web/"+e[o]+c,d.appendChild(r)}}(remark_config.components||["embed"],document);</script>
 <div id="comments"><div id="remark42"></div></div>
+{{- end }}
 {{- end }}

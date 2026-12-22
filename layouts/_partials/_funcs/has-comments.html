@@ -1,0 +1,12 @@
+{{- /*
+Reports whether a page shows the comment thread: the site has Remark42
+configured (site.Params.remarkURL) and the page has not opted out with
+`comments: false` in front matter. Every place that renders the thread, links
+to it or mentions it asks this, so an opted-out page carries no trace of it.
+
+@context {page} The current page context.
+@returns {bool}
+
+@example: {{ if partial "_funcs/has-comments.html" . }}…{{ end }}
+*/ -}}
+{{- return (and (eq .Kind "page") site.Params.remarkURL (ne .Params.comments false) | default false) -}}
