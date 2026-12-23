@@ -109,6 +109,10 @@ function initSelectionShare(template, body) {
   pop.hidden = true;
   document.body.append(pop);
   revealNative(pop);
+  if (!pop.querySelector('li:not([hidden])')) {
+    pop.remove();
+    return;
+  }
   initToolbarFallback(pop);
 
   const format = pop.dataset.quoteFormat || '%s';

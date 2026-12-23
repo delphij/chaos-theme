@@ -1690,7 +1690,10 @@
       color: var(--muted);
       text-decoration: none;
       cursor: pointer;
-      transition: color var(--transition-fast), background-color var(--transition-fast);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: color var(--transition-fast), background-color var(--transition-fast);
+      }
 
       /* Comfortable touch targets where there is no pointer to aim. */
       @media (pointer: coarse) {
@@ -1789,6 +1792,10 @@
 
   .post-share {
     margin: 1.5em 0;
+
+    &:not(:has(> .post-share-list > li:not([hidden]))) {
+      display: none;
+    }
   }
 
   /* Floats over the article beside a text selection. Placed by share.js

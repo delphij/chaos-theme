@@ -31,36 +31,33 @@ a page.
 {{- $cfg := site.Params.share -}}
 {{- if and $cfg $cfg.enable (ne .Params.share false) -}}
   {{- $raw := $cfg.networks | default (slice "facebook" "x" "threads" "reddit" "telegram" "email" "copy" "native") -}}
-  {{- $valid := slice "facebook" "x" "threads" "reddit" "linkedin" "bluesky" "telegram" "weibo" "email" "copy" "native" -}}
+  {{- /* Brand names are not translated, except where a language has its own
+         name for the service (see the shareWeibo key). */ -}}
+  {{- $names := dict
+    "facebook" "Facebook"
+    "x" "X"
+    "threads" "Threads"
+    "reddit" "Reddit"
+    "linkedin" "LinkedIn"
+    "bluesky" "Bluesky"
+    "telegram" "Telegram"
+    "weibo" (T "shareWeibo")
+  -}}
   {{- $barItems := slice -}}
   {{- $selItems := slice -}}
   {{- range $raw -}}
     {{- $n := lower (string .) -}}
-    {{- if and (in $valid $n) (not (in $barItems $n)) -}}
+    {{- if and (or (isset $names $n) (in (slice "email" "copy" "native") $n)) (not (in $barItems $n)) -}}
       {{- $barItems = $barItems | append $n -}}
       {{- if not (in (slice "facebook" "linkedin") $n) -}}
         {{- $selItems = $selItems | append $n -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- $hasSel := and $cfg.selection (gt (len $selItems) 0) -}}
-  {{- if or (gt (len $barItems) 0) $hasSel -}}
+  {{- if gt (len $barItems) 0 -}}
     {{- $url := .Permalink -}}
     {{- $title := .Title | plainify | htmlUnescape -}}
-    {{- /* Brand names are not translated, except where a language has its own
-           name for the service (see the shareWeibo key). */ -}}
-    {{- $names := dict
-      "facebook" "Facebook"
-      "x" "X"
-      "threads" "Threads"
-      "reddit" "Reddit"
-      "linkedin" "LinkedIn"
-      "bluesky" "Bluesky"
-      "telegram" "Telegram"
-      "weibo" (T "shareWeibo")
-    -}}
     {{- $ctx := dict "url" $url "title" $title "names" $names -}}
-    {{- if gt (len $barItems) 0 }}
 <div class="post-share" role="group" aria-label="{{ T "shareThisPost" }}">
   <ul class="post-share-list">
     {{- $hrefs := partial "_funcs/get-share-hrefs.html" (dict "url" $url "text" $title "subject" $title) }}
@@ -69,8 +66,7 @@ a page.
     {{- end }}
   </ul>
 </div>
-    {{- end }}
-    {{- if $hasSel }}
+    {{- if and $cfg.selection (gt (len $selItems) 0) }}
     {{- /* Cloned by share.js when a reader selects text in the article.
            __CHAOS_SHARE_QUOTE__ stands for the quoted selection in each href;
            the quote is wrapped as shareQuote says, its %s replaced by text. */}}
