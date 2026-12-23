@@ -309,6 +309,7 @@ noindex = false                        # Set true to exclude from search engines
 robots = ""                            # Explicit meta robots override (e.g. "noindex, follow")
 schemaType = ""                        # Override JSON-LD @type (e.g. "Article", "TechArticle")
 build = { list = 'never' }             # Hugo built-in: publish the page but keep it out of every list
+comments = false                       # Hide the Remark42 thread (and links to it) on this page
 
 # Sharing (optional)
 # share = false                        # Hide the share bar and selection popover on this page

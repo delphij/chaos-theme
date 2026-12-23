@@ -14,5 +14,5 @@ Shows Remark42 attribution on individual article pages when Remark42 is enabled.
 {{- else if not .Params.license -}}
   {{- $copyright = site.Copyright -}}
 {{- end -}}
-{{- with $copyright }}{{ time.Now.Year }} {{ . | markdownify | safeHTML }} | {{ end }}{{ T "poweredBy" | safeHTML }}{{ if and (eq .Kind "page") site.Params.remarkURL }} {{ T "remarkAttribution" | safeHTML }}{{ end }}
+{{- with $copyright }}{{ time.Now.Year }} {{ . | markdownify | safeHTML }} | {{ end }}{{ T "poweredBy" | safeHTML }}{{ if partial "_funcs/has-comments.html" . }} {{ T "remarkAttribution" | safeHTML }}{{ end }}
 

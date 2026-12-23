@@ -31,7 +31,7 @@ Accepts either a page directly or a dict `{ page, showPinned }`.
   </div>
   {{- /* A truncated summary leads on to the rest of the post; a complete one
          has nothing more to read, so it jumps straight to #comments when
-         comments are enabled (and is omitted otherwise). Visually hidden
+         the post has comments (and is omitted otherwise). Visually hidden
          context keeps the accessible name starting with the visible label
          (WCAG 2.5.3 Label in Name) while disambiguating links in a screen
          reader's link list. */}}
@@ -39,7 +39,7 @@ Accepts either a page directly or a dict `{ page, showPinned }`.
   <div class="post-more">
     <a class="read-more" href="{{ $page.RelPermalink }}">{{ T "readMore" }}<span class="sr-only">{{ T "labelColon" }}{{ $page.LinkTitle }}</span></a>
   </div>
-  {{- else if site.Params.remarkURL }}
+  {{- else if partial "_funcs/has-comments.html" $page }}
   <div class="post-more">
     <a class="read-more" href="{{ $page.RelPermalink }}#comments">{{ T "joinDiscussion" }}<span class="sr-only">{{ T "labelColon" }}{{ $page.LinkTitle }}</span></a>
   </div>
