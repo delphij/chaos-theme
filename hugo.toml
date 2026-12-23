@@ -41,6 +41,19 @@
   # remarkLocale = "zh"
   # remarkNoFooter = "true"
 
+  # Share bar at the end of each article (optional, disabled by default).
+  # Plain links to each network's own share page: no third-party script.
+  # `networks` picks the targets and their order; also available: "linkedin",
+  # "bluesky", "weibo". "copy" copies the permalink, and "native"
+  # opens the system share sheet where the browser has one. Front matter
+  # `share = false` hides it on one page. `selection = true` adds a popover
+  # beside any text a reader selects in the article, sharing the quote to the
+  # same networks (less facebook and linkedin, which cannot carry text).
+  # [params.share]
+  #   enable = true
+  #   networks = ["facebook", "x", "threads", "reddit", "telegram", "email", "copy", "native"]
+  #   selection = false
+
   # Timestamp display control (optional)
   # Controls whether post timestamps display hours and minutes (HH:MM).
   # Site-wide. By default (omitted or "auto"), shows HH:MM only if the dated

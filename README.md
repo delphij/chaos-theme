@@ -260,6 +260,19 @@ hasCJKLanguage = true
   #   sameAs = ["https://github.com/example"]
   #   knowsAbout = ["Topic"]
 
+  # Share bar at the end of each article (optional, disabled by default).
+  # Plain links to each network's own share page: no third-party script.
+  # `networks` picks the targets and their order; also available: "linkedin",
+  # "bluesky", "weibo". "copy" copies the permalink, and "native"
+  # opens the system share sheet where the browser has one. Front matter
+  # `share = false` hides it on one page. `selection = true` adds a popover
+  # beside any text a reader selects in the article, sharing the quote to the
+  # same networks (less facebook and linkedin, which cannot carry text).
+  # [params.share]
+  #   enable = true
+  #   networks = ["facebook", "x", "threads", "reddit", "telegram", "email", "copy", "native"]
+  #   selection = false
+
   # Client-side full-text search (optional, disabled by default)
   [params.search]
     enable = true                      # Enable search button and '/' hotkey
@@ -288,6 +301,7 @@ author = 'Author Name'                 # Optional per-page author (string or { n
 license = 'Public domain'              # Optional per-page license note shown in post footer & Atom <rights>; also hides the site copyright in the page footer
 licenseURL = 'https://creativecommons.org/publicdomain/zero/1.0/' # Optional per-page <link rel="license"> & JSON-LD license; "" omits it, and so does a `license` note without one
 copyright = '© Author Name'            # Optional per-page footer copyright (markdown); "" omits it
+share = false                          # Hide the share bar on this page (see [params.share])
 
 # Indexing & Deprecation controls (optional)
 deprecated = false                     # Set true to demote in on-site search and display [Deprecated] badge

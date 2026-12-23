@@ -19,6 +19,7 @@
          of notes, ahead of the post footer (print-footnotes.js). */}}
   <div id="print-references" class="print-only" data-heading="{{ T "printReferences" }}"></div>
   {{- partial "post-footer.html" . -}}
+  {{- partial "post-share.html" . -}}
   {{- /* Paper has no address bar: the permalink, as a QR code and in full,
          captioned with what scanning it is for, and the site's name, which
          print shows nowhere else (see _funcs/get-qr-style.html). */}}

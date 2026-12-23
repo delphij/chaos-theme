@@ -1,0 +1,27 @@
+{{- /* Returns a dict from share target to its share-page URL, for the share
+       bar and the selection popover (post-share.html).
+
+       @param {string} url     The page's permalink.
+       @param {string} text    What to share: the page title for the bar, a
+                               placeholder that share.js swaps for the quoted
+                               selection in the popover.
+       @param {string} subject The email subject (always the page title).
+
+       facebook and linkedin take the URL alone and read everything else from
+       the page's Open Graph tags, so they ignore `text`; the popover leaves
+       them out. mailto: is not form-encoded: a "+" would stay a plus sign in
+       the mail client, so spaces there are %20. */ -}}
+{{- $url := .url -}}
+{{- $text := .text -}}
+{{- $mailto := printf "mailto:?subject=%s&body=%s" (urlquery .subject) (urlquery (printf "%s\n\n%s" $text $url)) | replaceRE `\+` "%20" -}}
+{{- return dict
+  "facebook" (printf "https://www.facebook.com/sharer/sharer.php?%s" (querify "u" $url))
+  "x" (printf "https://x.com/intent/post?%s" (querify "url" $url "text" $text))
+  "threads" (printf "https://www.threads.com/intent/post?%s" (querify "url" $url "text" $text))
+  "reddit" (printf "https://www.reddit.com/submit?%s" (querify "url" $url "title" $text))
+  "linkedin" (printf "https://www.linkedin.com/sharing/share-offsite/?%s" (querify "url" $url))
+  "bluesky" (printf "https://bsky.app/intent/compose?%s" (querify "text" (printf "%s %s" $text $url)))
+  "telegram" (printf "https://t.me/share/url?%s" (querify "url" $url "text" $text))
+  "weibo" (printf "https://service.weibo.com/share/share.php?%s" (querify "url" $url "title" $text))
+  "email" $mailto
+-}}

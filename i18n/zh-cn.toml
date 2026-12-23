@@ -134,6 +134,19 @@ copyCode = '复制'
 copiedCode = '已复制'
 copyFailed = '复制失败'
 copyHeadingLink = '复制本节链接'
+# Share bar at the end of an article (post-share.html). shareOn takes the
+# network's name; shareWeibo is that name where the language has its own.
+shareThisPost = '分享本文'
+shareOn = '分享到{{ .Network }}'
+shareByEmail = '通过电子邮件分享'
+copyLink = '复制链接'
+shareNative = '分享…'
+shareWeibo = '微博'
+# Selection popover (share.selection): its toolbar label, how a quote is
+# wrapped when shared (.Text is the selected text), and its copy button.
+shareSelection = '分享选中的文字'
+shareQuote = '「{{ .Text }}」'
+copyQuote = '复制引文与链接'
 codeVarsTitle = '示例参数'
 codeVarsHint = '修改后同步更新代码块与行内代码'
 codeVarsUrlNotice = '以下参数来自链接，非作者原文。'

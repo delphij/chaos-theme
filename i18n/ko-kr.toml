@@ -134,6 +134,19 @@ copyCode = '복사'
 copiedCode = '복사됨'
 copyFailed = '복사 실패'
 copyHeadingLink = '이 섹션 링크 복사'
+# Share bar at the end of an article (post-share.html). shareOn takes the
+# network's name; shareWeibo is that name where the language has its own.
+shareThisPost = '이 글 공유'
+shareOn = '{{ .Network }}에 공유'
+shareByEmail = '이메일로 공유'
+copyLink = '링크 복사'
+shareNative = '공유…'
+shareWeibo = '웨이보'
+# Selection popover (share.selection): its toolbar label, how a quote is
+# wrapped when shared (.Text is the selected text), and its copy button.
+shareSelection = '선택한 텍스트 공유'
+shareQuote = '“{{ .Text }}”'
+copyQuote = '인용문과 링크 복사'
 codeVarsTitle = '코드 매개변수'
 codeVarsHint = '수정 사항은 코드 블록과 인라인 코드에 반영됩니다'
 codeVarsUrlNotice = '아래 매개변수는 링크에서 불러온 값이며 원문의 기본값이 아닙니다.'

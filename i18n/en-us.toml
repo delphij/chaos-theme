@@ -134,6 +134,19 @@ copyCode = 'Copy'
 copiedCode = 'Copied!'
 copyFailed = 'Copy failed'
 copyHeadingLink = 'Copy link to section'
+# Share bar at the end of an article (post-share.html). shareOn takes the
+# network's name; shareWeibo is that name where the language has its own.
+shareThisPost = 'Share this post'
+shareOn = 'Share on {{ .Network }}'
+shareByEmail = 'Share by email'
+copyLink = 'Copy link'
+shareNative = 'Share…'
+shareWeibo = 'Weibo'
+# Selection popover (share.selection): its toolbar label, how a quote is
+# wrapped when shared (.Text is the selected text), and its copy button.
+shareSelection = 'Share selected text'
+shareQuote = '“{{ .Text }}”'
+copyQuote = 'Copy quote and link'
 codeVarsTitle = 'Code parameters'
 codeVarsHint = 'Edits update code blocks and inline code'
 codeVarsUrlNotice = 'Parameters below were loaded from the link, not the original article.'

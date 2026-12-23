@@ -104,6 +104,11 @@ enableGitInfo = false
   [params.author]
     name = 'Chaos'
 
+  [params.share]
+    enable = true
+    networks = ['facebook', 'x', 'threads', 'reddit', 'telegram', 'bluesky', 'weibo', 'email', 'copy', 'native']
+    selection = true
+
   [params.search]
     enable = true
 
