@@ -55,6 +55,14 @@ here.
   the footer attribution, the preconnect hint, and the print caption's
   invitation to discuss.
 
+### Changed
+
+- **Upgraded vendored polyxslt to `1.1.2`**: Replaces `1.1.1` with
+  linear-time JavaScript MIME matching in auto mode (preventing quadratic
+  regex backtracking) and fixes stalls on external `<script>` elements
+  with whitespace-only `type` or trailing-whitespace `language`
+  attributes.
+
 ### Fixed
 
 - **Stray comment links and Remark42 hints**: Omitted RSS `<comments>`
