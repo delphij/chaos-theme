@@ -106,7 +106,10 @@ enableGitInfo = false
 
   [params.share]
     enable = true
-    networks = ['facebook', 'x', 'threads', 'reddit', 'telegram', 'bluesky', 'weibo', 'email', 'copy', 'native']
+    # Defaults to all 11 supported targets; set `networks` to reorder/subset,
+    # `exclude` to drop specific targets, or `desktopNative = false` to show
+    # the system share button only on touch-primary devices.
+    networks = ['facebook', 'x', 'threads', 'reddit', 'linkedin', 'bluesky', 'telegram', 'weibo', 'email', 'copy', 'native']
     selection = true
 
   [params.search]

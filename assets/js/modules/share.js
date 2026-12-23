@@ -21,6 +21,9 @@ const GAP = 8;
 // How long after a press on the popover a collapsing selection is taken to
 // be that press's doing (a tap can clear the selection before its click).
 const PRESS_GRACE = 800;
+// Touch-primary devices collapse per-network links to native share (+ copy)
+// when navigator.share is available.
+const touchOnly = window.matchMedia('(hover: none) and (pointer: coarse)');
 
 const setLabel = (el, label) => {
   el.title = label;
@@ -31,11 +34,34 @@ const setLabel = (el, label) => {
   }
 };
 
-// The system share sheet is progressive enhancement: its item ships hidden
-// and is revealed only where the browser can open one.
-function revealNative(root) {
-  if (typeof navigator.share !== 'function') return;
-  root.querySelector('[data-share="native"]')?.closest('li')?.removeAttribute('hidden');
+// The system share sheet is progressive enhancement: its item ships hidden.
+// When per-network links are present, touch-primary screens with
+// navigator.share swap those links for "native" (keeping "copy" if enabled);
+// on desktop, "native" stays available unless `data-native-touch-only` is set
+// (`[params.share] desktopNative = false`). Without per-network links,
+// "native" appears wherever navigator.share is available.
+function initTargets(root, onSync) {
+  const hasNative = typeof navigator.share === 'function';
+  const nativeItem = root.querySelector('[data-share="native"]')?.closest('li');
+  if (!hasNative || !nativeItem) return;
+
+  const networkItems = [...root.querySelectorAll('a[data-share]')]
+    .map(a => a.closest('li'))
+    .filter(Boolean);
+  if (!networkItems.length) {
+    nativeItem.hidden = false;
+    return;
+  }
+
+  const touchOnlyNative = root.hasAttribute('data-native-touch-only');
+  const sync = () => {
+    const useNative = touchOnly.matches;
+    nativeItem.hidden = touchOnlyNative && !useNative;
+    for (const li of networkItems) li.hidden = useNative;
+    onSync?.();
+  };
+  sync();
+  touchOnly.addEventListener('change', sync);
 }
 
 async function nativeShare(data) {
@@ -72,10 +98,10 @@ const truncate = text => {
 const normalizeSelection = str => str.replace(/\s+/g, ' ').trim();
 
 // Roving-tabindex fallback for browsers without native focusgroup support.
-function initToolbarFallback(pop) {
-  if ('focusGroup' in HTMLElement.prototype) return;
+function initToolbarFallback(toolbar) {
+  if ('focusGroup' in HTMLElement.prototype) return undefined;
   const getItems = () =>
-    [...pop.querySelectorAll('a[data-share], button[data-share]')].filter(el => !el.closest('li[hidden]'));
+    [...toolbar.querySelectorAll('a[data-share], button[data-share]')].filter(el => !el.closest('li[hidden]'));
 
   const syncTabs = active => {
     const items = getItems();
@@ -84,15 +110,15 @@ function initToolbarFallback(pop) {
   };
 
   syncTabs(null);
-  pop.addEventListener('focusin', ({ target }) => {
+  toolbar.addEventListener('focusin', ({ target }) => {
     if (target instanceof Element) syncTabs(target);
   });
-  pop.addEventListener('keydown', e => {
+  toolbar.addEventListener('keydown', e => {
     const items = getItems();
     if (!items.length) return;
     const idx = items.indexOf(document.activeElement);
     if (idx === -1) return;
-    const rtl = getComputedStyle(pop).direction === 'rtl';
+    const rtl = getComputedStyle(toolbar).direction === 'rtl';
     let next = -1;
     if (e.key === 'ArrowRight') next = (idx + (rtl ? -1 : 1) + items.length) % items.length;
     else if (e.key === 'ArrowLeft') next = (idx + (rtl ? 1 : -1) + items.length) % items.length;
@@ -102,18 +128,25 @@ function initToolbarFallback(pop) {
     e.preventDefault();
     items[next].focus();
   });
+  return syncTabs;
+}
+
+function setupToolbar(root) {
+  let syncTabs;
+  initTargets(root, () => syncTabs?.(document.activeElement));
+  if (!root.querySelector('li:not([hidden])')) return false;
+  syncTabs = initToolbarFallback(root);
+  return true;
 }
 
 function initSelectionShare(template, body) {
   const pop = template.content.firstElementChild.cloneNode(true);
   pop.hidden = true;
   document.body.append(pop);
-  revealNative(pop);
-  if (!pop.querySelector('li:not([hidden])')) {
+  if (!setupToolbar(pop)) {
     pop.remove();
     return;
   }
-  initToolbarFallback(pop);
 
   const format = pop.dataset.quoteFormat || '%s';
   const links = [...pop.querySelectorAll('a[data-share]')].map(a => [a, a.getAttribute('href')]);
@@ -312,10 +345,7 @@ function initSelectionShare(template, body) {
 
 export function initShare() {
   const bar = document.querySelector('.post-share');
-  if (bar) {
-    revealNative(bar);
-    wireButtons(bar, () => '');
-  }
+  if (bar && setupToolbar(bar)) wireButtons(bar, () => '');
 
   const template = document.getElementById('selection-share-template');
   const body = document.querySelector('article.post .post-body');

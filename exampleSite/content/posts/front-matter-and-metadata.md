@@ -31,6 +31,8 @@ series_title: "元数据与内容控制" # 可选：在系列导航面板与系�
 deprecated: false
 searchHidden: false
 noindex: false
+# share: false
+# comments: false
 # 可交互代码参数（可选）：
 code_vars:
   - name: host
@@ -113,6 +115,7 @@ comments: false
 - 省略RSS订阅源中该条目的`<comments>`元素。
 - 省略页脚的Remark42归属声明与`<head>`中的`<link rel="preconnect">`预连接提示。
 - 打印页脚二维码说明文字从「在线阅读本文并参与讨论」回退为「在线阅读本文」。
+
 ## 系列文章（`series`）
 
 为多篇连载文章指定统一的`series`名称，并可按需设置简短的章节名`series_title`：

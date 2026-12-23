@@ -12,16 +12,23 @@ browser has navigator.share.
 Configuration:
   [params.share]
     enable = true
-    networks = ["facebook", "x", "threads", "reddit", "telegram", "email", "copy", "native"]
+    networks = ["facebook", "x", "threads", "reddit", "linkedin", "bluesky", "telegram", "weibo", "email", "copy", "native"]
+    # exclude = []
+    # desktopNative = true
     selection = true
 
-`networks` sets which targets appear and in what order (duplicates and unknown
-names are skipped). Also available: linkedin, bluesky, weibo. `selection` adds
-the popover: selecting text in the article offers the same targets, less
-facebook and linkedin (which cannot carry text), using `__CHAOS_SHARE_QUOTE__`
-as the quote placeholder in each href and copying the quote and link for
-"copy". Front matter `share = false` (or via `[[cascade]]`) turns both off for
-a page.
+`networks` sets which targets appear and in what order (defaults to all 11
+supported targets; duplicates and unknown names are skipped). `exclude` drops
+targets from the effective list (case-insensitive) without replacing the
+order. On touch-primary screens with `navigator.share`, per-network links are
+replaced by `native` (keeping `copy` if enabled, and falling back to the full
+list when unsupported). `desktopNative` defaults to `true` (showing `native`
+on desktop whenever `navigator.share` is available); set it to `false` to hide
+`native` on desktop when per-network links are present. `selection` adds the
+popover: selecting text in the article offers the same targets, less facebook
+and linkedin (which cannot carry text), using `__CHAOS_SHARE_QUOTE__` as the
+quote placeholder in each href and copying the quote and link for "copy".
+Front matter `share = false` (or via `[[cascade]]`) turns both off for a page.
 
 @context {page} page The article page.
 
@@ -30,7 +37,12 @@ a page.
 
 {{- $cfg := site.Params.share -}}
 {{- if and $cfg $cfg.enable (ne .Params.share false) -}}
-  {{- $raw := $cfg.networks | default (slice "facebook" "x" "threads" "reddit" "telegram" "email" "copy" "native") -}}
+  {{- $raw := $cfg.networks | default (slice "facebook" "x" "threads" "reddit" "linkedin" "bluesky" "telegram" "weibo" "email" "copy" "native") -}}
+  {{- $nativeTouchOnly := eq $cfg.desktopNative false -}}
+  {{- $excluded := slice -}}
+  {{- range $cfg.exclude -}}
+    {{- $excluded = $excluded | append (lower (string .)) -}}
+  {{- end -}}
   {{- /* Brand names are not translated, except where a language has its own
          name for the service (see the shareWeibo key). */ -}}
   {{- $names := dict
@@ -47,7 +59,7 @@ a page.
   {{- $selItems := slice -}}
   {{- range $raw -}}
     {{- $n := lower (string .) -}}
-    {{- if and (or (isset $names $n) (in (slice "email" "copy" "native") $n)) (not (in $barItems $n)) -}}
+    {{- if and (or (isset $names $n) (in (slice "email" "copy" "native") $n)) (not (in $excluded $n)) (not (in $barItems $n)) -}}
       {{- $barItems = $barItems | append $n -}}
       {{- if not (in (slice "facebook" "linkedin") $n) -}}
         {{- $selItems = $selItems | append $n -}}
@@ -58,7 +70,7 @@ a page.
     {{- $url := .Permalink -}}
     {{- $title := .Title | plainify | htmlUnescape -}}
     {{- $ctx := dict "url" $url "title" $title "names" $names -}}
-<div class="post-share" role="group" aria-label="{{ T "shareThisPost" }}">
+<div class="post-share" role="toolbar" focusgroup="toolbar wrap" aria-label="{{ T "shareThisPost" }}"{{ if $nativeTouchOnly }} data-native-touch-only{{ end }}>
   <ul class="post-share-list">
     {{- $hrefs := partial "_funcs/get-share-hrefs.html" (dict "url" $url "text" $title "subject" $title) }}
     {{- range $barItems }}
@@ -71,7 +83,7 @@ a page.
            __CHAOS_SHARE_QUOTE__ stands for the quoted selection in each href;
            the quote is wrapped as shareQuote says, its %s replaced by text. */}}
 <template id="selection-share-template">
-  <div class="selection-share" role="toolbar" focusgroup="toolbar wrap" aria-label="{{ T "shareSelection" }}" data-quote-format="{{ T "shareQuote" (dict "Text" "%s") }}">
+  <div class="selection-share" role="toolbar" focusgroup="toolbar wrap" aria-label="{{ T "shareSelection" }}" data-quote-format="{{ T "shareQuote" (dict "Text" "%s") }}"{{ if $nativeTouchOnly }} data-native-touch-only{{ end }}>
     <ul class="post-share-list">
       {{- $hrefs := partial "_funcs/get-share-hrefs.html" (dict "url" $url "text" "__CHAOS_SHARE_QUOTE__" "subject" $title) }}
       {{- range $selItems }}

@@ -23,6 +23,8 @@ Screenshots are taken from the bundled [example site](#example-site).
 - **Mathematics Support**: Built-in KaTeX integration for scientific content
 - **SEO & Licensing**: Comprehensive OpenGraph (with territory-cased locale, primary image alt, and alternates), Twitter Cards, Schema.org (JSON-LD `WebSite`, `BlogPosting`/`Article`/`TechArticle` with `isPartOf` series links, and `BreadcrumbList`), multilingual hreflang and default-language x-default clusters, W3C-compliant XML sitemap, `robots.txt` template with default `noindex, follow` on taxonomy/term pages, and machine-readable CC licensing support
 - **Accessible**: WCAG 2.1 AA compliant with skip-to-content links, ARIA labels, screen reader announcements, and reduced-motion support
+- **Privacy-Preserving Sharing**: Opt-in article and text-selection share toolbars using plain URL intents (zero third-party scripts, tree-shaken when disabled), single-Tab keyboard navigation, and mobile `navigator.share` adaptation
+- **Optional Comments**: Built-in [Remark42](https://remark42.com/) support with per-page `comments = false` (and `[[cascade]]`) opt-out
 - **Multilingual**: Native i18n support for 5 languages (EN, zh-CN, zh-TW, JA, KO) with automatic hreflang links, localized SEO metadata, and x-default navigation paths
 
 ## Requirements
@@ -263,15 +265,21 @@ hasCJKLanguage = true
 
   # Share bar at the end of each article (optional, disabled by default).
   # Plain links to each network's own share page: no third-party script.
-  # `networks` picks the targets and their order; also available: "linkedin",
-  # "bluesky", "weibo". "copy" copies the permalink, and "native" opens the
-  # system share sheet where the browser has one. Front matter `share = false`
-  # (or `[[cascade]]`) hides it on a page. `selection = true` adds a popover
-  # beside any text a reader selects in the article, sharing the quote to the
-  # same networks (less facebook and linkedin, which cannot carry text).
+  # `networks` picks the targets and their order (defaults to all 11 supported
+  # targets below). `exclude` drops targets from the effective list
+  # (case-insensitive) without replacing the order. "copy" copies the
+  # permalink, and "native" opens the system share sheet where supported. On
+  # touch-primary screens with navigator.share, per-network links are replaced
+  # by "native" (keeping "copy" if enabled). Set `desktopNative = false` to
+  # hide "native" on desktop when per-network links are present. Front matter
+  # `share = false` (or `[[cascade]]`) hides it on a page. `selection = true`
+  # adds a popover beside selected article text, sharing the quote to the same
+  # targets (less facebook and linkedin, which cannot carry text).
   # [params.share]
   #   enable = true
-  #   networks = ["facebook", "x", "threads", "reddit", "telegram", "email", "copy", "native"]
+  #   networks = ["facebook", "x", "threads", "reddit", "linkedin", "bluesky", "telegram", "weibo", "email", "copy", "native"]
+  #   exclude = []
+  #   desktopNative = true
   #   selection = false
 
   # Client-side full-text search (optional, disabled by default)
@@ -755,6 +763,61 @@ searchHidden = false # Set true to exclude from on-site search (search engines u
 noindex = false      # Set true to hide from search engines, on-site search, and sitemap.xml
 +++
 ```
+
+### Social Sharing & Comments
+
+#### Opt-In Share Bar & Text-Selection Sharing
+
+Enable the share bar at the end of each article and the optional popover for sharing selected text:
+
+```toml
+[params.share]
+  enable = true
+  # Optional: choose targets and display order (defaults to all 11 below)
+  networks = ["facebook", "x", "threads", "reddit", "linkedin", "bluesky", "telegram", "weibo", "email", "copy", "native"]
+  # Optional: drop targets from the effective list (case-insensitive)
+  exclude = []
+  # Optional: set false to hide "native" on desktop when network links exist
+  desktopNative = true
+  # Optional: offer to share selected text inside the article body
+  selection = true
+```
+
+To hide both on a specific page or section, set `share = false` in front matter or via `[[cascade]]`.
+
+Supported targets:
+
+| Identifier | Type | Text-selection popover | Notes |
+| --- | --- | --- | --- |
+| `facebook` | Link | No | Endpoint accepts a URL only and reads Open Graph tags |
+| `x` | Link | Yes | Quotes truncated to 180 characters |
+| `threads` | Link | Yes | Plain intent URL |
+| `reddit` | Link | Yes | Uses the quote or page title as submission title |
+| `linkedin` | Link | No | Endpoint accepts a URL only and reads Open Graph tags |
+| `bluesky` | Link | Yes | Sends quote and URL in the compose text |
+| `telegram` | Link | Yes | Plain share URL |
+| `weibo` | Link | Yes | Localized label in CJK locales |
+| `email` | `mailto:` link | Yes | Spaces encoded as `%20` for mail client compatibility |
+| `copy` | Button | Yes | Copies permalink (or quote + permalink) with feedback |
+| `native` | Button | Yes | Opens `navigator.share` where supported |
+
+Design and accessibility details:
+
+- **Zero third-party scripts**: Every network target is a plain link to that service's share page; no external SDK, tracking pixel, or CSP exception is added.
+- **Compile-time tree-shaking**: `assets/js/modules/share.js` is bundled into `main.js` behind the `__CHAOS_SHARE__` `js.Build` define, so sites with sharing disabled ship `0 B` of share JavaScript.
+- **Single Tab stop**: Both `.post-share` and `.selection-share` use `role="toolbar"` with `focusgroup="toolbar wrap"` and a roving-tabindex fallback (`ArrowLeft`/`ArrowRight`, `Home`/`End`, RTL-aware) for browsers without native `focusgroup`.
+- **Feedback & modes**: Copy actions announce status via an `aria-live` region and show a brief bubble without shifting `aria-label`; animations honor `prefers-reduced-motion`; icons respect `forced-colors: active`; both toolbars are omitted in print.
+- **Responsive `native` handling**: On touch-primary screens (`(hover: none) and (pointer: coarse)`) where `navigator.share` is available, per-network links are replaced by `native` (keeping `copy` if enabled, and falling back to the full list when unsupported). On desktop, `native` is shown wherever `navigator.share` exists unless `desktopNative = false` is set. When no per-network links are configured, `native` appears wherever `navigator.share` is available.
+
+#### Remark42 Comments & Per-Page Opt-Out
+
+Configure `[params]` `remarkURL`, `remarkSiteId`, `remarkLocale`, and `remarkNoFooter` to embed self-hosted [Remark42](https://remark42.com/) comments. Set `comments = false` in front matter (or via `[[cascade]]`) to disable comments on a page; doing so removes:
+
+- the Remark42 widget at the bottom of the page,
+- the "join the discussion" link on list-page summary cards,
+- the item's `<comments>` element in RSS,
+- the Remark42 footer attribution and `<link rel="preconnect">` hint, and
+- the discussion invitation in the print footer QR caption.
 
 ## Design System & Aesthetics
 
@@ -1420,3 +1483,4 @@ Apache 2.0 License - see LICENSE file for details.
 - Math rendering by [KaTeX](https://katex.org/)
 - Instant navigation by [instant.page](https://instant.page/)
 - Comment system support for [Remark42](https://remark42.com/)
+- Brand share icons from [Simple Icons](https://simpleicons.org/) (CC0)

@@ -1,7 +1,7 @@
 ---
 title: "全文检索与阅读交互"
 date: 2026-09-21
-description: "介绍Chaos主题的离线全文检索、打印排版与文末二维码、页面即时预渲染与无障碍辅助设计。"
+description: "介绍Chaos主题的离线全文检索、社交分享与划词分享、打印排版与文末二维码、页面即时预渲染与无障碍辅助设计。"
 categories: ["指南"]
 tags: ["打印", "性能", "搜索", "无障碍"]
 series: "Chaos 主题指南"
@@ -82,6 +82,54 @@ python3 themes/chaos/tools/build_search_index.py --single-file
 > [!NOTE]
 > 启用搜索后，页面会按需引入独立的`search.js`，并在首次打开搜索面板时才请求索引数据（各项脚本与资源的具体体积对照见[少即是多：静态博客的依赖取舍](../on-minimalism/)）。
 
+## 社交分享与划词分享 {#social-share}
+
+Chaos提供可选的文末分享栏与划词引用分享工具条（默认关闭）。
+所有社交平台目标均为指向各平台分享页面的纯链接，不加载任何第三方脚本或追踪代码；
+未启用分享时，`modules/share.js`会在构建期通过`js.Build`从`main.js`中彻底剔除（`0 B`）。
+
+在`hugo.toml`中按需配置：
+
+```toml
+[params.share]
+  enable = true
+  # 可选：指定平台与显示顺序（默认包含全部11个支持目标）
+  networks = ["facebook", "x", "threads", "reddit", "linkedin", "bluesky", "telegram", "weibo", "email", "copy", "native"]
+  # 可选：在不打乱顺序的前提下排除指定目标（忽略大小写）
+  exclude = []
+  # 可选：设为false时，若配置了平台链接则仅在触控主设备上显示native
+  desktopNative = true
+  # 可选：开启划词引用分享浮层
+  selection = true
+```
+
+若某篇页面或栏目不需要分享栏与划词工具条，可在Front Matter中设`share: false`，
+或通过Hugo的`[[cascade]]`批量关闭。
+
+### 支持的分享目标
+
+| 标识符 | 类型 | 划词分享 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `facebook` | 链接 | 否 | 目标接口仅接受URL并读取Open Graph元信息 |
+| `x` | 链接 | 是 | 引用文字截断至180个字符 |
+| `threads` | 链接 | 是 | 纯链接分享页 |
+| `reddit` | 链接 | 是 | 以引用文字或文章标题作为发帖标题 |
+| `linkedin` | 链接 | 否 | 目标接口仅接受URL并读取Open Graph元信息 |
+| `bluesky` | 链接 | 是 | 将引用与链接拼入发布文本 |
+| `telegram` | 链接 | 是 | 纯链接分享页 |
+| `weibo` | 链接 | 是 | 中文界面显示本地化名称「微博」 |
+| `email` | `mailto:`链接 | 是 | 空格编码为`%20`以兼容邮件客户端 |
+| `copy` | 按钮 | 是 | 复制永久链接（或引用加链接）并给出状态反馈 |
+| `native` | 按钮 | 是 | 在支持的浏览器中调用`navigator.share`系统分享 |
+
+### 跨设备适配与键盘操作
+
+- **触控主设备适配**：在满足`(hover: none) and (pointer: coarse)`且支持`navigator.share`的设备上，主题会自动将平台链接替换为`native`按钮（若同时启用`copy`则一并保留）；若浏览器不支持`navigator.share`或禁用JavaScript，则自动回退显示完整列表。
+- **桌面端`native`策略**：`desktopNative`默认值为`true`（支持`navigator.share`的桌面浏览器也会显示`native`按钮）；若希望桌面端只展示平台链接，可将其设为`false`。未配置任何平台链接时，`native`会在所有支持`navigator.share`的浏览器上显示。
+- **单Tab工具条**：文末分享栏与划词工具条均使用`role="toolbar"`与`focusgroup="toolbar wrap"`（并为不支持原生`focusgroup`的浏览器提供漫游`tabIndex`回退）。按`Tab`进入后可用`←` / `→` / `Home` / `End`在按钮间移动，再按一次`Tab`即可跳过整组控件。
+
+可直接在本页选中一段文字体验划词分享工具条，并在文末查看完整的分享栏。
+
 ## 打印与导出PDF
 
 纸质打印或导出PDF时，Chaos会自动隐藏导航栏与交互控件，并对长文引用与代码块做专门的版式重排（屏幕阅读完全不受影响）：
@@ -102,7 +150,7 @@ python3 themes/chaos/tools/build_search_index.py --single-file
 
 ## 无障碍辅助
 
-- **跳过导航与键盘可达**：支持首项焦点直达正文（[Skip to content](https://www.w3.org/WAI/WCAG21/Techniques/general/G1)），章节标题聚焦自动浮现复制锚点，代码块仅在横向溢出需要滚动时才纳入`Tab`焦点序列。
+- **跳过导航与键盘可达**：支持首项焦点直达正文（[Skip to content](https://www.w3.org/WAI/WCAG21/Techniques/general/G1)），分享工具条采用单`Tab`停靠点与方向键导航，章节标题聚焦自动浮现复制锚点，代码块仅在横向溢出需要滚动时才纳入`Tab`焦点序列。
 - **语义控件与状态播报**：搜索弹窗遵循ARIA 1.2 `combobox`/`listbox`规范并实时播报检索状态与结果数；切换外观模式或复制内容时均通过[`aria-live`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/ARIA_Live_Regions)区域向辅助设备反馈。
 - **色彩对比与高对比模式**：前景色与各级底色严格满足[WCAG 2.1 AA](https://www.w3.org/TR/WCAG21/)对比度要求，并在系统强制颜色模式（`forced-colors`）下自动补齐组件边界。
 

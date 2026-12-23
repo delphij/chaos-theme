@@ -43,15 +43,21 @@
 
   # Share bar at the end of each article (optional, disabled by default).
   # Plain links to each network's own share page: no third-party script.
-  # `networks` picks the targets and their order; also available: "linkedin",
-  # "bluesky", "weibo". "copy" copies the permalink, and "native" opens the
-  # system share sheet where the browser has one. Front matter `share = false`
-  # (or `[[cascade]]`) hides it on a page. `selection = true` adds a popover
-  # beside any text a reader selects in the article, sharing the quote to the
-  # same networks (less facebook and linkedin, which cannot carry text).
+  # `networks` picks the targets and their order (defaults to all 11 supported
+  # targets below). `exclude` drops targets from the effective list
+  # (case-insensitive) without replacing the order. "copy" copies the
+  # permalink, and "native" opens the system share sheet where supported. On
+  # touch-primary screens with navigator.share, per-network links are replaced
+  # by "native" (keeping "copy" if enabled). Set `desktopNative = false` to
+  # hide "native" on desktop when per-network links are present. Front matter
+  # `share = false` (or `[[cascade]]`) hides it on a page. `selection = true`
+  # adds a popover beside selected article text, sharing the quote to the same
+  # targets (less facebook and linkedin, which cannot carry text).
   # [params.share]
   #   enable = true
-  #   networks = ["facebook", "x", "threads", "reddit", "telegram", "email", "copy", "native"]
+  #   networks = ["facebook", "x", "threads", "reddit", "linkedin", "bluesky", "telegram", "weibo", "email", "copy", "native"]
+  #   exclude = []
+  #   desktopNative = true
   #   selection = false
 
   # Timestamp display control (optional)

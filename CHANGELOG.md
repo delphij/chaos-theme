@@ -30,24 +30,34 @@ here.
 
 ### Added
 
-- **Share bar (`[params.share] enable = true`)**: an opt-in row of share
-  controls after the post footer, with Facebook, X, Threads, Reddit, Telegram,
-  email, copy-link and the system share sheet (`navigator.share`, shown only
-  where supported) by default, plus LinkedIn, Bluesky and Weibo on request.
+- **Share bar (`[params.share] enable = true`)**: an opt-in single-Tab-stop
+  toolbar (`role="toolbar"` with `focusgroup="toolbar wrap"` and a
+  roving-tabindex fallback) of share controls after the post footer, defaulting
+  to all 11 supported targets (`facebook`, `x`, `threads`, `reddit`,
+  `linkedin`, `bluesky`, `telegram`, `weibo`, `email`, `copy` and `native`).
   `networks` sets the targets and their order (duplicates and unknown names
-  are skipped), and front matter `share = false` (or `[[cascade]]`) hides the
-  bar on a page. Each network is a plain link to its own share page, so no
-  third-party script is loaded; `modules/share.js` is tree-shaken out of
-  `main.js` via `js.Build` when sharing is disabled. Copying swaps the link
-  icon for a tick with a brief "Copied!" bubble (no motion under
-  `prefers-reduced-motion`); the bar is hidden in print.
+  are skipped), `exclude` drops targets case-insensitively without replacing
+  the order, `desktopNative` (default `true`) controls whether `native` is
+  shown on desktop alongside per-network links (`false` restricts it to
+  touch-primary devices when per-network links are present), and front matter
+  `share = false` (or `[[cascade]]`) hides the bar on a page. On
+  touch-primary devices (`(hover: none) and (pointer: coarse)`) where
+  `navigator.share` is available, per-network links are replaced by `native`
+  (keeping `copy` if enabled, and falling back to the full list otherwise).
+  Each network is a plain link to its own share page, so no third-party script
+  is loaded; `modules/share.js` is tree-shaken out of `main.js` via `js.Build`
+  when sharing is disabled. Copying swaps the link icon for a tick with a
+  brief "Copied!" bubble (no motion under `prefers-reduced-motion`); the bar
+  is hidden in print.
 - **Share a text selection (`[params.share] selection = true`)**: selecting
-  text in an article raises a small popover that shares the quote, wrapped
-  in the language's quotation marks and cut to 180 characters, to the bar's
-  networks that can carry text, or copies the quote with the link. It sits
-  above the selection, or docks bottom-centre on touch screens clear of the
-  system selection menu, follows it on scroll, and closes on Escape or when
-  the selection is cleared. Brand icons are from Simple Icons (CC0).
+  text in an article raises a single-Tab-stop toolbar popover that shares the
+  quote, wrapped in the language's quotation marks and cut to 180 characters,
+  to the bar's targets that can carry text (all except `facebook` and
+  `linkedin`), or copies the quote with the link. It follows the same
+  `native` / `desktopNative` behavior on touch-primary and desktop devices,
+  sits above the selection or docks bottom-centre on touch screens clear of
+  the system selection menu, follows it on scroll, and closes on Escape or
+  when the selection is cleared. Brand icons are from Simple Icons (CC0).
 - **Per-page comment opt-out (`comments = false`)**: Setting
   `comments = false` in front matter (or via `[[cascade]]`) hides the
   Remark42 thread on a page along with everything that points to it: the
