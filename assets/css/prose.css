@@ -3189,18 +3189,29 @@
      - Print: always uses the full `5.5em` hanging column (`main.css` reserves
        the print left gutter on articles that contain `dl.dialogue`).
      - Mobile (`<= 768px`): stack speaker above speech.
+     - Consecutive `<dt>`s share the following `<dd>` (同白, lines spoken in
+       unison): names stack against a hairline square bracket (┐…┘) centered
+       in the column gap with the line centered on them, for up to four
+       speakers; on mobile (`<= 768px`) names run inline with `、` / `, `.
      ========================================================================== */
 
   dl.dialogue {
     --dialogue-col-min: 4.2em;
     --dialogue-col-max: 5.5em;
-    --dialogue-gap: 1em;
+    --dialogue-gap: 1rem;
     --dialogue-edge: 1rem;
     --dialogue-turn-gap: 0.8rem;
     --dialogue-dd-gap: 0.4rem;
     --dialogue-dt-mobile-gap: 0.9rem;
     --dialogue-dd-mobile-gap: 0.2rem;
     --dialogue-dd-mobile-intra: 0.45rem;
+    --dialogue-label-size: var(--text-lg);
+    --dialogue-group-leading: 1.35;
+    --dialogue-brace: color-mix(in srgb, var(--muted) 45%, transparent);
+
+    @media (forced-colors: active) {
+      --dialogue-brace: CanvasText;
+    }
     --dialogue-avail: calc(var(--prose-outdent, 1) * max(0px, (100dvw - var(--content-width)) / 2 + var(--gutter) - var(--dialogue-edge)));
     --dialogue-col: clamp(var(--dialogue-col-min), var(--dialogue-avail) - var(--dialogue-gap), var(--dialogue-col-max));
     display: grid;
@@ -3225,7 +3236,7 @@
     @media print {
       & {
         --dialogue-col: 4.8em;
-        --dialogue-gap: 0.8em;
+        --dialogue-gap: 0.8rem;
         margin-left: calc(-1 * var(--prose-outdent, 1) * (var(--dialogue-col) + var(--dialogue-gap)));
       }
     }
@@ -3241,7 +3252,7 @@
       align-self: baseline;
       margin-top: var(--dialogue-turn-gap);
       color: var(--heading);
-      font-size: var(--text-lg);
+      font-size: var(--dialogue-label-size);
       font-weight: 600;
       line-height: var(--line-height);
       text-align: end;
@@ -3252,13 +3263,38 @@
         margin-top: 0;
       }
 
+      /* Several speakers sharing one line (同白): stack the names against a
+         hairline square bracket (┐…┘) centred in the column gap, so names keep
+         the same right edge as every other speaker. */
       &:has(+ dt),
       dt + & {
-        line-height: 1.25;
+        position: relative;
+        align-self: start;
+        margin-inline-end: calc(-0.5 * var(--dialogue-gap) - 0.5px);
+        padding-inline-end: calc(var(--dialogue-gap) / 2 - 0.5px);
+        border-inline-end: 1px solid var(--dialogue-brace);
+        line-height: var(--dialogue-group-leading);
+      }
+
+      &:has(+ dt):not(dt + &)::before,
+      dt + &:not(:has(+ dt))::after {
+        content: "";
+        position: absolute;
+        inset-inline-end: 0;
+        inline-size: calc(var(--dialogue-gap) * 0.25);
+        border-block-start: 1px solid var(--dialogue-brace);
+      }
+
+      &:has(+ dt):not(dt + &)::before {
+        inset-block-start: 0;
+      }
+
+      dt + &:not(:has(+ dt))::after {
+        inset-block-end: 0;
       }
 
       dt + & {
-        margin-top: 0.1rem;
+        margin-top: 0;
       }
 
       em {
@@ -3291,6 +3327,32 @@
         &:first-child {
           margin-top: 0;
         }
+
+        /* Unison speakers on narrow screens run inline with an enumeration
+           comma (「、」 in CJK, ", " elsewhere) instead of stacking against a
+           left rule that reads like a blockquote. */
+        &:has(+ dt),
+        dt + & {
+          display: inline;
+          margin: 0;
+          padding-inline: 0;
+          border: 0;
+          line-height: var(--line-height);
+        }
+
+        &:has(+ dt):not(dt + &)::before,
+        dt + &:not(:has(+ dt))::after {
+          content: none;
+        }
+
+        dt + &::before {
+          content: ", ";
+          font-style: normal;
+        }
+
+        dt + &:is(:lang(zh), :lang(ja))::before {
+          content: "、";
+        }
       }
     }
 
@@ -3300,13 +3362,26 @@
       min-width: 0;
       margin-top: var(--dialogue-turn-gap);
       padding-left: 0;
+      --dialogue-group-shift: calc((1 - var(--dialogue-speakers, 2) / 2) * var(--dialogue-group-leading) * var(--dialogue-label-size) - 0.5lh);
 
       dt:first-child + & {
         margin-top: 0;
       }
 
+      /* Shared line: <dd> is placed in the last name's row, so pull it up
+         until its first line is centred on the whole stack of names. */
       dt + dt + & {
-        margin-top: 0.15rem;
+        --dialogue-speakers: 2;
+        align-self: start;
+        margin-top: var(--dialogue-group-shift);
+      }
+
+      dt + dt + dt + & {
+        --dialogue-speakers: 3;
+      }
+
+      dt + dt + dt + dt + & {
+        --dialogue-speakers: 4;
       }
 
       dd + & {
@@ -3328,6 +3403,11 @@
         dd + & {
           margin-top: var(--dialogue-dd-mobile-intra);
         }
+
+        /* Preserve turn spacing ahead of an inline unison speaker run. */
+        &:has(+ dt + dt) {
+          margin-bottom: var(--dialogue-dt-mobile-gap);
+        }
       }
     }
 
@@ -3337,10 +3417,10 @@
       --dialogue-dt-mobile-gap: 0.7rem;
       --dialogue-dd-mobile-gap: 0.15rem;
       --dialogue-dd-mobile-intra: 0.4rem;
+      --dialogue-label-size: var(--text-sm);
 
       dt {
         color: var(--muted);
-        font-size: var(--text-sm);
         font-weight: 500;
         letter-spacing: 0.02em;
       }
@@ -3627,7 +3707,17 @@
       }
 
       dt + dt + dd + & {
-        margin-top: 0.15rem;
+        --dialogue-speakers: 2;
+        align-self: start;
+        margin-top: var(--dialogue-group-shift);
+      }
+
+      dt + dt + dt + dd + & {
+        --dialogue-speakers: 3;
+      }
+
+      dt + dt + dt + dt + dd + & {
+        --dialogue-speakers: 4;
       }
     }
 

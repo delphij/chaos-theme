@@ -67,6 +67,14 @@ here.
 
 ### Changed
 
+- **Lines spoken in unison (`dl.dialogue`)**: consecutive speaker lines before
+  one `: ` entry now stack against a hairline square bracket (`┐…┘`) centered
+  in the column gap (`1rem` on screen, `0.8rem` in print, `CanvasText` in
+  forced-colors mode) with the line's first row centered on the names (up to
+  four speakers), instead of aligning with the last name as if the others had
+  no line. Names keep the shared right edge; on mobile (`<= 768px`) they run
+  inline separated by `、` (or `, ` outside CJK). No Markdown changes are
+  needed.
 - **Upgraded vendored polyxslt to `1.1.2`**: Replaces `1.1.1` with
   linear-time JavaScript MIME matching in auto mode (preventing quadratic
   regex backtracking) and fixes stalls on external `<script>` elements
