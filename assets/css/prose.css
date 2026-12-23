@@ -3195,11 +3195,30 @@
        speakers; on mobile (`<= 768px`) names run inline with `、` / `, `.
      ========================================================================== */
 
-  dl.dialogue {
+  /* Speaker-column geometry, shared with adjacent short stage directions so
+     both follow one speech axis without leaking past later sections or
+     narrowing full-width `.stage-scene` prose descriptions. */
+  dl.dialogue,
+  p.stage:where(:not(.stage-scene)):where(
+    dl.dialogue + *,
+    dl.dialogue + p.stage:not(.stage-scene) + *,
+    :has(+ dl.dialogue),
+    :has(+ p.stage:not(.stage-scene) + dl.dialogue)
+  ) {
     --dialogue-col-min: 4.2em;
     --dialogue-col-max: 5.5em;
     --dialogue-gap: 1rem;
     --dialogue-edge: 1rem;
+    --dialogue-avail: calc(var(--prose-outdent, 1) * max(0px, (100dvw - var(--content-width)) / 2 + var(--gutter) - var(--dialogue-edge)));
+    --dialogue-col: clamp(var(--dialogue-col-min), var(--dialogue-avail) - var(--dialogue-gap), var(--dialogue-col-max));
+
+    @media print {
+      --dialogue-col: 4.8em;
+      --dialogue-gap: 0.8rem;
+    }
+  }
+
+  dl.dialogue {
     --dialogue-turn-gap: 0.8rem;
     --dialogue-dd-gap: 0.4rem;
     --dialogue-dt-mobile-gap: 0.9rem;
@@ -3212,8 +3231,6 @@
     @media (forced-colors: active) {
       --dialogue-brace: CanvasText;
     }
-    --dialogue-avail: calc(var(--prose-outdent, 1) * max(0px, (100dvw - var(--content-width)) / 2 + var(--gutter) - var(--dialogue-edge)));
-    --dialogue-col: clamp(var(--dialogue-col-min), var(--dialogue-avail) - var(--dialogue-gap), var(--dialogue-col-max));
     display: grid;
     grid-template-columns: var(--dialogue-col) minmax(0, 1fr);
     column-gap: var(--dialogue-gap);
@@ -3235,8 +3252,6 @@
 
     @media print {
       & {
-        --dialogue-col: 4.8em;
-        --dialogue-gap: 0.8rem;
         margin-left: calc(-1 * var(--prose-outdent, 1) * (var(--dialogue-col) + var(--dialogue-gap)));
       }
     }
@@ -3464,6 +3479,27 @@
     }
   }
 
+  /* Where the speaker column does not fully hang outside the measure, indent
+     adjacent short stage directions by the part that intrudes, back onto the
+     speech axis. Full-width `.stage-scene` paragraphs stay at the prose edge;
+     wide screens have zero intrusion and mobile stacks speakers above speech. */
+  p.stage:where(:not(.stage-scene)):where(
+    dl.dialogue + *,
+    dl.dialogue + p.stage:not(.stage-scene) + *,
+    :has(+ dl.dialogue),
+    :has(+ p.stage:not(.stage-scene) + dl.dialogue)
+  ) {
+    margin-left: calc(var(--dialogue-col) + var(--dialogue-gap) - min(var(--dialogue-col) + var(--dialogue-gap), var(--dialogue-avail)));
+
+    @media print {
+      margin-left: calc((1 - var(--prose-outdent, 1)) * (var(--dialogue-col) + var(--dialogue-gap)));
+    }
+
+    @media screen and (max-width: 768px) {
+      margin-left: 0;
+    }
+  }
+
   dl.dialogue.script:has(+ p.stage) {
     margin-bottom: 0.75rem;
   }
@@ -3477,6 +3513,11 @@
   blockquote dl.dialogue {
     margin-left: 0;
     grid-template-columns: fit-content(7em) minmax(0, 1fr);
+  }
+
+  /* That column is sized by its content, so there is no known axis to match. */
+  blockquote p.stage {
+    margin-left: 0;
   }
 
   /* ==========================================================================

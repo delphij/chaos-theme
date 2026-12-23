@@ -83,6 +83,12 @@ here.
 
 ### Fixed
 
+- **Stage directions off the speech axis (`p.stage`)**: between 769px and about
+  930px, and inside `[!DETAILS]` cards and tabs, the speaker column moves into
+  the measure and pushes the speech right, while stage directions stayed at the
+  prose edge. Adjacent short stage directions (`:not(.stage-scene)`) now
+  follow the same speech axis without leaking past later sections or narrowing
+  full-width scene descriptions; wide screens, print and mobile are unchanged.
 - **Stray comment links and Remark42 hints**: Omitted RSS `<comments>`
   elements when `remarkURL` is unset (previously pointing to a non-existent
   `#comments` anchor), and excluded `/_fonts/` webfonts compliance pages
