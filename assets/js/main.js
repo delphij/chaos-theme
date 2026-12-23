@@ -46,7 +46,8 @@ initLightbox();
 initTaskLists();
 initSidebar();
 initTagCounts();
-initShare();
+/* global __CHAOS_SHARE__ */
+if (__CHAOS_SHARE__) initShare();
 
 document.addEventListener(CONTENT_APPENDED_EVENT, ({ detail }) => {
   const root = detail?.root;

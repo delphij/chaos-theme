@@ -38,7 +38,7 @@ const [OPEN, CLOSE] = isCjk ? ['\uFF08', '\uFF09'] : [' (', ')'];
 const [ALT_OPEN, ALT_CLOSE] = isCjk ? ['\u3008', '\u3009'] : [' [', ']'];
 const BARE_URL_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
 const HTTPS_ORIGIN_RE = /^https:\/\/([^/@:?#]+)(?:\/?$|([/?#].*))/;
-const CHROME_SELECTOR = '.meta, .footnotes, .series-nav, .post-footer, .print-only, #remark42, .pager';
+const CHROME_SELECTOR = '.meta, .footnotes, .series-nav, .post-footer, .post-share, .print-only, #remark42, .pager';
 
 // Decode non-ASCII UTF-8 percent-encoding (e.g. CJK Wikipedia paths) so printed
 // URLs stay legible while leaving ASCII escapes (%20, %2F, %3F) intact.

@@ -1681,8 +1681,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
+      min-inline-size: 36px;
+      min-block-size: 36px;
       padding: 0;
       border: 0;
       border-radius: var(--radius-sm);
@@ -1694,11 +1694,17 @@
 
       /* Comfortable touch targets where there is no pointer to aim. */
       @media (pointer: coarse) {
-        width: 44px;
-        height: 44px;
+        min-inline-size: 44px;
+        min-block-size: 44px;
       }
 
-      &:hover,
+      @media (hover: hover) {
+        &:hover {
+          color: var(--primary);
+          background-color: var(--paper);
+        }
+      }
+
       &:focus-visible {
         color: var(--primary);
         background-color: var(--paper);
@@ -1717,9 +1723,15 @@
       }
     }
 
+    button.post-share-link {
+      @media (forced-colors: active) {
+        color: ButtonText;
+      }
+    }
+
     /* Copy feedback: the link glyph gives way to a tick (or a cross), and a
-       bubble above the button repeats the label share.js has just set
-       ("Copied!" / "Copy failed") for the 2 s the state lasts. */
+       bubble above the button shows data-status ("Copied!" / "Copy failed")
+       for the 2 s the state lasts while keeping aria-label stable. */
     [data-share="copy"] {
       position: relative;
 
@@ -1739,7 +1751,7 @@
       }
 
       &::after {
-        content: attr(aria-label);
+        content: attr(data-status);
         position: absolute;
         bottom: calc(100% + 6px);
         left: 50%;

@@ -263,9 +263,9 @@ hasCJKLanguage = true
   # Share bar at the end of each article (optional, disabled by default).
   # Plain links to each network's own share page: no third-party script.
   # `networks` picks the targets and their order; also available: "linkedin",
-  # "bluesky", "weibo". "copy" copies the permalink, and "native"
-  # opens the system share sheet where the browser has one. Front matter
-  # `share = false` hides it on one page. `selection = true` adds a popover
+  # "bluesky", "weibo". "copy" copies the permalink, and "native" opens the
+  # system share sheet where the browser has one. Front matter `share = false`
+  # (or `[[cascade]]`) hides it on a page. `selection = true` adds a popover
   # beside any text a reader selects in the article, sharing the quote to the
   # same networks (less facebook and linkedin, which cannot carry text).
   # [params.share]
@@ -301,7 +301,6 @@ author = 'Author Name'                 # Optional per-page author (string or { n
 license = 'Public domain'              # Optional per-page license note shown in post footer & Atom <rights>; also hides the site copyright in the page footer
 licenseURL = 'https://creativecommons.org/publicdomain/zero/1.0/' # Optional per-page <link rel="license"> & JSON-LD license; "" omits it, and so does a `license` note without one
 copyright = '© Author Name'            # Optional per-page footer copyright (markdown); "" omits it
-share = false                          # Hide the share bar on this page (see [params.share])
 
 # Indexing & Deprecation controls (optional)
 deprecated = false                     # Set true to demote in on-site search and display [Deprecated] badge
@@ -310,6 +309,9 @@ noindex = false                        # Set true to exclude from search engines
 robots = ""                            # Explicit meta robots override (e.g. "noindex, follow")
 schemaType = ""                        # Override JSON-LD @type (e.g. "Article", "TechArticle")
 build = { list = 'never' }             # Hugo built-in: publish the page but keep it out of every list
+
+# Sharing (optional)
+# share = false                        # Hide the share bar and selection popover on this page
 +++
 ```
 

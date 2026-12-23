@@ -5,8 +5,9 @@ template of the popover that offers to share a text selection.
 Each network is a plain link to that network's own share page: nothing is
 loaded from it until a reader follows the link, so the bar adds no tracking,
 no third-party script and no CSP exception. "copy" and "native" are buttons
-that modules/share.js wires up; "native" ships hidden and is shown only
-where the browser has navigator.share.
+that modules/share.js wires up (tree-shaken out of main.js via __CHAOS_SHARE__
+when sharing is disabled); "native" ships hidden and is shown only where the
+browser has navigator.share.
 
 Configuration:
   [params.share]
@@ -14,12 +15,13 @@ Configuration:
     networks = ["facebook", "x", "threads", "reddit", "telegram", "email", "copy", "native"]
     selection = true
 
-`networks` sets which targets appear and in what order. Also available:
-linkedin, bluesky, weibo. Unknown names are skipped. `selection` adds the
-popover: selecting text in the article offers the same targets, less
-facebook and linkedin (which cannot carry text), with the quote as the
-shared text and "copy" copying the quote and link. Front matter
-`share = false` turns both off for one page.
+`networks` sets which targets appear and in what order (duplicates and unknown
+names are skipped). Also available: linkedin, bluesky, weibo. `selection` adds
+the popover: selecting text in the article offers the same targets, less
+facebook and linkedin (which cannot carry text), using `__CHAOS_SHARE_QUOTE__`
+as the quote placeholder in each href and copying the quote and link for
+"copy". Front matter `share = false` (or via `[[cascade]]`) turns both off for
+a page.
 
 @context {page} page The article page.
 
@@ -28,48 +30,62 @@ shared text and "copy" copying the quote and link. Front matter
 
 {{- $cfg := site.Params.share -}}
 {{- if and $cfg $cfg.enable (ne .Params.share false) -}}
-  {{- $networks := $cfg.networks | default (slice "facebook" "x" "threads" "reddit" "telegram" "email" "copy" "native") -}}
-  {{- $url := .Permalink -}}
-  {{- $title := .Title | plainify | htmlUnescape -}}
-  {{- /* Brand names are not translated, except where a language has its own
-         name for the service (see the shareWeibo key). */ -}}
-  {{- $names := dict
-    "facebook" "Facebook"
-    "x" "X"
-    "threads" "Threads"
-    "reddit" "Reddit"
-    "linkedin" "LinkedIn"
-    "bluesky" "Bluesky"
-    "telegram" "Telegram"
-    "weibo" (T "shareWeibo")
-  -}}
-  {{- $ctx := dict "url" $url "title" $title "names" $names -}}
-<nav class="post-share" aria-label="{{ T "shareThisPost" }}">
+  {{- $raw := $cfg.networks | default (slice "facebook" "x" "threads" "reddit" "telegram" "email" "copy" "native") -}}
+  {{- $valid := slice "facebook" "x" "threads" "reddit" "linkedin" "bluesky" "telegram" "weibo" "email" "copy" "native" -}}
+  {{- $barItems := slice -}}
+  {{- $selItems := slice -}}
+  {{- range $raw -}}
+    {{- $n := lower (string .) -}}
+    {{- if and (in $valid $n) (not (in $barItems $n)) -}}
+      {{- $barItems = $barItems | append $n -}}
+      {{- if not (in (slice "facebook" "linkedin") $n) -}}
+        {{- $selItems = $selItems | append $n -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $hasSel := and $cfg.selection (gt (len $selItems) 0) -}}
+  {{- if or (gt (len $barItems) 0) $hasSel -}}
+    {{- $url := .Permalink -}}
+    {{- $title := .Title | plainify | htmlUnescape -}}
+    {{- /* Brand names are not translated, except where a language has its own
+           name for the service (see the shareWeibo key). */ -}}
+    {{- $names := dict
+      "facebook" "Facebook"
+      "x" "X"
+      "threads" "Threads"
+      "reddit" "Reddit"
+      "linkedin" "LinkedIn"
+      "bluesky" "Bluesky"
+      "telegram" "Telegram"
+      "weibo" (T "shareWeibo")
+    -}}
+    {{- $ctx := dict "url" $url "title" $title "names" $names -}}
+    {{- if gt (len $barItems) 0 }}
+<div class="post-share" role="group" aria-label="{{ T "shareThisPost" }}">
   <ul class="post-share-list">
     {{- $hrefs := partial "_funcs/get-share-hrefs.html" (dict "url" $url "text" $title "subject" $title) }}
-    {{- range $networks }}
-    {{ partial "inline/share-item.html" (merge $ctx (dict "n" (lower .) "hrefs" $hrefs "copyLabel" (T "copyLink"))) }}
+    {{- range $barItems }}
+    {{ partial "inline/share-item.html" (merge $ctx (dict "n" . "hrefs" $hrefs "copyLabel" (T "copyLink"))) }}
     {{- end }}
   </ul>
-</nav>
-  {{- if $cfg.selection }}
-  {{- /* Cloned by share.js when a reader selects text in the article.
-         SHARE_QUOTE stands for the quoted selection in each href; the quote
-         is wrapped as shareQuote says, its %s replaced by the text. */}}
+</div>
+    {{- end }}
+    {{- if $hasSel }}
+    {{- /* Cloned by share.js when a reader selects text in the article.
+           __CHAOS_SHARE_QUOTE__ stands for the quoted selection in each href;
+           the quote is wrapped as shareQuote says, its %s replaced by text. */}}
 <template id="selection-share-template">
-  <div class="selection-share" role="toolbar" aria-label="{{ T "shareSelection" }}" data-quote-format="{{ T "shareQuote" (dict "Text" "%s") }}">
+  <div class="selection-share" role="toolbar" focusgroup="toolbar wrap" aria-label="{{ T "shareSelection" }}" data-quote-format="{{ T "shareQuote" (dict "Text" "%s") }}">
     <ul class="post-share-list">
-      {{- $hrefs := partial "_funcs/get-share-hrefs.html" (dict "url" $url "text" "SHARE_QUOTE" "subject" $title) }}
-      {{- range $networks }}
-        {{- $n := lower . }}
-        {{- if not (in (slice "facebook" "linkedin") $n) }}
-      {{ partial "inline/share-item.html" (merge $ctx (dict "n" $n "hrefs" $hrefs "copyLabel" (T "copyQuote"))) }}
-        {{- end }}
+      {{- $hrefs := partial "_funcs/get-share-hrefs.html" (dict "url" $url "text" "__CHAOS_SHARE_QUOTE__" "subject" $title) }}
+      {{- range $selItems }}
+      {{ partial "inline/share-item.html" (merge $ctx (dict "n" . "hrefs" $hrefs "copyLabel" (T "copyQuote"))) }}
       {{- end }}
     </ul>
   </div>
 </template>
-  {{- end }}
+    {{- end }}
+  {{- end -}}
 {{- end -}}
 
 {{- /* One share target: a link to a network's share page or the email link,

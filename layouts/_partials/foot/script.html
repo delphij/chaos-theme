@@ -23,11 +23,13 @@ rule by review, not by the build.
 
 @example: {{ partial "foot/script.html" "js/main.js" }}
 */ -}}
+{{- $shareEnabled := cond (and site.Params.share site.Params.share.enable) "true" "false" -}}
 {{- $opts := dict
   "minify" (not hugo.IsDevelopment)
   "sourceMap" (cond hugo.IsDevelopment "external" "")
   "target" "es2024"
   "targetPath" .
+  "defines" (dict "__CHAOS_SHARE__" $shareEnabled)
 -}}
 {{- with resources.Get . -}}
   {{- with . | js.Build $opts -}}

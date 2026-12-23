@@ -2,15 +2,17 @@
 // Use of this source code is governed by an Apache-2.0
 // license that can be found in the LICENSE file.
 //
-// The share bar's copy and native buttons, and the popover that offers to
+// The share bar's copy and native buttons, and the toolbar that offers to
 // share a text selection (both from _partials/post-share.html). The network
-// links are plain links: the bar's need nothing here, and the popover's only
-// have the quote filled in.
+// links are plain links: the bar's need nothing here, and the toolbar's only
+// have the quote filled in. Bundled into main.js behind the __CHAOS_SHARE__
+// compile-time define (foot/script.html) so sites with sharing disabled ship
+// 0 B of this module.
 
 import { copyWithFeedback } from './clipboard.js';
 
-// Stands for the quote in the popover's hrefs (see post-share.html).
-const QUOTE_TOKEN = 'SHARE_QUOTE';
+// Stands for the quote in the toolbar's hrefs (see post-share.html).
+const QUOTE_TOKEN = '__CHAOS_SHARE_QUOTE__';
 // Long enough for a sentence or two, short enough to leave X's 280
 // characters room for the link.
 const MAX_QUOTE = 180;
@@ -22,7 +24,11 @@ const PRESS_GRACE = 800;
 
 const setLabel = (el, label) => {
   el.title = label;
-  el.setAttribute('aria-label', label);
+  if (el.classList.contains('copied') || el.classList.contains('failed')) {
+    el.dataset.status = label;
+  } else {
+    delete el.dataset.status;
+  }
 };
 
 // The system share sheet is progressive enhancement: its item ships hidden
@@ -43,7 +49,7 @@ async function nativeShare(data) {
 // Wires the copy and native buttons of one share list. getText returns what
 // "copy" copies and what "native" sends as text (none for the bar).
 function wireButtons(root, getText) {
-  // Read once: while feedback shows, the button's own label says "Copied!".
+  // Idle title restored by copyWithFeedback after the 2 s feedback clears.
   const copyLabel = root.querySelector('[data-share="copy"]')?.getAttribute('aria-label');
   root.addEventListener('click', e => {
     const btn = e.target.closest('button[data-share]');
@@ -63,17 +69,57 @@ const truncate = text => {
   return chars.length > MAX_QUOTE ? `${chars.slice(0, MAX_QUOTE - 1).join('')}…` : text;
 };
 
+const normalizeSelection = str => str.replace(/\s+/g, ' ').trim();
+
+// Roving-tabindex fallback for browsers without native focusgroup support.
+function initToolbarFallback(pop) {
+  if ('focusGroup' in HTMLElement.prototype) return;
+  const getItems = () =>
+    [...pop.querySelectorAll('a[data-share], button[data-share]')].filter(el => !el.closest('li[hidden]'));
+
+  const syncTabs = active => {
+    const items = getItems();
+    const target = items.includes(active) ? active : items[0];
+    for (const el of items) el.tabIndex = el === target ? 0 : -1;
+  };
+
+  syncTabs(null);
+  pop.addEventListener('focusin', ({ target }) => {
+    if (target instanceof Element) syncTabs(target);
+  });
+  pop.addEventListener('keydown', e => {
+    const items = getItems();
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if (idx === -1) return;
+    const rtl = getComputedStyle(pop).direction === 'rtl';
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (idx + (rtl ? -1 : 1) + items.length) % items.length;
+    else if (e.key === 'ArrowLeft') next = (idx + (rtl ? 1 : -1) + items.length) % items.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    else return;
+    e.preventDefault();
+    items[next].focus();
+  });
+}
+
 function initSelectionShare(template, body) {
   const pop = template.content.firstElementChild.cloneNode(true);
   pop.hidden = true;
   document.body.append(pop);
   revealNative(pop);
+  initToolbarFallback(pop);
 
   const format = pop.dataset.quoteFormat || '%s';
   const links = [...pop.querySelectorAll('a[data-share]')].map(a => [a, a.getAttribute('href')]);
   const coarse = window.matchMedia('(pointer: coarse)');
-  const navHeight = () =>
-    parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-height')) || 0;
+  const nav = document.querySelector('.site-nav');
+  const topSafe = () => {
+    if (!nav) return GAP;
+    const navRect = nav.getBoundingClientRect();
+    return navRect.height > 0 && navRect.bottom > 0 ? Math.max(GAP, navRect.bottom + GAP) : GAP;
+  };
 
   let quote = '';
   let range = null;
@@ -82,12 +128,34 @@ function initSelectionShare(template, body) {
   let timer = 0;
   let frame = 0;
   let closer = 0;
+  let tracking = false;
 
   wireButtons(pop, () => quote);
 
+  const follow = () => {
+    if (range && !frame) frame = requestAnimationFrame(place);
+  };
+
+  const setTracking = on => {
+    if (on === tracking) return;
+    tracking = on;
+    if (on) {
+      window.addEventListener('scroll', follow, { passive: true });
+      window.addEventListener('resize', follow, { passive: true });
+    } else {
+      window.removeEventListener('scroll', follow);
+      window.removeEventListener('resize', follow);
+    }
+  };
+
   const hide = () => {
+    clearTimeout(timer);
     clearTimeout(closer);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    setTracking(false);
     pop.hidden = true;
+    pop.style.visibility = '';
     range = null;
   };
 
@@ -95,7 +163,7 @@ function initSelectionShare(template, body) {
   const closeIfCollapsed = delay => {
     clearTimeout(closer);
     closer = setTimeout(() => {
-      if (document.getSelection()?.isCollapsed) hide();
+      if (document.getSelection()?.isCollapsed && !pop.contains(document.activeElement)) hide();
     }, delay);
   };
 
@@ -110,33 +178,63 @@ function initSelectionShare(template, body) {
     // there instead (main.css), and needs no placing.
     if (coarse.matches) {
       pop.style.translate = '';
+      pop.style.visibility = '';
       return;
     }
+    const vh = window.innerHeight;
+    const minTop = topSafe();
+    // Hide temporarily when the selection scrolls out of the readable viewport;
+    // keep `range` so scrolling back restores the toolbar.
+    if (!pop.contains(document.activeElement) && (rect.bottom <= minTop - GAP || rect.top >= vh)) {
+      pop.style.visibility = 'hidden';
+      return;
+    }
+    pop.style.visibility = '';
     const { offsetWidth: w, offsetHeight: h } = pop;
-    // Above the selection, unless that would run under the sticky header.
+    // Above the selection unless obscured by the sticky header; then below if
+    // it fits, otherwise clamp inside the visible viewport.
     let top = rect.top - h - GAP;
-    if (top < navHeight() + GAP) top = rect.bottom + GAP;
+    if (top < minTop) {
+      const below = rect.bottom + GAP;
+      top = below + h <= vh - GAP ? below : minTop;
+    }
     const left = Math.min(
       Math.max(rect.left + rect.width / 2 - w / 2, GAP),
-      document.documentElement.clientWidth - w - GAP,
+      Math.max(GAP, document.documentElement.clientWidth - w - GAP),
     );
     pop.style.translate = `${Math.round(left)}px ${Math.round(top)}px`;
   };
 
   const update = () => {
+    if (document.activeElement?.matches?.('input, textarea, [contenteditable]')) return hide();
     const sel = document.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return hide();
-    const r = sel.getRangeAt(0);
-    if (!body.contains(r.commonAncestorContainer)) return hide();
-    const text = sel.toString().replace(/\s+/g, ' ').trim();
+    let r = sel.getRangeAt(0);
+    const startEl = r.startContainer.nodeType === Node.ELEMENT_NODE
+      ? r.startContainer
+      : r.startContainer.parentElement;
+    if (startEl?.closest?.('.code-vars-panel')) return hide();
+    const text = normalizeSelection(sel.toString());
     if ([...text].length < 2) return hide();
+    if (!body.contains(r.commonAncestorContainer)) {
+      // Triple-clicking the final paragraph can end at offset 0 of the next
+      // sibling outside .post-body; accept it when clipping to body matches.
+      if (!body.contains(r.startContainer)) return hide();
+      const clipped = document.createRange();
+      clipped.selectNodeContents(body);
+      clipped.setStart(r.startContainer, r.startOffset);
+      if (normalizeSelection(clipped.toString()) !== text) return hide();
+      r = clipped;
+    }
 
-    quote = format.replace('%s', truncate(text));
+    // Use replacer functions so '$' sequences (e.g. $&, $$) stay literal.
+    quote = format.replace('%s', () => truncate(text));
     const encoded = encodeURIComponent(quote);
-    for (const [a, href] of links) a.href = href.replace(QUOTE_TOKEN, encoded);
+    for (const [a, href] of links) a.href = href.replace(QUOTE_TOKEN, () => encoded);
 
     range = r;
     pop.hidden = false;
+    setTracking(true);
     place();
   };
 
@@ -172,6 +270,8 @@ function initSelectionShare(template, body) {
       return;
     }
     clearTimeout(timer);
+    // Keep the toolbar open while keyboard focus is inside it.
+    if (pop.contains(document.activeElement)) return;
     // A tap on the popover may clear the selection before its click lands:
     // keep the popover (and the quote it holds) until that press is done.
     if (pop.hidden || performance.now() - pressedAt > PRESS_GRACE) {
@@ -180,21 +280,27 @@ function initSelectionShare(template, body) {
       closeIfCollapsed(PRESS_GRACE);
     }
   });
+  pop.addEventListener('focusout', e => {
+    if (!pop.contains(e.relatedTarget)) closeIfCollapsed(50);
+  });
   // After acting on a selection that is already gone, leave the copy
   // feedback a moment before closing.
   pop.addEventListener('click', e => {
     const copy = e.target.closest('[data-share="copy"]');
-    closeIfCollapsed(copy ? 1500 : 300);
+    closeIfCollapsed(copy ? 2000 : 300);
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !pop.hidden) hide();
+    if (e.key === 'Escape' && !pop.hidden) {
+      const hadFocus = pop.contains(document.activeElement);
+      hide();
+      if (hadFocus) {
+        body.tabIndex = -1;
+        body.focus({ preventScroll: true });
+        body.addEventListener('blur', () => body.removeAttribute('tabindex'), { once: true });
+      }
+    }
   });
-
-  const follow = () => {
-    if (range && !frame) frame = requestAnimationFrame(place);
-  };
-  window.addEventListener('scroll', follow, { passive: true });
-  window.addEventListener('resize', follow, { passive: true });
+  window.addEventListener('beforeprint', hide);
 
   // A mouse press would collapse the selection before the click lands.
   pop.addEventListener('mousedown', e => e.preventDefault());
@@ -202,9 +308,10 @@ function initSelectionShare(template, body) {
 
 export function initShare() {
   const bar = document.querySelector('.post-share');
-  if (!bar) return;
-  revealNative(bar);
-  wireButtons(bar, () => '');
+  if (bar) {
+    revealNative(bar);
+    wireButtons(bar, () => '');
+  }
 
   const template = document.getElementById('selection-share-template');
   const body = document.querySelector('article.post .post-body');

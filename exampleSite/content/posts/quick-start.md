@@ -235,6 +235,7 @@ python3 themes/chaos/tools/fetch_webfonts.py --cleanup
 | 衬线模式[^opt-bodyfont] | `[params]` `bodyFont = "serif"` | 无（配合`webfonts`体验更佳） |
 | 站点地图可读伴生页（SEO）[^opt-xsl] | 默认随`sitemapxsl`启用 | `hugo`后运行`post_build.sh`（需`xsltproc`） |
 | Remark42评论[^opt-remark] | `[params]` `remarkURL`等 | 无 |
+| 社交分享与划词分享[^opt-share] | `[params.share]` `enable = true` / `selection = true` | 无 |
 | Wiki / 知识库模式[^opt-wiki] | `[params]` `listStyle = "index"`等 | 无 |
 | 代码块默认软折行[^opt-codewrap] | `[params]` `codeWrap = true` | 无 |
 | 任务列表勾选样式[^opt-task] | `[params]` `taskListChecked` | 无 |
@@ -448,6 +449,7 @@ Chaos生成的是纯静态文件目录（`public/`），不依赖后端运行时
 [^opt-bodyfont]: 设为`"serif"`后全站默认文字与标题切换为内置[STIX Two Text](https://github.com/stipub/stixfonts)+思源宋体（代码与日期同步切为内置[IBM Plex Mono](https://github.com/IBM/plex)，不额外下载[Noto Sans Mono](https://fonts.google.com/noto/specimen/Noto+Sans+Mono)），并支持单篇文章在Front Matter中以`bodyFont`单独覆写。
 [^opt-xsl]: 现代浏览器正逐步移除原生XSLT支持。订阅源（`atom.xml` / `index.xml`）由主题内嵌的`polyxslt`在浏览器端完成渲染；而`sitemap.xml`必须保持标准的sitemaps.org XML格式、不能夹带脚本，因此需要在构建时用`xsltproc`预生成`sitemap.xml.html`伴生页，再由Web服务器按`Sec-Fetch-Dest`请求头返回给浏览器。
 [^opt-remark]: 配置自托管[Remark42](https://remark42.com/)评论系统，常用字段为`remarkURL = "https://remark.example.org"`、`remarkSiteId = "remark"`、`remarkLocale = "zh"`与`remarkNoFooter = "true"`。
+[^opt-share]: 在文末展示纯链接分享栏（无第三方脚本）；`networks`控制平台与顺序（默认含`facebook`、`x`、`threads`、`reddit`、`telegram`、`email`、`copy`、`native`，可选`linkedin`、`bluesky`、`weibo`），设`selection = true`可开启划词引用分享工具条；单页可在Front Matter中设`share = false`（或通过`[[cascade]]`批量）关闭。
 [^opt-wiki]: 配合`listStyle = "index"`、`hidePostDate = true`、`hideReadingStats = true`、`alwaysShowLastmod = true`与`categoryPreviewCount = 10`可将站点切换为紧凑目录式的个人Wiki或速查手册，并支持通过Hugo的`[[cascade]]`按栏目单独覆写。
 [^opt-codewrap]: 全局默认开启代码块软折行；单篇文章可在Front Matter中用`codeWrap`覆写，单个代码块可用`{.wrap}` / `{.nowrap}`按需开关。
 [^opt-task]: 支持`"none"`（默认，仅勾选框）、`"muted"`（文字弱化）或`"strikethrough"`（弱化加删除线）；单篇文章可用`taskListChecked`覆写，单个列表可用`{.task-plain}` / `{.task-muted}` / `{.task-strike}`控制。
