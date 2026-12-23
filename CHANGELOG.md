@@ -48,10 +48,19 @@ here.
   above the selection, or docks bottom-centre on touch screens clear of the
   system selection menu, follows it on scroll, and closes on Escape or when
   the selection is cleared. Brand icons are from Simple Icons (CC0).
-- `comments = false` in front matter hides the Remark42 thread on a page,
-  along with everything that points to it: the "join the discussion" link on
-  list pages, the RSS `<comments>` element, the footer attribution, the
-  preconnect hint, and the print caption's invitation to discuss.
+- **Per-page comment opt-out (`comments = false`)**: Setting
+  `comments = false` in front matter (or via `[[cascade]]`) hides the
+  Remark42 thread on a page along with everything that points to it: the
+  "join the discussion" link on list pages, the RSS `<comments>` element,
+  the footer attribution, the preconnect hint, and the print caption's
+  invitation to discuss.
+
+### Fixed
+
+- **Stray comment links and Remark42 hints**: Omitted RSS `<comments>`
+  elements when `remarkURL` is unset (previously pointing to a non-existent
+  `#comments` anchor), and excluded `/_fonts/` webfonts compliance pages
+  from Remark42 preconnect hints and footer attribution.
 
 ## [1.8.0] - 2026-12-19
 

@@ -448,7 +448,7 @@ Chaos生成的是纯静态文件目录（`public/`），不依赖后端运行时
 [^opt-webfonts]: 按字频切片自托管开元楷体（米字格与`*...*`强调）与思源宋体（Regular + Bold，用于竖排古籍与衬线模式），执行方式与依赖见上文[准备自托管中文字体](#webfonts)小节。
 [^opt-bodyfont]: 设为`"serif"`后全站默认文字与标题切换为内置[STIX Two Text](https://github.com/stipub/stixfonts)+思源宋体（代码与日期同步切为内置[IBM Plex Mono](https://github.com/IBM/plex)，不额外下载[Noto Sans Mono](https://fonts.google.com/noto/specimen/Noto+Sans+Mono)），并支持单篇文章在Front Matter中以`bodyFont`单独覆写。
 [^opt-xsl]: 现代浏览器正逐步移除原生XSLT支持。订阅源（`atom.xml` / `index.xml`）由主题内嵌的`polyxslt`在浏览器端完成渲染；而`sitemap.xml`必须保持标准的sitemaps.org XML格式、不能夹带脚本，因此需要在构建时用`xsltproc`预生成`sitemap.xml.html`伴生页，再由Web服务器按`Sec-Fetch-Dest`请求头返回给浏览器。
-[^opt-remark]: 配置自托管[Remark42](https://remark42.com/)评论系统，常用字段为`remarkURL = "https://remark.example.org"`、`remarkSiteId = "remark"`、`remarkLocale = "zh"`与`remarkNoFooter = "true"`。
+[^opt-remark]: 配置自托管[Remark42](https://remark42.com/)评论系统，常用字段为`remarkURL = "https://remark.example.org"`、`remarkSiteId = "remark"`、`remarkLocale = "zh"`与`remarkNoFooter = "true"`；单页可在Front Matter中设`comments = false`（或通过`[[cascade]]`批量）关闭评论。
 [^opt-share]: 在文末展示纯链接分享栏（无第三方脚本）；`networks`控制平台与顺序（默认含`facebook`、`x`、`threads`、`reddit`、`telegram`、`email`、`copy`、`native`，可选`linkedin`、`bluesky`、`weibo`），设`selection = true`可开启划词引用分享工具条；单页可在Front Matter中设`share = false`（或通过`[[cascade]]`批量）关闭。
 [^opt-wiki]: 配合`listStyle = "index"`、`hidePostDate = true`、`hideReadingStats = true`、`alwaysShowLastmod = true`与`categoryPreviewCount = 10`可将站点切换为紧凑目录式的个人Wiki或速查手册，并支持通过Hugo的`[[cascade]]`按栏目单独覆写。
 [^opt-codewrap]: 全局默认开启代码块软折行；单篇文章可在Front Matter中用`codeWrap`覆写，单个代码块可用`{.wrap}` / `{.nowrap}`按需开关。

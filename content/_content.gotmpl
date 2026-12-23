@@ -77,6 +77,7 @@ sitemap.xml, or the offline search index.
           "sitemap" (dict "disable" true)
           "params" (dict
             "robots" "noindex, follow"
+            "comments" false
             "description" (printf "%s (%s/%s) — %s" .display_name .slug .version (lang.Translate "webfontsTitle"))
             "font" .
             "assetPrefix" $assetPrefix

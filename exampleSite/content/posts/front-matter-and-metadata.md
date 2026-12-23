@@ -97,6 +97,22 @@ share: false
 
 也支持通过Hugo的`[[cascade]]`按栏目或页面类型批量关闭。
 
+### 6. 关闭单页评论（`comments`）
+
+当站点已配置Remark42（`remarkURL`）时，若某篇页面（如「关于」页）不适合开放讨论，可显式声明：
+
+```yaml
+comments: false
+```
+
+也支持通过Hugo的`[[cascade]]`按栏目或页面类型批量关闭。
+
+#### 实际效果
+- 隐藏页面底部的Remark42评论组件。
+- 省略列表页完整摘要卡片下的「参与评论」链接。
+- 省略RSS订阅源中该条目的`<comments>`元素。
+- 省略页脚的Remark42归属声明与`<head>`中的`<link rel="preconnect">`预连接提示。
+- 打印页脚二维码说明文字从「在线阅读本文并参与讨论」回退为「在线阅读本文」。
 ## 系列文章（`series`）
 
 为多篇连载文章指定统一的`series`名称，并可按需设置简短的章节名`series_title`：

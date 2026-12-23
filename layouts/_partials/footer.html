@@ -1,7 +1,7 @@
 {{- /*
 Renders the site footer with copyright information and theme attribution.
 
-Shows Remark42 attribution on individual article pages when Remark42 is enabled.
+Shows Remark42 attribution on pages where comments are enabled.
 
 @context {page} page The current page context.
 
@@ -15,4 +15,3 @@ Shows Remark42 attribution on individual article pages when Remark42 is enabled.
   {{- $copyright = site.Copyright -}}
 {{- end -}}
 {{- with $copyright }}{{ time.Now.Year }} {{ . | markdownify | safeHTML }} | {{ end }}{{ T "poweredBy" | safeHTML }}{{ if partial "_funcs/has-comments.html" . }} {{ T "remarkAttribution" | safeHTML }}{{ end }}
-
