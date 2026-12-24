@@ -6,16 +6,16 @@ so its CSS is inlined. Everything it is built from is a plain file under
 assets/css/, concatenated here rather than pasted into a template, so each
 piece keeps syntax highlighting, an editor's CSS tooling and .editorconfig.
 
-Every page gets what the site bundle starts with -- the design tokens,
-normalize.css and prose.css -- then the shared XSL base; `sheets` names what
-comes after them, in order. tokens.css is executed as a template because its
-@font-face URL has to come out absolute -- inside a style element a relative
-URL resolves against the document, not against a stylesheet.
+Every page gets what the site bundle starts with -- fonts.css, tokens.css,
+normalize.css, prose/base.css and chrome.css -- then the shared XSL base;
+`sheets` names what comes after them, in order. fonts.css is executed as a
+template because its @font-face URL has to come out absolute -- inside a style
+element a relative URL resolves against the document, not against a stylesheet.
 
 The result is minified, so the comments in those files cost a reader of the
 page nothing, and escaped for XML, so they are written as ordinary CSS.
 
-@param {page}    page   The page being rendered, for tokens.css.
+@param {page}    page   The page being rendered, for fonts.css.
 @param {string}  name   Distinguishes the concatenated resources.
 @param {string*} sheets Asset paths appended after the base, in order.
 
@@ -25,9 +25,11 @@ page nothing, and escaped for XML, so they are written as ordinary CSS.
 */ -}}
 
 {{- $parts := slice
-  (resources.Get "css/tokens.css" | resources.ExecuteAsTemplate "css/tokens.css" .page)
+  (resources.Get "css/fonts.css" | resources.ExecuteAsTemplate "css/fonts.css" .page)
+  (resources.Get "css/tokens.css")
   (resources.Get "css/normalize.css")
-  (resources.Get "css/prose.css")
+  (resources.Get "css/prose/base.css")
+  (resources.Get "css/chrome.css")
   (resources.Get "css/xml-xsl-base.css")
 -}}
 {{- range .sheets -}}

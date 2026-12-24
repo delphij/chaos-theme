@@ -103,11 +103,14 @@ hugo --gc --minify          # Production build
 4. **Comments**: Document complex logic with `{{- /* comment */ }}`
 
 ### CSS
-**Organization**: cascade layers, declared once at the top of `tokens.css`:
-`chaos.reset` (normalize.css) → `chaos.tokens` → `chaos.base` (element
-defaults in prose.css) → `chaos.syntax` (Chroma classes onto the `--syntax-*`
-roles) → `chaos.components` (everything with a class or id, then print). A
-later layer wins regardless of specificity, and unlayered CSS beats them all.
+**Organization**: cascade layers, declared once at the top of `fonts.css`
+(the only sheet executed as a Hugo template, for absolute `@font-face` URLs):
+`chaos.reset` (normalize.css) → `chaos.tokens` (pure static `tokens.css`) →
+`chaos.base` (element defaults in `prose/base.css` and `prose/cjk.css`) →
+`chaos.syntax` (Chroma classes onto the `--syntax-*` roles) →
+`chaos.components` (prose extensions under `prose/`, shared `chrome.css`,
+site modules under `components/`, then `print.css`). A later layer wins
+regardless of specificity, and unlayered CSS beats them all.
 
 **Nesting**: nest a component's states, children and breakpoints inside it.
 Only nest under a single selector or a list of equal specificity -- `&` takes
@@ -119,7 +122,7 @@ component never has to restate a default's `:hover` to override it.
 Before adding a rule, look for the concept it belongs to: shared shapes
 (side panels, panel labels, navigation items, term chips, result pills) are
 one grouped rule, with only the differences left per component.
-Breakpoints are listed at the top of main.css.
+Breakpoints are listed at the top of `components/layout.css`.
 
 **Performance Rules**:
 - Specific transitions (NOT `transition: all`)
@@ -280,11 +283,11 @@ Hardcoded text creates:
 2. **CSS containment**: Isolates component layout calculations from rest of page
 3. **Modern viewport units** (`dvh`): Adjusts for mobile browser UI
 4. **CSS variables**: Single source of truth, reduces duplication
-5. **Shared prose rules**: `prose.css` holds the element defaults and the
-   components Markdown renders, and the XSLT pages inline it rather than
-   keeping their own copy
+5. **Shared prose and chrome rules**: `prose/base.css`, `prose/*.css`, and
+   `chrome.css` serve both the site and the XSLT pages (`sitemap.xsl` skips
+   the unused prose extension sheets), instead of parallel copies
 6. **Cascade layers and nesting**: Theme CSS lives in `chaos.*` layers (order
-   declared in `tokens.css`), so a component never has to outbid an element
+   declared in `fonts.css`), so a component never has to outbid an element
    rule and a site overrides the theme with plain unlayered CSS. Nest states,
    children and breakpoints inside the component they belong to, but never
    under a selector list of mixed specificity (`&` takes the highest)

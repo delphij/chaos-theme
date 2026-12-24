@@ -1151,7 +1151,7 @@ The theme is optimized for performance with modern best practices:
 
 
 ### CSS Performance
-- **One Set of Prose Rules**: `prose.css` (element defaults, quotes, callouts, code layout) serves both the site and the XSLT-rendered feed and sitemap, instead of a parallel copy
+- **Shared Prose & Chrome Rules**: `prose/base.css` and `chrome.css` serve both the site and the XSLT-rendered feed and sitemap; `feed.xsl` adds the prose extension sheets (`prose/*.css`), while `sitemap.xsl` leaves them out instead of inlining unused article styles
 - **CSS Containment**: Applied to isolated components (`.toc`, `.alert`) for optimized rendering
 - **Specific Transitions**: Only animates properties that change (not `transition: all`)
 - **Modern Viewport Units**: Uses `dvh` (dynamic viewport height) for mobile-friendly layouts
@@ -1365,7 +1365,7 @@ Exit status is 1 on failure, so a build script can stop on it.
 Run after upgrading Hugo, or after changing the syntax colours. It compares
 `syntax.css` with the token classes the installed Hugo's Chroma emits, and
 reports classes that are new and unmapped, gone, or reassigned to another
-token, structural classes `prose.css` no longer matches, and any `--syntax-*`
+token, structural classes `prose/code.css` no longer matches, and any `--syntax-*`
 ink under 4.5:1 on the code ground, a hovered row, a code-variable slot, or a
 highlighted line in either mode:
 

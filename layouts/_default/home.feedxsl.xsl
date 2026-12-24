@@ -46,11 +46,11 @@
         {{ partial "xml-xsl-theme.html" . }}
         {{- /* Minified: the source of these styles is documented, the copy that
                reaches every reader of the feed does not need to be. */ -}}
-        <style>{{ partial "_funcs/get-xsl-css.html" (dict "page" . "name" "feed" "sheets" (slice "css/syntax.css" "css/xml-xsl-feed.css")) }}</style>
+        <style>{{ partial "_funcs/get-xsl-css.html" (dict "page" . "name" "feed" "sheets" (slice "css/prose/cjk.css" "css/prose/cjk-extras.css" "css/prose/vertical.css" "css/prose/blocks.css" "css/prose/dialogue.css" "css/prose/code.css" "css/syntax.css" "css/xml-xsl-feed.css")) }}</style>
       </head>
       <body>
-        <header class="site-header">
-          <div class="site-header-inner">
+        <header class="site-nav">
+          <div class="nav-inner">
             <a class="site-brand link-plain" href="{{ site.Home.RelPermalink }}">
               <xsl:value-of select="$feed-title" />
             </a>
@@ -125,7 +125,7 @@
           </div>
         </main>
 
-        <footer class="page-footer">
+        <footer class="site-foot">
           <p>
             © <xsl:choose>
               <xsl:when test="$is-atom and string-length(atom:feed/atom:updated) &gt;= 4">

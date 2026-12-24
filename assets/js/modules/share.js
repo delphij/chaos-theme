@@ -212,7 +212,7 @@ function initSelectionShare(template, body) {
     // On touch screens the system's selection menu and handles sit around
     // the selection, above or below it as the system decides, and the page
     // cannot tell which: the popover docks to the bottom of the screen
-    // there instead (main.css), and needs no placing.
+    // there instead (components/article.css), and needs no placing.
     if (coarse.matches) {
       pop.style.translate = '';
       pop.style.visibility = '';

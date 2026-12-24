@@ -1,0 +1,398 @@
+/* ==========================================================================
+   PROSE - CJK EXTRAS, QUOTE CARDS & MEDIA EMBEDS
+   Swatches/markers, mizige grids, epigraph quote cards, and video embeds.
+   Shared by the HTML site and feed.xsl.
+   ========================================================================== */
+
+@layer chaos.components {
+  /* ==========================================================================
+     INLINE COLOR SWATCHES & CATEGORICAL MARKERS
+     Plain square preview chips (`[label]{#color}` / `[]{#color}`) present
+     design palettes and colour values. Shaped markers (`[label]{:marker}` /
+     `[]{:marker}`, short for `{:m:marker}`) distinguish categorical items in
+     prose, lists, and legends — either numbered qualitative slots (`1`–`6`)
+     or classical geometric pairs (`circle`/`diamond`/`triangle`/`square`,
+     each solid or open `-o`, plus `cross`) writable by English name or
+     Unicode glyph. Each marker carries a built-in default Chaos traditional
+     colour via `--swatch-default`; optional `#color` suffix overrides via
+     `--swatch`. Opaque swatches use plain `background-color` so print/PDF
+     stays vector without triggering tiling-pattern artifacts; only
+     `.color-swatch-alpha` adds a checkerboard on screen, falling back to solid
+     vector fill in print.
+     ========================================================================== */
+
+  .color-swatch-chip,
+  .color-swatch-fallback {
+    &[data-shape="circle"],
+    &[data-shape="circle-o"]   { --swatch-default: var(--swatch-blue); }
+    &[data-shape="diamond"],
+    &[data-shape="diamond-o"]  { --swatch-default: var(--swatch-green); }
+    &[data-shape="triangle"],
+    &[data-shape="triangle-o"] { --swatch-default: var(--swatch-orange); }
+    &[data-shape="square"],
+    &[data-shape="square-o"]   { --swatch-default: var(--swatch-purple); }
+    &[data-shape="cross"]      { --swatch-default: var(--swatch-red); }
+    &[data-slot="6"]           { --swatch-default: var(--swatch-gray); }
+  }
+
+  .color-swatch-chip {
+    --swatch-fill: var(--swatch, var(--swatch-default));
+    text-emphasis: none;
+
+    &::before {
+      content: "";
+      display: inline-block;
+      box-sizing: border-box;
+      width: 0.8em;
+      height: 0.8em;
+      margin-inline: 0.12em 0.25em;
+      vertical-align: -0.09em;
+      border-radius: 2px;
+      border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+      background-color: var(--swatch-fill);
+      text-emphasis: none;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    &.color-swatch-alpha::before {
+      background:
+        linear-gradient(var(--swatch-fill), var(--swatch-fill)),
+        repeating-conic-gradient(color-mix(in srgb, currentColor 20%, transparent) 0 25%, transparent 0 50%) 0 0 / 6px 6px;
+    }
+
+    &[data-shape="circle"]::before,
+    &[data-shape="circle-o"]::before {
+      border-radius: 50%;
+    }
+
+    &[data-shape="circle-o"]::before,
+    &[data-shape="square-o"]::before {
+      background: transparent;
+      border: 0.14em solid var(--swatch-fill);
+    }
+
+    &[data-shape="diamond"]::before,
+    &[data-shape="diamond-o"]::before,
+    &[data-shape="triangle"]::before,
+    &[data-shape="triangle-o"]::before,
+    &[data-shape="cross"]::before {
+      content: none;
+    }
+
+    > svg {
+      display: inline-block;
+      width: 0.88em;
+      height: 0.88em;
+      margin-inline: 0.1em 0.23em;
+      vertical-align: -0.13em;
+      color: var(--swatch-fill);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    @media print {
+      &.color-swatch-alpha:not([data-shape="square-o"]):not([data-shape="circle-o"])::before {
+        background: var(--swatch-fill);
+      }
+    }
+
+    @media (forced-colors: active) {
+      &::before,
+      > svg {
+        forced-color-adjust: none;
+      }
+
+      &:not([data-shape="square-o"]):not([data-shape="circle-o"])::before {
+        border-color: CanvasText;
+      }
+    }
+  }
+
+  .color-swatch-fallback {
+    --swatch-fill: var(--swatch, var(--swatch-default, currentColor));
+    margin-inline: 0.1em 0.2em;
+    color: var(--swatch-fill);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Blink breaks after an atomic inline-block even across U+2060, so
+     `typeset-content.html` wraps each chip with its opening unit (or bare
+     following token) in `.color-swatch-bind` while letting long labels wrap. */
+  .color-swatch-bind,
+  .ruby-bpmf-bind,
+  .punct-bind {
+    white-space: nowrap;
+  }
+
+  /* A chip moved inside long inline code (`[]{#165E83}` before a 16+
+     character `code`) would shrink with the code's 0.9em; scale it back so
+     it matches the chips in the surrounding prose. */
+  code > .color-swatch-bind > .color-swatch-chip {
+    font-size: calc(1em / 0.9);
+  }
+
+  /* ==========================================================================
+     MIZIGE (COPYBOOK CHARACTER GRID)
+     Markdown paragraph with `{.mizige}`, transformed by `typeset-content.html`
+     into per-character cinnabar `米字格` cells with upright sans-serif ruby
+     glosses centered above each cell (or spanning multi-character compounds).
+     Positioned like display math (`$$...$$`) so surrounding explanations stay
+     in normal justified body paragraphs.
+     ========================================================================== */
+
+  p.mizige {
+    --mizige-cell: calc(var(--font-size-base) * 4.5);
+    --mizige-gap: calc(var(--font-size-base) * 0.55);
+    --mizige-row-gap: calc(var(--font-size-base) * 0.9);
+    --mizige-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 50H0M50 50H100M50 50V0M50 50V100M50 50L0 0M50 50L100 100M50 50L100 0M50 50L0 100' fill='none' stroke='black' stroke-width='1' stroke-dasharray='4 3.5' stroke-dashoffset='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+    --mizige-svg-print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 50H0M50 50H100M50 50V0M50 50V100M50 50L0 0M50 50L100 100M50 50L100 0M50 50L0 100' fill='none' stroke='%23E6CDCD' stroke-width='1' stroke-dasharray='4 3.5' stroke-dashoffset='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    row-gap: var(--mizige-row-gap);
+    column-gap: calc(var(--mizige-cell) * 0.4 + var(--mizige-gap));
+    margin: 1.85em 0 1.45em;
+    line-height: 1;
+    text-align: center;
+    hanging-punctuation: none;
+    text-autospace: no-autospace;
+    text-spacing-trim: space-all;
+    font-feature-settings: normal;
+
+    /* Reserve room between side-by-side clauses for the zero-width hanging
+       punctuation; when clauses wrap onto separate rows, flex `column-gap`
+       disappears so stacked 4-character rows share the exact same width and
+       align column-for-column on the center axis. `.mizige-hang-N` is the
+       most marks meeting at any one clause boundary (`，` = 1, `」，` or
+       `，「` = 2, `」，「` = 3), counted by typeset-content.html: telling
+       those boundaries apart here would need :has() nested in :has(), which
+       Selectors 4 forbids and browsers drop. Each halt-trimmed mark is about
+       0.25 cell plus 0.1 cell padding per side; the steps leave some slack. */
+    &.mizige-hang-1 {
+      column-gap: calc(var(--mizige-cell) * 0.55 + var(--mizige-gap));
+    }
+
+    &.mizige-hang-2 {
+      column-gap: calc(var(--mizige-cell) * 0.95 + var(--mizige-gap));
+    }
+
+    &.mizige-hang-3 {
+      column-gap: calc(var(--mizige-cell) * 1.25 + var(--mizige-gap));
+    }
+
+    .mizige-sep {
+      display: none;
+    }
+
+    sup {
+      vertical-align: top;
+      top: 0.35em;
+      margin-left: 0.15em;
+    }
+
+    @media screen and (max-width: 768px) {
+      --mizige-cell: calc(var(--font-size-base) * 3.75);
+      --mizige-gap: calc(var(--font-size-base) * 0.45);
+    }
+
+    @media screen and (max-width: 380px) {
+      --mizige-cell: calc(var(--font-size-base) * 3.35);
+      --mizige-gap: calc(var(--font-size-base) * 0.4);
+    }
+
+    /* Changing <ruby> from `display: ruby` to `inline-flex` bypasses UA rules
+       that only hide <rp> inside `display: ruby` boxes. */
+    rp {
+      display: none;
+    }
+
+    rt {
+      display: block;
+      margin-bottom: 0.35rem;
+      padding: 0 0.15em;
+      font-size: var(--text-lg);
+      font-style: normal;
+      font-weight: 400;
+      line-height: 1.25;
+      letter-spacing: 0.02em;
+      text-indent: 0.02em;             /* Balance trailing letter-spacing on centered labels */
+      color: var(--muted);
+      white-space: nowrap;
+      -webkit-user-select: none;
+      user-select: none;
+
+      @media screen and (max-width: 768px) {
+        font-size: var(--text-md);
+        margin-bottom: 0.3rem;
+      }
+    }
+
+    /* Clause wrapper: keeps each punctuated clause intact until it exceeds the
+       row, so `天地玄黄，宇宙洪荒` breaks after `，` (4+4) instead of mid-clause
+       (6+2); if a single unpunctuated clause itself overflows, `text-wrap:
+       balance` equalizes its wrapped lines over `<wbr>` break points. */
+    .mizige-clause {
+      max-width: 100%;
+      margin-top: calc(-1 * var(--mizige-row-gap));
+      margin-inline: calc(var(--mizige-gap) / -2);
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    .mizige-tail {
+      white-space: nowrap;
+    }
+
+    .mizige-unit {
+      display: inline-flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      vertical-align: bottom;
+      min-width: var(--mizige-cell);
+      margin-top: var(--mizige-row-gap);
+      margin-inline: calc(var(--mizige-gap) / 2);
+    }
+
+    .mizige-base {
+      display: inline-flex;
+      gap: var(--mizige-gap);
+    }
+
+    .mizige-char {
+      position: relative;
+      isolation: isolate;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      width: var(--mizige-cell);
+      height: var(--mizige-cell);
+      border: 1px solid var(--mizige-border);
+      /* Copybook golden ratio ("字占格七成半"): 74% em-box places ~82-90% KaiTi
+         outlines comfortably inside the frame with ~15% margin on all sides. */
+      font-family: var(--font-mizige);
+      font-size: calc(var(--mizige-cell) * 0.74);
+      font-weight: 400;
+      font-style: normal;
+      font-synthesis: none;
+      line-height: 1;
+      color: var(--heading);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-color: var(--mizige-guide);
+        mask-image: var(--mizige-svg);
+        mask-size: 100% 100%;
+        mask-repeat: no-repeat;
+
+        /* Paint the vector SVG directly in print so Safari PDF never drops the
+           mask into a solid fill and Firefox PDF keeps crisp dashed lines. */
+        @media print {
+          mask-image: none;
+          background: var(--mizige-svg-print) 0 0 / 100% 100% no-repeat;
+        }
+
+        @media (forced-colors: active) {
+          forced-color-adjust: none;
+          background-color: GrayText;
+        }
+      }
+
+      @media (forced-colors: active) {
+        border-color: CanvasText;
+      }
+    }
+
+    .mizige-punct {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      vertical-align: bottom;
+      width: 0;
+      height: var(--mizige-cell);
+      overflow: visible;
+      padding-left: 0.2em;
+      /* Body CJK sans-serif rather than KaiTi (which lacks OpenType halt/chws
+         tables; see tokens.css), so consecutive marks such as `」，` set
+         half-width instead of overflowing into the next cell or mobile edge.
+         `halt` does the trimming, unconditionally per glyph; text-spacing-trim
+         is left at the paragraph's `space-all` because `trim-both` (the value
+         that would trim both ends of a run) is unsupported in Chrome 157 and
+         dropped, and the supported values only act at line starts or between
+         adjacent pairs, which `halt` already covers. */
+      font-family: var(--font-sans);
+      font-size: calc(var(--mizige-cell) * 0.5);
+      line-height: 1;
+      color: var(--muted);
+      font-feature-settings: "halt" 1;
+      white-space: nowrap;
+
+      &.mizige-punct-open {
+        justify-content: flex-end;
+        padding-left: 0;
+        padding-right: 0.2em;
+      }
+    }
+  }
+
+  /* ==========================================================================
+     QUOTE CARDS
+     Epigraph / standalone quote card with right-aligned attribution.
+     render-blockquote.html marks the attribution: a last paragraph that
+     opens with a dash, so a closing paragraph of the quote is not taken
+     for one by position alone.
+     ========================================================================== */
+
+  blockquote.quote {
+    padding: 1.25em 1.5em;
+    font-size: 1.05em;
+
+    > p.quote-by {
+      margin-top: 0.75em;
+      font-size: 0.85em;
+      text-align: end;
+    }
+  }
+
+  p.quote-by > .quote-by-dash {
+    color: var(--muted);
+    opacity: 0.7;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .no-dash > p.quote-by > .quote-by-dash {
+    display: none;
+  }
+
+  /* ==========================================================================
+     MEDIA EMBEDS
+     Responsive 16:9 frame for embedded video players (`{{< youtube >}}`),
+     shared by article pages and the XSLT feed preview.
+     ========================================================================== */
+
+  .youtube-embed {
+    margin: 1.5em 0;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    background: var(--ground);
+
+    iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  }
+}

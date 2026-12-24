@@ -1,0 +1,894 @@
+/* ==========================================================================
+   PROSE BASE
+   Core element defaults and screen-reader utilities shared by the HTML site
+   bundle and all XSLT-rendered pages (including sitemap.xsl).
+   ========================================================================== */
+
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@layer chaos.base {
+  /* ==========================================================================
+     BASE STYLES
+     Foundation styles for html and body elements.
+     Sets up font stack, smoothing, and Chinese typography features.
+     ========================================================================== */
+
+  html {
+    scrollbar-gutter: stable;          /* Prevent layout shift when scrollbars appear */
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;         /* Smooth scrolling for anchor links */
+    }
+  }
+
+  body {
+    /* Default body stack: --font-sans by default, or --font-serif under
+       html[data-body-font="serif"]. */
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height);
+
+    /* Font smoothing for better rendering on macOS and WebKit browsers */
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-font-smoothing: antialiased;
+
+    /* Chinese text best practices - Modern CSS features for CJK typography
+       - text-autospace: Automatic spacing between CJK and Latin characters
+       - hanging-punctuation: Allow punctuation to hang outside margins
+       - overflow-wrap / word-break: Natural character-grid breaking without artificial phrase gaps */
+    text-autospace: normal;
+    text-spacing-trim: space-first;
+    hanging-punctuation: first allow-end last;
+    word-break: normal;
+    overflow-wrap: break-word;
+
+    &:is(:lang(zh), :lang(ja)) {
+      letter-spacing: 0.02em;
+    }
+  }
+
+  /* ==========================================================================
+     TYPOGRAPHY
+     Text styling hierarchy including headings, paragraphs, links, and lists.
+     Optimized for readability in both English and Chinese.
+     ========================================================================== */
+
+  /* Headings - Shared styles for all heading levels */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--heading);
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+    text-align: start;
+  }
+
+  /* Heading spacing is set in em so it tracks the responsive size steps, and the
+     space above is deliberately far larger than the 1.35em gap between paragraphs:
+     with the previous px values a paragraph followed by an h3 was separated by
+     exactly as much air as two paragraphs, so the heading grouped with nothing. */
+
+  /* H1 - Page and article titles */
+  h1 {
+    font-size: var(--h1-size);
+    margin: 0.6em 0 0.4em;
+    letter-spacing: -0.01em;           /* Tighter spacing for large Latin display text */
+
+    &:is(:lang(zh), :lang(ja)) {
+      letter-spacing: 0.03em;          /* Open CJK display titles slightly instead of tightening */
+    }
+  }
+
+  /* H2 - Major section headings */
+  h2 {
+    font-size: var(--h2-size);
+    margin: 2em 0 0.5em;
+  }
+
+  /* H3 - Sub-section headings */
+  h3 {
+    font-size: var(--h3-size);
+    margin: 1.7em 0 0.4em;
+  }
+
+  /* H4-H6 - Previously unstyled, so they inherited the global margin reset and
+     sat flush against the surrounding text. */
+  h4,
+  h5,
+  h6 {
+    font-size: var(--font-size-base);
+    margin: 1.5em 0 0.4em;
+  }
+
+  /* Paragraphs - Body text with orphan/widow control for better typography */
+  p {
+    margin: 0 0 1.35em;
+    orphans: 2;                        /* Minimum 2 lines at bottom of column */
+    widows: 2;                         /* Minimum 2 lines at top of column */
+  }
+
+  /* Use SemiBold (600) instead of 700 so CJK/serif strong emphasis stays
+     crisp and balanced in visual weight without bloating next to Regular. */
+  b,
+  strong {
+    font-weight: 600;
+  }
+
+  /* Links - Native dotted underline transitioning to solid on hover.
+     Here in the base layer, a link state loses to any component rule, so a
+     component that drops the underline (text-decoration: none) need not drop
+     it again for :hover. */
+  a {
+    color: var(--link);
+    text-decoration: underline dotted var(--link) 1px;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+
+    &:hover {
+      color: var(--link-hover);
+      text-decoration-style: solid;
+      text-decoration-color: var(--link-hover);
+    }
+  }
+
+  /* Text selection - Quiet accent wash that keeps prose and syntax inks intact */
+  ::selection {
+    background: var(--selection-bg);
+  }
+
+  /* Focus ring for keyboard navigation accessibility */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:not([tabindex="-1"]):focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* High Contrast Mode support; focus outlines come from --focus-outline in
+     tokens.css. */
+  @media (forced-colors: active) {
+    /* System colours drop the tinted grounds that are a quote's only edge. */
+    blockquote,
+    details {
+      border: 1px solid CanvasText;
+    }
+
+    details > summary::before {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+  }
+
+  /* Anything that can be jumped to clears the sticky navigation: headings from
+     the TOC, the skip link's #main-content, footnotes and their back-links. */
+  [id] {
+    scroll-margin-top: var(--nav-height);
+  }
+
+  /* Blockquotes - a card on the quiet ground, no rail. Callouts are
+     blockquotes too and take their shape from here.
+     Ahead of the lists below on purpose: on mobile a nested list inside a quote
+     takes the nested-list indent, which needs `ul ul` to come after
+     `blockquote ul` (the two tie on specificity). */
+  blockquote {
+    margin: 1.5em 0;
+    padding: 1em 1.25em;
+    background: var(--blockquote-bg);
+    border-radius: var(--radius-card);
+    color: var(--blockquote-fg);
+    font-size: 0.95em;
+    text-align: start;                 /* Narrower measure than body; avoid justify rivers */
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    /* Lists inside a card indent, so markers cannot hang off its edge */
+    ol,
+    ul {
+      padding-left: 1.5em;
+    }
+  }
+
+  /* Definition lists - Stacked term and indented definition for glossaries,
+     CLI flags and parameter lists, where a term may be a full signature.
+     Dialogues opt into the two-column script layout via .dialogue below.
+     Ahead of the lists below for the same reason as blockquote above: `dd ul`
+     ties `ul ul` on specificity, so nested lists on mobile keep `ul ul`. */
+  dl {
+    margin: 1.15em 0;
+
+    /* Plain glossaries and parameter lists carry short terms and code tokens;
+       .dialogue and .bilingual inherit text-align from the surrounding prose
+       (justified on desktop/print, start on mobile or inside blockquotes). */
+    &:not(.dialogue, .bilingual) {
+      text-align: start;
+    }
+  }
+
+  dt {
+    margin-top: 0.85em;
+    font-weight: 600;
+    color: var(--heading);
+
+    &:first-child {
+      margin-top: 0;
+    }
+
+    dt + & {
+      margin-top: 0.15em;
+    }
+  }
+
+  dd {
+    margin-top: 0.2em;
+    padding-left: 1.5em;
+
+    @media screen and (max-width: 768px) {
+      padding-left: 1.2em;
+    }
+
+    & + dd {
+      margin-top: 0.65em;
+    }
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    ol,
+    ul {
+      padding-left: 1.5em;
+    }
+  }
+
+  /* Lists - Hanging indent: list markers appear in the margin, text is flush with paragraph measure */
+  ul,
+  ol {
+    margin: 1em 0;                      /* Consistent spacing before and after lists */
+    font-variant-numeric: tabular-nums; /* Consistent number width */
+    padding-left: 0;
+    /* Deliberately ragged-right even when article.post is justified on desktop:
+       1. List items are mostly short (often <1 or 1-2 lines), so their right edge
+          is naturally staggered and never forms a continuous block edge anyway.
+       2. Technical lists concentrate medium-length flags, camelCase names and
+          code tokens without delimiter break points (or below the 16-char <wbr>
+          threshold); justifying line 1 stretches CJK character spacing right
+          above a tight final line 2.
+       3. Nested lists indent inward and do not share the full body measure. */
+    text-align: start;
+
+    /* Lists on mobile - Indent safely to prevent markers from clipping at the screen edge */
+    @media screen and (max-width: 768px) {
+      padding-left: 1.4em;
+    }
+
+    > li + li {
+      margin-top: 0.3em;
+    }
+
+    &::marker {
+      color: var(--muted);              /* Subtle marker tone for classical print feel */
+    }
+  }
+
+  /* Editorial list markers: pure-CSS geometric shapes for unordered lists
+     (filled square -> hollow diamond -> small dot) so size, optical vertical
+     centering, horizontal alignment with task checkboxes, and print ink stay
+     consistent across sans/serif fonts and operating systems without en-dash
+     colliding with CJK "一". Filled levels paint via background with
+     print-color-adjust: exact rather than half-width borders (which floor to
+     whole pixels and leave a hollow center when print strips backgrounds).
+     Ordered lists step decimal -> lower-alpha -> lower-roman. */
+  article ul:not(.cols) {
+    list-style: none;
+
+    > li {
+      --ul-marker: 0.38em;
+      position: relative;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: -0.875em;
+        top: calc((var(--leading, var(--line-height)) * 1em - var(--ul-marker)) / 2);
+        width: var(--ul-marker);
+        height: var(--ul-marker);
+        background: var(--muted);
+        border: 0;
+        border-radius: 1px;
+        transform: translateX(-50%);
+        pointer-events: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+
+        @media (forced-colors: active) {
+          forced-color-adjust: none;
+          background: CanvasText;
+        }
+      }
+    }
+  }
+
+  article :is(ul, ol) ul:not(.cols) > li {
+    --ul-marker: 0.32em;
+
+    &::before {
+      border: 1.25px solid var(--muted);
+      border-radius: 0;
+      background: transparent;
+      transform: translateX(-50%) rotate(45deg);
+
+      @media (forced-colors: active) {
+        background: transparent;
+        border-color: CanvasText;
+      }
+    }
+  }
+
+  article :is(ul, ol) :is(ul, ol) ul:not(.cols) > li {
+    --ul-marker: 0.26em;
+
+    &::before {
+      background: var(--muted);
+      border: 0;
+      border-radius: 50%;
+      transform: translateX(-50%);
+
+      @media (forced-colors: active) {
+        background: CanvasText;
+      }
+    }
+  }
+
+  ol ol {
+    list-style-type: lower-alpha;
+  }
+
+  ol ol ol {
+    list-style-type: lower-roman;
+  }
+
+  /* Nested lists: indent child items to preserve visual hierarchy */
+  ul ul,
+  ul ol,
+  ol ul,
+  ol ol {
+    padding-left: 1.5em;
+    margin: 0.35em 0 0.15em;
+
+    @media screen and (max-width: 768px) {
+      padding-left: 1.2em;
+    }
+  }
+
+  /* Task lists (GFM `- [ ]` / `- [x]`):
+     Drop the bullet only on task items so mixed lists keep regular bullets on
+     ordinary items while every item's text shares one left margin. The checkbox
+     hangs in the marker gutter (outside the measure on desktop; inside the
+     1.4em/1.5em indent on mobile, nested lists and blockquotes). */
+  li:has(> input[type="checkbox"], > p:first-child > input[type="checkbox"]) {
+    list-style-type: none;
+    position: relative;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  li > input[type="checkbox"],
+  li > p:first-child > input[type="checkbox"] {
+    appearance: none;
+    position: absolute;
+    inset-inline-start: -1.35em;
+    top: calc((var(--leading, var(--line-height)) * 1em - 0.95em) / 2);
+    width: 0.95em;
+    height: 0.95em;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 1.5px solid color-mix(in srgb, var(--muted) 65%, transparent);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background-color var(--transition-fast);
+
+    &::after {
+      content: "";
+      width: 0.28em;
+      height: 0.52em;
+      border: solid var(--bg);
+      border-width: 0 0.14em 0.14em 0;
+      transform: translateY(-0.06em) rotate(42deg);
+      opacity: 0;
+    }
+
+    &:hover:not(:disabled):not(:checked) {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+    }
+
+    &:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+
+      &::after {
+        opacity: 1;
+      }
+
+      &:hover:not(:disabled) {
+        background: var(--link-hover);
+        border-color: var(--link-hover);
+      }
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.7;
+    }
+
+    /* Print: never rely on filled backgrounds (browsers strip background
+       graphics by default), so render an ink-outlined square and a dark
+       border-drawn checkmark that stays crisp on paper. */
+    @media print {
+      background: transparent;
+      border: 1.25px solid var(--muted);
+      opacity: 1;
+
+      &:checked {
+        background: transparent;
+        border-color: var(--text);
+
+        &::after {
+          border-color: var(--text);
+          opacity: 1;
+        }
+      }
+    }
+
+    @media (forced-colors: active) {
+      appearance: auto;
+
+      &::after {
+        content: none;
+      }
+    }
+  }
+
+  /* Optional checked-item styling: site/page `taskListChecked` ("muted" or
+     "strikethrough") stays in :where() so any per-list override (.task-muted,
+     .task-strike, .task-plain) always wins on specificity without !important. */
+  :where([data-task-checked="muted"]) li:has(> input[type="checkbox"]:checked, > p:first-child > input[type="checkbox"]:checked),
+  ul.task-muted > li:has(> input[type="checkbox"]:checked, > p:first-child > input[type="checkbox"]:checked) {
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  :where([data-task-checked="strikethrough"]) li:has(> input[type="checkbox"]:checked, > p:first-child > input[type="checkbox"]:checked),
+  ul.task-strike > li:has(> input[type="checkbox"]:checked, > p:first-child > input[type="checkbox"]:checked) {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+
+  ul.task-plain > li:has(> input[type="checkbox"]:checked, > p:first-child > input[type="checkbox"]:checked) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Auto-fitting multi-column lists ({.cols} block attribute).
+     Flows items left-to-right into as many columns as fit; narrow screens
+     collapse automatically without media queries. Override `--col-min`
+     inline when items are unusually short or wide. */
+  ul.cols,
+  ol.cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--col-min, 10.5rem), 100%), 1fr));
+    gap: 0.35rem 1.25rem;
+    padding-left: 0;
+    font-variant-numeric: tabular-nums;
+
+    > li {
+      margin: 0;
+      padding: 0.25rem 0;
+      border-bottom: var(--border);
+    }
+
+    @media print {
+      --col-min: 8.5rem;
+      gap: 0.2rem 1rem;
+      font-size: var(--text-md);
+
+      > li {
+        padding: 0.18rem 0;
+        border-bottom: 0.5px solid #E5E5E5;
+      }
+    }
+  }
+
+  ul.cols {
+    list-style: none;
+  }
+
+  ol.cols {
+    list-style-position: inside;
+  }
+
+  /* Responsive side-by-side image row ({.cols} on a paragraph of images).
+     Fits 2 images side-by-side on wide viewports (18rem floor) or 3+ images
+     at a tighter 13rem floor, and stacks full-width on narrow screens so
+     diagram details stay legible. Override `--col-min` inline if needed. */
+  p.cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--col-min, 18rem), 100%), 1fr));
+    gap: 1rem;
+    align-items: start;
+    justify-items: center;
+
+    &:has(> :nth-child(3)) {
+      --col-min: 13rem;
+    }
+
+    @media print {
+      --col-min: 14rem;
+      break-inside: avoid;
+
+      &:has(> :nth-child(3)) {
+        --col-min: 10rem;
+      }
+    }
+
+    > a,
+    > img {
+      display: block;
+      margin: 0;
+    }
+
+    > br {
+      display: none;
+    }
+
+    > a:has(> :is(img.svg-adapt, img[src$=".svg"])),
+    img.svg-adapt,
+    img[src$=".svg"] {
+      width: 100%;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+
+  /* Consecutive lightbox images in a plain paragraph (e.g. film-strip frames
+     or side-by-side pairs without explicit {.cols}): arrange in a 2-column
+     storyboard grid on desktop and print so adjacent frames compare cleanly
+     without zero-gap seam collision, and stack 1-column with a gap on mobile. */
+  p:not(.cols):has(> a[data-lightbox] + a[data-lightbox], > a[data-lightbox] + br + a[data-lightbox]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    align-items: start;
+
+    > a[data-lightbox] {
+      display: block;
+      margin: 0;
+    }
+
+    > br {
+      display: none;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    @media screen and (max-width: 768px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+
+  small {
+    font-size: var(--small-size);
+  }
+
+  /* Figures, captions and embedded media */
+  figure {
+    margin: 1.85em 0;
+
+    > :is(img, picture, video, audio, svg) {
+      margin: 0 auto;
+    }
+  }
+
+  figcaption {
+    margin-top: 0.65em;
+    font-size: var(--small-size);
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+  }
+
+  video,
+  audio {
+    margin: 1.5em 0;
+    max-width: 100%;
+  }
+
+  video {
+    border-radius: var(--radius-card);
+  }
+
+  audio {
+    width: 100%;
+  }
+
+  /* ==========================================================================
+     TABLES
+     Responsive table styling with striped rows and a strong header row.
+     ========================================================================== */
+
+  table {
+    width: 100%;
+    margin: 1em 0;
+    font-variant-numeric: tabular-nums; /* Columns of figures must align */
+
+    /* Table cells - Consistent padding and borders */
+    th,
+    td {
+      border-bottom: var(--border);
+      padding: 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    /* Table header - Inverted in light mode, raised in dark (see tokens.css) */
+    thead th {
+      border-bottom: 2px solid var(--border-color);
+      vertical-align: bottom;
+      background-color: var(--table-head-bg);
+      color: var(--table-head-fg);
+      white-space: nowrap;
+    }
+
+    /* Multiple table bodies - Visual separator */
+    tbody + tbody {
+      border-top: 2px solid var(--border-color);
+    }
+
+    /* Optional table title (via {caption="..."} attribute) */
+    caption {
+      caption-side: top;
+      padding: 0 0 0.5rem;
+      font-size: 0.95em;
+      font-weight: 600;
+      color: var(--heading);
+      text-align: left;
+      text-wrap: balance;
+    }
+
+    /* Table footer - Summary row separated from body */
+    tfoot :is(th, td) {
+      border-top: 2px solid var(--border-color);
+      border-bottom: 0;
+      font-weight: 600;
+    }
+
+    /* Striped rows - Zebra striping for easier row scanning */
+    tbody tr:nth-of-type(even) {
+      background-color: var(--table-stripe);
+    }
+
+    /* Equal-width columns with wrapping headers (via {.fixed} attribute) */
+    &.fixed {
+      table-layout: fixed;
+
+      thead th {
+        white-space: normal;
+        text-wrap: balance;
+
+        .th-paren {
+          display: inline-block;
+          text-spacing-trim: trim-both;
+          font-feature-settings: "halt" 1;
+        }
+      }
+
+      @media screen and (max-width: 768px) {
+        th,
+        td {
+          padding: 0.6rem 0.4rem;
+        }
+      }
+    }
+  }
+
+  /* Theme-adapted vector diagrams (svgAdapt, default on; opt out via #raw).
+     Branch on <meta name="color-scheme"> plus prefers-color-scheme so dark
+     adaptation works even when JS is disabled. */
+  @media screen {
+    a[data-lightbox] img {
+      cursor: zoom-in;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) img.svg-adapt {
+      filter: invert(0.88) hue-rotate(180deg);
+    }
+  }
+
+  @media screen and (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) img.svg-adapt {
+      filter: invert(0.88) hue-rotate(180deg);
+    }
+  }
+
+  /* ==========================================================================
+     CODE
+     ========================================================================== */
+
+  /* Code elements share the monospace stack. Declaring the family explicitly
+     also cancels the UA monospace quirk, which otherwise renders code a few
+     pixels smaller than the surrounding CJK text. */
+  pre,
+  code,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+    letter-spacing: normal;
+  }
+
+  /* Code blocks: a square, neutral, scrollable slab in a smaller size */
+  pre {
+    margin: 1.5em 0;
+    padding: 12px;
+    background: var(--code-bg);
+    overflow-x: auto;
+    font-size: var(--small-size);
+    /* article.post justifies its prose; a soft-wrapped block ({.wrap}) would
+       otherwise stretch the spaces of every wrapped row */
+    text-align: start;
+    /* Disable prose CJK spacing/punctuation trimming inside monospace slabs */
+    hanging-punctuation: none;
+    text-autospace: no-autospace;
+    text-spacing-trim: space-all;
+    font-feature-settings: normal;
+  }
+
+  /* Inline code - whisper-light tint derived from --text so short tokens
+     (`-`, `/`, `x`) and CJK markup snippets (`*...*`) separate cleanly from
+     prose on any ground (body, callouts, tables, dark mode) without turning
+     code-heavy paragraphs into noisy pills. Size is an optical adjustment
+     (mono x-height runs large next to CJK), set in em so it tracks its
+     context: body, heading or list item. */
+  code,
+  kbd,
+  samp {
+    font-size: 0.9em;
+    overflow-wrap: break-word;
+    hyphens: none;                      /* Never insert hyphens into code identifiers */
+    text-emphasis: none;                /* Never inherit emphasis dots/sesame into code */
+  }
+
+  :not(pre) > code,
+  :not(pre) > samp {
+    /* Calibrated to Apple HIG quaternarySystemFill / GitHub Primer neutral-muted:
+       dark surfaces need ~1.8x the alpha of light surfaces for the same
+       perceived contrast step (~1.08:1 light, ~1.14:1 dark). */
+    background: light-dark(
+      color-mix(in srgb, var(--text) 4.5%, transparent),
+      color-mix(in srgb, var(--text) 8%, transparent)
+    );
+    padding: 0.14em 0.35em;
+    border-radius: var(--radius-sm);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+
+    @media print {
+      background: none;
+      padding: 0;
+      /* No background/padding on paper; slice avoids unnecessary cloned-fragment
+         line-breaking quirks in WebKit print pagination. */
+      box-decoration-break: slice;
+      -webkit-box-decoration-break: slice;
+    }
+  }
+
+  /* Headings, callout/table/tab titles, and navigation/TOC are structural
+     labels rather than running prose: keep inline code in monospace without
+     backdrop chips. */
+  :is(h1, h2, h3, h4, h5, h6, nav, summary, caption, .alert-heading, .tab-btn, .tab-print-heading) :is(code, samp),
+  thead th :is(code, samp) {
+    background: none;
+    padding: 0;
+  }
+
+  /* Keyboard keycaps (<kbd>) - tactile inline key styling distinct from code;
+     stay display: inline so Blink preserves CJK kinsoku next to punctuation. */
+  :not(pre) > kbd {
+    padding: 0.1em 0.42em;
+    font-size: 0.85em;
+    white-space: nowrap;
+    color: var(--heading);
+    background: var(--ground);
+    border: 1px solid color-mix(in srgb, var(--muted) 32%, transparent);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--muted) 25%, transparent);
+
+    @media print {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  /* Code inside a block inherits the block's size, not the inline adjustment */
+  pre code {
+    font-size: inherit;
+    overflow-wrap: normal;
+  }
+
+  /* ==========================================================================
+     TIMESTAMPS
+     Dates and times share the monospace stack, so the digits line up from
+     one row to the next. Every page shows a date, so head/webfonts.html
+     preloads the active Latin monospace subset (Noto Sans Mono in sans mode,
+     IBM Plex Mono in serif mode).
+     ========================================================================== */
+
+  time {
+    font-family: var(--font-mono);
+  }
+}
+
+@layer chaos.components {
+  /* Screen reader only - Visually hidden but accessible to assistive tech.
+     Lives here so HTML and XSLT-rendered feed/sitemap pages share one rule. */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}

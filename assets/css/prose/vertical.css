@@ -1,0 +1,686 @@
+/* ==========================================================================
+   PROSE - VERTICAL CJK BLOCKS
+   Shared by the HTML site and feed.xsl.
+   ========================================================================== */
+
+@layer chaos.components {
+  /* ==========================================================================
+     VERTICAL CJK BLOCKS
+     Traditional top-to-bottom, right-to-left vertical typesetting (`{.vertical}`
+     on `blockquote` or `p`), with optional column rules (`{.vertical .ruled}`
+     for 乌丝栏 or `{.vertical .ruled .red-ruled}` for 朱丝栏), honorific
+     elevation (抬头 `.taitou-1` / `.taitou-2`), hollow circle marks
+     (`.em-circle`), and inline double-column notes (双行夹注 `.jiazhu`).
+     Scoped to an independent container so surrounding horizontal prose,
+     navigation, code, and feeds stay untouched.
+     ========================================================================== */
+
+  .vertical-book {
+    --vertical-bleed: 0px;
+    --vertical-font: "Chaos Emphasis Dot", "Source Han Serif SC", "Noto Serif CJK SC",
+                     var(--webfont-serif, "Songti SC"),
+                     "Songti SC", "Songti TC", "STSong", "PMingLiU", Georgia, serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5em;
+    margin: 1.75em calc(-1 * var(--vertical-bleed));
+    width: calc(100% + 2 * var(--vertical-bleed));
+
+    @media screen and (min-width: 900px) {
+      --vertical-bleed: calc(var(--prose-outdent, 1) * 1.75em);
+    }
+
+    &:has(.taitou-1) .vertical {
+      --vertical-pad-top: 3em;
+    }
+
+    &:has(.taitou-2) .vertical {
+      --vertical-pad-top: 4em;
+    }
+  }
+
+  .vertical-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.75em;
+    width: 100%;
+
+    > .vertical {
+      margin: 0;
+    }
+
+    .vertical-book.is-paged > & {
+      align-items: flex-end;
+
+      > .vertical {
+        position: relative;
+        width: 100%;
+        height: var(--_vertical-h);
+        overflow-x: hidden;
+
+        &[data-sheet-num]::after {
+          content: attr(data-sheet-num);
+          content: attr(data-sheet-num) / "";
+          position: absolute;
+          left: 0.7em;
+          bottom: 0.55em;
+          writing-mode: vertical-rl;
+          font-size: 0.65em;
+          line-height: 1;
+          letter-spacing: 0.1em;
+          color: color-mix(in srgb, var(--muted) 65%, transparent);
+          pointer-events: none;
+          user-select: none;
+        }
+      }
+    }
+
+    .vertical-book.is-horizontal > & {
+      align-items: stretch;
+    }
+  }
+
+  .vertical-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  .vertical-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    appearance: none;
+    background: transparent;
+    color: var(--muted);
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.2em 0.65em;
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--heading);
+      background-color: var(--surface);
+      border-color: var(--muted);
+    }
+  }
+
+  /* Horizontal fallback view toggled by the reader: keeps the same geometry,
+     paper tint, serif font, and type size as `.vertical` so toggling never
+     shifts the button or jars the eye, while degrading jiazhu / pangpi into
+     quiet inline parentheticals. */
+  blockquote.vertical-as-quote {
+    margin: 0;
+    padding: 2em 1.75em;
+    font-family: var(--vertical-font);
+    font-size: 1.25rem;
+    color: var(--text);
+    background-color: var(--blockquote-bg);
+    border-radius: var(--radius-card);
+    box-sizing: border-box;
+
+    @media screen and (max-width: 768px) {
+      font-size: 1.125rem;
+      padding: 1.5em 1.1em;
+    }
+
+    > p.v-title {
+      color: var(--heading);
+      font-weight: 600;
+      font-size: 1.08em;
+      margin-bottom: 0.75em;
+    }
+
+    > p.quote-by {
+      font-size: 0.85em;
+      text-align: right;
+      margin-top: 1em;
+    }
+
+    .taitou-1,
+    .taitou-2 {
+      text-indent: 0;
+    }
+
+    .em-circle {
+      font-family: inherit;
+      font-style: normal;
+      text-emphasis: open dot;
+      text-emphasis-position: under;
+    }
+
+    .jiazhu {
+      display: inline;
+      font-size: 0.88em;
+      color: var(--muted);
+      text-emphasis: none;
+    }
+
+    .jiazhu-rp {
+      display: inline;
+    }
+
+    .pangpi {
+      display: inline;
+      color: var(--primary);
+      font-size: 0.88em;
+      text-emphasis: none;
+    }
+
+    /* Pull a footnote marker snug against the trailing full-width closing
+       parenthesis of a degraded inline note (half-em built-in right bearing). */
+    :is(.jiazhu, .pangpi) + sup {
+      margin-inline-start: -0.35em;
+    }
+
+    .pangpi-text {
+      display: inline;
+      color: inherit;
+      font-size: inherit;
+      white-space: normal;
+    }
+  }
+
+  /* Match the surrounding 20px serif voice in both vertical and horizontal
+     toggled views with native Regular 100% KaiTi instead of --font-em's
+     sans-serif-compensated bold/112% stack. */
+  :is(.vertical, blockquote.vertical-as-quote) em:not(.em-dot, .em-circle) {
+    font-family: var(--webfont-kai, "Chaos Mizige Kaiti"),
+                 "Chaos Mizige Kaiti", "Chaos Mizige SimKai",
+                 var(--vertical-font, "Source Han Serif SC", "Noto Serif CJK SC",
+                     var(--webfont-serif, "Songti SC"), "Songti SC", Georgia, serif);
+    font-style: normal;
+  }
+
+  .vertical {
+    --vertical-col: 2.3em;
+    --vertical-letter-spacing: 0.1em;
+    --_char-step: calc(1em + var(--vertical-letter-spacing));
+    --vertical-pad-top: 2em;
+    --vertical-pad-bot: 2em;
+    --vertical-pad-l: 1.75em;
+    --vertical-pad-r: 1.75em;
+    --vertical-frame-gap: 0.25em;
+    --vertical-frame-gap-bot: 0.35em;
+    /* Authentic woodblock ink (乌丝栏): deep Sumi outer frame + crisp medium ink hairlines */
+    --vertical-frame: light-dark(#2B2B2B, #B8B7B2);
+    --vertical-rule: light-dark(#595857, #8C8B87);
+    --_vertical-h: var(--vertical-height, calc(var(--vertical-rows, 22) * var(--_char-step) + var(--vertical-pad-top) + var(--vertical-pad-bot)));
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-family: var(--vertical-font, "Chaos Emphasis Dot", "Source Han Serif SC", "Noto Serif CJK SC",
+                 var(--webfont-serif, "Songti SC"),
+                 "Songti SC", "Songti TC", "STSong", "PMingLiU", Georgia, serif);
+    font-size: 1.25rem;
+    color: var(--text);
+    background-color: var(--blockquote-bg);
+    border-radius: var(--radius-card);
+    text-spacing-trim: space-first;
+    /* Let the shaper apply `vert` automatically to upright/transformed runs only;
+       forcing `"vert" 1` or `"vrt2" 1` here also hits sideways-rotated (`vo=R`)
+       runs like U+2014 (—) and double-rotates them back to horizontal. */
+    font-feature-settings: "vchw" 1;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    max-height: var(--_vertical-h);
+    margin: 1.5em auto;
+    padding: var(--vertical-pad-top) var(--vertical-pad-r) var(--vertical-pad-bot) var(--vertical-pad-l);
+    overflow-x: auto;
+    overflow-y: hidden;
+    line-height: var(--vertical-col);
+    letter-spacing: var(--vertical-letter-spacing);
+    text-align: start;
+
+    @media screen and (max-width: 768px) {
+      --vertical-col: 2.15em;
+      --vertical-pad-bot: 1.5em;
+      --vertical-pad-l: 1.1em;
+      --vertical-pad-r: 1.1em;
+      font-size: 1.125rem;
+    }
+
+    &:has(.taitou-1),
+    &.has-taitou-1 {
+      --vertical-pad-top: 3em;
+    }
+
+    &:has(.taitou-2),
+    &.has-taitou-2 {
+      --vertical-pad-top: 4em;
+    }
+
+    &.ruled {
+      @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+      }
+
+      /* Traditional double-line outer frame (四周双边: thick outer border +
+         white channel + thin inner border) enclosing the interior column rules
+         with --vertical-frame-gap breathing space above and below the text box,
+         while taitou-1 / taitou-2 step both borders upward around raised
+         columns. isolation: isolate scopes negative-z taitou caps above this
+         element's background grid and below paragraph text (never slicing
+         glyphs). */
+      isolation: isolate;
+      --_vrule: 0.05em;
+      --_outer-gap: 0.1em;
+      --_outer-rule: 0.15em;
+      --_outer-off: calc(var(--_outer-gap) + var(--_outer-rule));
+      --_rule-pitch: var(--vertical-rule-pitch, var(--vertical-col));
+      --_rule-shift: 0px;
+      --_frame-l: calc(var(--vertical-pad-l) + var(--_rule-shift));
+      --_frame-w: calc(100% - var(--vertical-pad-l) - var(--vertical-pad-r));
+      --_frame-top: calc(var(--vertical-pad-top) - var(--vertical-frame-gap));
+      --_frame-h: calc(100% - var(--vertical-pad-top) - var(--vertical-pad-bot) + var(--vertical-frame-gap) + var(--vertical-frame-gap-bot));
+      --_oframe-l: calc(var(--_frame-l) - var(--_outer-off));
+      --_oframe-w: calc(var(--_frame-w) + var(--_vrule) + var(--_outer-off) * 2);
+      --_oframe-top: calc(var(--_frame-top) - var(--_outer-off));
+      --_oframe-h: calc(var(--_frame-h) + var(--_vrule) + var(--_outer-off) * 2);
+      /* Layered box-in-box frame (outer solid + channel cutout + inner solid +
+         interior cutout + column rules) guarantees seamless 90° corners with
+         zero subpixel gaps or overhangs at any zoom level across Blink, Gecko,
+         and WebKit. */
+      background-image:
+        /* Explicit `in srgb` prevents Gecko WebRender from falling into OKLab
+           interpolation when `--vertical-rule` resolves to `color(srgb ...)`
+           via `color-mix()`, which otherwise smears 1px hard stops into wide
+           solid bands across the column. */
+        repeating-linear-gradient(
+          to left in srgb,
+          transparent 0,
+          transparent calc(var(--_rule-pitch) - var(--_vrule)),
+          var(--vertical-rule) calc(var(--_rule-pitch) - var(--_vrule)),
+          var(--vertical-rule) var(--_rule-pitch)
+        ),
+        linear-gradient(var(--blockquote-bg), var(--blockquote-bg)),
+        linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+        linear-gradient(var(--blockquote-bg), var(--blockquote-bg)),
+        linear-gradient(var(--vertical-frame), var(--vertical-frame)),
+        linear-gradient(var(--blockquote-bg), var(--blockquote-bg));
+      background-position:
+        left calc(var(--_frame-l) + var(--_rule-pitch) * 0.5) top calc(var(--_frame-top) + var(--_vrule)),
+        left calc(var(--_frame-l) + var(--_vrule)) top calc(var(--_frame-top) + var(--_vrule)),
+        left var(--_frame-l) top var(--_frame-top),
+        left calc(var(--_oframe-l) + var(--_outer-rule)) top calc(var(--_oframe-top) + var(--_outer-rule)),
+        left var(--_oframe-l) top var(--_oframe-top),
+        0 0;
+      background-size:
+        calc(var(--_frame-w) - var(--_rule-pitch) * 0.5) calc(var(--_frame-h) - var(--_vrule)),
+        calc(var(--_frame-w) - var(--_vrule)) calc(var(--_frame-h) - var(--_vrule)),
+        calc(var(--_frame-w) + var(--_vrule)) calc(var(--_frame-h) + var(--_vrule)),
+        calc(var(--_oframe-w) - var(--_outer-rule) * 2) calc(var(--_oframe-h) - var(--_outer-rule) * 2),
+        var(--_oframe-w) var(--_oframe-h),
+        100% 100%;
+      background-repeat: no-repeat;
+      background-origin: border-box;
+      background-clip: border-box;
+      background-attachment: local, local, local, local, local, scroll;
+    }
+
+    &.red-ruled {
+      /* Authentic cinnabar vermilion (朱丝栏): rich mineral red outer frame + softer cinnabar hairlines */
+      --vertical-frame: light-dark(#A83E32, #C9766C);
+      --vertical-rule: light-dark(#C26A5E, #9E5E56);
+    }
+
+    /* Standalone vertical blocks (without side-notes) carrying ruby or
+       right-side emphasis marks (.em-circle / .em-dot): keep column pitch at
+       3em across desktop and mobile so half-leading clears WebKit's
+       vertical-rl text-emphasis over-box without inflating emphasis columns
+       past the ruled grid (and stays integer-aligned across 1x/1.25x/1.5x
+       zoom). Bopomofo tone marks nudge rules right. */
+    &:not(.side-notes, .has-pangpi):is(.has-inner-track, :has(ruby, .em-circle, .em-dot)) {
+      --vertical-col: 3em;
+
+      &.ruled:has(rt.rt-bopomofo) {
+        --_rule-shift: 0.22em;
+      }
+    }
+
+    &.side-notes,
+    &.has-pangpi,
+    &:has(.pangpi) {
+      --vertical-col: 2.75em;
+
+      @media screen and (max-width: 768px) {
+        --vertical-col: 2.55em;
+        --vertical-pad-r: 1.45em;
+      }
+
+      &.ruled {
+        /* Shift the column rules right by 0.25em so they center optically
+           between each column's (text + right-gutter note) unit and the
+           neighboring column's main text, scaling cleanly across screen
+           and print font sizes without JavaScript. */
+        --_rule-shift: 0.25em;
+      }
+
+      /* When a side-note block also carries ruby or right-side emphasis marks,
+         widen the column pitch slightly so ruby/emphasis occupy an inner right
+         track and vermilion side notes sit cleanly in an outer right track
+         inside the column rule without crowding or flipping ruby to the left. */
+      &.has-inner-track,
+      &:has(ruby, .em-circle, .em-dot) {
+        --vertical-col: 3.15em;
+
+        @media screen and (max-width: 768px) {
+          --vertical-col: 3.1em;
+        }
+
+        &.ruled {
+          --_rule-shift: 0.45em;
+        }
+      }
+    }
+
+    > p {
+      margin: 0;
+      /* Inherit the container's computed length line-height so paragraphs
+         (including ruby, `.v-title`, `.quote-by`, and WebView-inflated `<p>`)
+         stay locked to the exact `--vertical-col` column pitch. */
+      line-height: inherit;
+    }
+
+    > svg.vertical-print-grid {
+      display: none;
+    }
+
+    > p.v-title {
+      color: var(--heading);
+      font-size: 1.2em;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-indent: 1.75em;
+    }
+
+    &.title-flush > p.v-title {
+      text-indent: 0;
+    }
+
+    > p.quote-by {
+      font-size: 0.85em;
+      text-align: end;
+    }
+
+    &.ruled > p.quote-by {
+      padding-inline-end: 0.75em;
+
+      > .quote-by-dash {
+        display: none;
+      }
+    }
+
+    /* Vertical Chinese puts ruby and emphasis marks on the right, so link
+       underlines sit on the left (matching traditional 专名号). */
+    a {
+      text-underline-position: left;
+    }
+
+    sup {
+      display: inline;
+      position: relative;
+      width: auto;
+      left: auto;
+      top: auto;
+      inset-block-start: -0.9em;
+      vertical-align: baseline;
+      text-combine-upright: all;
+      font-family: var(--font-sans);
+      font-size: 0.48em;
+      line-height: 1;
+      letter-spacing: 0;
+      margin-inline: 0.15em 0.05em;
+
+      a {
+        text-decoration: none;
+      }
+    }
+
+    /* WebKit/Safari forces <rt> to position: static in Style::Adjuster even
+       with !important, so absolute positioning on <rt> is ignored there.
+       Instead, make <ruby> a 1em-wide column inline-flex (whose baseline comes
+       from its FIRST item -- the base text -- unlike inline-block which uses
+       the LAST line box and shifts the base right in Blink/Chrome), collapse
+       <rt> to zero block-size and zero inline-size (so long glosses neither
+       widen the column nor stretch base character spacing), center its content
+       symmetrically along the inline axis, and shift it into the right-hand
+       gutter via translateX(). */
+    ruby {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      margin-inline-end: 0;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    rt {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      block-size: 0;
+      inline-size: 0;
+      margin: 0;
+      transform: translateX(2.9em);
+      font-size: 0.48em;
+      line-height: 1;
+      letter-spacing: 0;
+      white-space: nowrap;
+      pointer-events: none;
+
+      /* Traditional vertical Bopomofo (CLREQ 3.3.3.2): keep letters and tone
+         marks upright (UAX #50 classifies U+02C7/02CA/02CB/02D9 as R, which
+         would otherwise rotate ˊ into ˋ and ˋ into ˊ under mixed orientation),
+         place 2nd/3rd/4th tone marks to the right of the final symbol, and keep
+         neutral tone (˙) upright above the first symbol. */
+      &.rt-bopomofo {
+        transform: translateX(3.95em);
+        width: auto;
+        font-size: 0.36em;
+        padding: 0;
+        text-orientation: upright;
+      }
+    }
+
+    /* Keep ruby consistently on the right side even inside circle/dot emphasis:
+       shift <rt> just outside the emphasis mark so they never overlap. */
+    :is(.em-circle, .em-dot) rt {
+      transform: translateX(3.55em);
+
+      &.rt-bopomofo {
+        transform: translateX(4.5em);
+      }
+    }
+
+    .taitou-1 {
+      --_taitou-h: var(--_char-step);
+      text-indent: calc(-1 * var(--_taitou-h));
+    }
+
+    .taitou-2 {
+      --_taitou-h: calc(2 * var(--_char-step));
+      text-indent: calc(-1 * var(--_taitou-h));
+    }
+
+    /* Double-border notched raised frame (四周双边破栏抬头框) on ruled sheets:
+       ::before (z-index: -1) draws the thin inner cap and masks the underlying
+       inner top rule (and any adjacent column's outer leg); ::after (z-index: -2)
+       draws the thick outer cap offset by --_outer-off and masks the horizontal
+       outer top bar so stepped adjacent taitou columns form a continuous
+       staircase border. */
+    &.ruled > p:is(.taitou-1, .taitou-2) {
+      position: relative;
+
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset-block-start: calc(0px - var(--_vrule) - var(--_rule-shift, 0px));
+        block-size: calc(var(--_rule-pitch) + var(--_vrule));
+        inset-inline-start: calc(-1 * var(--_taitou-h) - var(--vertical-frame-gap));
+        inline-size: calc(var(--_taitou-h) + var(--_vrule) + 2px);
+        box-sizing: border-box;
+        border-top: var(--_vrule) solid var(--vertical-rule);
+        border-left: var(--_vrule) solid var(--vertical-rule);
+        border-right: var(--_vrule) solid var(--vertical-rule);
+        border-bottom: 0;
+        background: var(--blockquote-bg);
+        pointer-events: none;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: -2;
+        inset-block-start: calc(0px - var(--_vrule) - var(--_rule-shift, 0px) - var(--_outer-off));
+        block-size: calc(var(--_rule-pitch) + var(--_vrule) + var(--_outer-off) * 2);
+        inset-inline-start: calc(-1 * var(--_taitou-h) - var(--vertical-frame-gap) - var(--_outer-off));
+        inline-size: calc(var(--_taitou-h) + var(--_outer-rule));
+        box-sizing: border-box;
+        border-top: var(--_outer-rule) solid var(--vertical-frame);
+        border-left: var(--_outer-rule) solid var(--vertical-frame);
+        border-right: var(--_outer-rule) solid var(--vertical-frame);
+        border-bottom: 0;
+        background: var(--blockquote-bg);
+        pointer-events: none;
+      }
+    }
+
+    /* Visually adjacent stepped or same-height taitou columns (tagged by
+       vertical-sheets.js only when the right-hand paragraph is single-column,
+       so multi-column wrapped paragraphs never drop outer legs across intervening
+       continuation columns). */
+    &.ruled > p.taitou-step-down-l::after {
+      inset-block-start: calc(var(--_outer-gap) - var(--_rule-shift, 0px));
+      block-size: calc(var(--_rule-pitch) + var(--_outer-rule));
+      border-right: 0;
+    }
+
+    &.ruled > p.taitou-step-up-r::after {
+      block-size: calc(var(--_rule-pitch) + var(--_outer-rule));
+      border-left: 0;
+    }
+
+    &.ruled > p.taitou-step-up-l::after {
+      z-index: -3;
+    }
+
+    &.ruled > p.taitou-merge-l::after {
+      block-size: calc(var(--_rule-pitch) + var(--_vrule) + var(--_outer-off));
+      border-left: 0;
+    }
+
+    &.ruled > p.taitou-merge-r::after {
+      inset-block-start: calc(0px - var(--_vrule) - var(--_rule-shift, 0px));
+      block-size: calc(var(--_rule-pitch) + var(--_vrule) + var(--_outer-off));
+      border-right: 0;
+    }
+
+    .v-large {
+      font-size: 1.12em;
+      line-height: 1;
+    }
+
+    .v-small {
+      position: relative;
+      inset-block-start: -0.12em;
+      font-size: 0.72em;
+      line-height: 1;
+    }
+
+    .v-bind {
+      white-space: nowrap;
+    }
+
+    .em-dot {
+      text-emphasis-position: over right;
+    }
+
+    .em-circle {
+      font-family: inherit;
+      font-style: normal;
+      line-height: inherit;
+      text-emphasis: open dot;
+      text-emphasis-position: over right;
+    }
+
+    .jiazhu {
+      position: relative;
+      display: inline-grid;
+      grid-template-rows: auto auto;
+      grid-auto-flow: row;
+      row-gap: 0.04em;
+      /* Two 0.52em columns (line-height 1.04 + 0.04em gap) span ~1.10 parent em,
+         staying legible on 1080p and mobile screens while remaining centered on
+         the column axis via inset-block-start: 0.92ex. */
+      font-size: 0.52em;
+      line-height: 1.04;
+      letter-spacing: 0.02em;
+      vertical-align: middle;
+      inset-block-start: 0.92ex;
+      margin-inline: 0.15em;
+      text-emphasis: none;
+
+      &.jiazhu-pangpi {
+        color: var(--primary);
+        /* Keep the crisp main serif face (rather than thin KaiTi) and lift
+           from 0.48em (9.6px) to 0.56em (11.2px) so demoted vermilion notes
+           remain clearly legible at small double-column sizes. */
+        font-size: 0.56em;
+        inset-block-start: 0.85ex;
+      }
+    }
+
+    .jiazhu-rp {
+      display: none;
+    }
+
+    .pangpi {
+      position: relative;
+      display: inline-block;
+      width: 0;
+      height: 0;
+      vertical-align: middle;
+    }
+
+    .pangpi-text {
+      position: absolute;
+      inset-inline-start: 0;
+      /* 0.98em at 0.62em font-size = ~0.61 parent em from centerline (~0.11em
+         clear of the 1em base glyph), using --font-em KaiTi as the commentator's
+         second voice (matching traditional cinnabar brush-annotated woodblocks)
+         while keeping small characters legible (~12.4px desktop / 11.2px mobile). */
+      inset-block-end: 0.98em;
+      color: var(--primary);
+      font-family: var(--font-em);
+      font-style: italic;
+      font-synthesis-style: none;
+      font-size: 0.62em;
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      text-emphasis: none;
+    }
+  }
+
+  /* Bounded prose containers (quotes, callouts, [!DETAILS] cards, tabs) have no
+     outer page margin to hang gutters into (and details.alert / .tabs clip
+     overflow). Flip --prose-outdent to 0 once here so every hanging component
+     (code line numbers, wrapped code counters, dl.dialogue) stays inside the
+     card. */
+  blockquote,
+  details,
+  .tabs {
+    --prose-outdent: 0;
+    --code-ln-bg: var(--code-bg);
+  }
+}

@@ -2,22 +2,17 @@
    FEED PAGE STYLES
 
    The feed-specific half of what feed.xsl renders. Concatenated after the
-   tokens, prose.css, the shared XSL base and the site's syntax colours, so
-   an entry's quotes, callouts and code read as they do in the article
-   without a copy of their rules here.
+   shared base, prose extension sheets and the site's syntax colours, so
+   an entry's quotes, callouts, figures, CJK punctuation rules and code read
+   as they do in the article without a copy of their rules here.
 
    Inlined, minified and XML-escaped by _funcs/get-xsl-css.html, so it is
    written as ordinary CSS.
    ========================================================================== */
 
-.feed-entry-content figure {
-  margin: 1.5rem 0;
-}
-
-.feed-entry-content figcaption {
-  margin-top: 6px;
-  font-size: var(--text-sm);
-  color: var(--muted);
+/* Reading measure for the feed column (overrides chrome.css's --max-width) */
+.container {
+  max-width: var(--content-width);
 }
 
 /* ----- Feed-specific layout ----- */
@@ -137,22 +132,9 @@
   gap: 6px 10px;
 }
 
-/* Entry bodies are article prose, so they take article.post's CJK
-   punctuation handling (text-autospace comes from prose.css on body). No
-   text-spacing shorthand (see article.post in main.css): the longhands do the
-   work. */
+/* CJK punctuation/justification comes from prose/cjk.css. */
 .feed-entry-content {
   margin: 14px 0;
-  text-spacing-trim: normal;
-  font-feature-settings: "chws" 1;
-  line-break: strict;
-  text-align: justify;
-}
-
-@media screen and (max-width: 768px) {
-  .feed-entry-content {
-    text-align: start;
-  }
 }
 
 .feed-entry-content img {

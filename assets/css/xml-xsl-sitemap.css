@@ -10,12 +10,6 @@
 
 /* ----- Sitemap-specific layout ----- */
 
-/* A dense two-column table, so it uses the site's chrome measure
-   rather than the narrower reading measure. */
-.container {
-  max-width: var(--max-width);
-}
-
 /* One colour per content type, assigned from the existing palette so
    the pills and the in-table badges cannot drift apart. */
 .stat-pill[data-filter="post"],

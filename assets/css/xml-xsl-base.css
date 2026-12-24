@@ -1,53 +1,22 @@
 /* ==========================================================================
    XSL PAGE STYLES -- SHARED BASE
 
-   Shared by feed.xsl and sitemap.xsl. Concatenated after tokens.css,
-   normalize.css and prose.css, the same files the site bundle starts with,
-   so the palette, the reset and every element default (type, links, lists,
-   tables, quotes, callouts, code) land in one place rather than two. What is here is only what an XSLT page has
-   and an article page does not: its own chrome and intro banner. These
-   rules are unlayered, so they win over the layered defaults without any
-   specificity contest.
+   Shared by feed.xsl and sitemap.xsl. Concatenated after fonts.css,
+   tokens.css, normalize.css, prose/base.css and chrome.css, so the palette,
+   reset, core element defaults, sticky header, container, footer and
+   .link-plain all come from the main site's sheets instead of parallel copies.
+   What remains here is only what an XSLT page has and an article page does
+   not: its simplified brand/back-link chrome and intro banner. These rules
+   are unlayered, so they win over the layered defaults without any specificity
+   contest.
 
    Inlined, minified and XML-escaped by _funcs/get-xsl-css.html, so it is
    written as ordinary CSS.
    ========================================================================== */
 
-/* Chrome and row links stay plain and turn primary on hover */
-.link-plain {
-  text-decoration: none;
-  color: inherit;
-}
-
-.link-plain:hover {
-  color: var(--primary);
-}
-
 /* ==========================================================================
-   LAYOUT - HEADER, CONTAINER, FOOTER
+   LAYOUT - XSL HEADER CHROME
    ========================================================================== */
-
-/* Sticky header with frosted-glass effect, matching .site-nav on the main site. */
-.site-header {
-  width: 100%;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
-  border-bottom: var(--border);
-  position: sticky;
-  top: 0;
-  z-index: var(--z-nav);
-}
-
-.site-header-inner {
-  max-width: var(--max-width);
-  margin: 0 auto;
-  padding: 12px var(--gutter);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
 
 .site-brand {
   font-size: var(--h3-size);
@@ -73,26 +42,11 @@
   background: var(--paper);
 }
 
-.container {
-  max-width: var(--content-width);
-  margin: 28px auto 0;
-  padding: 0 var(--gutter);
-}
-
-.page-footer {
-  max-width: var(--max-width);
-  margin: 40px auto 60px;
-  padding: 24px var(--gutter);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  text-align: center;
-}
-
 /* ==========================================================================
    COMPONENTS
    ========================================================================== */
 
-/* Intro banner, the same on every XSLT page: built like a quote in prose.css,
+/* Intro banner, the same on every XSLT page: built like a quote in prose,
    on the quiet warm ground with no surrounding box, and headed by a line
    icon in the primary colour. */
 .info-card {
@@ -126,7 +80,7 @@
 }
 
 /* System colours drop the tinted ground that is the banner's only edge;
-   prose.css does the same for quotes and callouts. */
+   quotes and callouts do the same. */
 @media (forced-colors: active) {
   .info-card {
     border: 1px solid CanvasText;

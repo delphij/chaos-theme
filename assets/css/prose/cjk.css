@@ -1,0 +1,697 @@
+/* ==========================================================================
+   PROSE - CJK TYPOGRAPHY, JUSTIFICATION & FOOTNOTES
+   Shared by the HTML site and feed.xsl.
+   ========================================================================== */
+
+@layer chaos.base {
+  /* ==========================================================================
+     CHINESE TYPOGRAPHY
+     Inline emphasis, ruby annotations (phonetic guides) and highlighted text.
+     ========================================================================== */
+
+  /* Emphasis and alternate voice - True italic for Latin (UA default
+     font-style: italic), upright KaiTi/serif for Chinese and upright Mincho
+     for Japanese without mechanical faux-italic shear. line-height: 1 keeps
+     size-adjusted CJK glyphs from nudging the parent paragraph's line box.
+
+     Locale trade-offs when KaiTi is absent (Japanese and Korean):
+     - Japanese uses upright Mincho ("Chaos Mincho" in tokens.css) for Kana +
+       Kanji inside em/i, and reserves 傍点 (sesame over right) for explicit
+       [text]{.} (.em-dot:lang(ja) below). Two alternatives were rejected or
+       left opt-in:
+         1. Blanket text-emphasis: sesame on em:lang(ja) marks every English
+            letter inside Markdown *italic* (Goldmark emits em for all *...*
+            and CSS text-emphasis has no unicode-range) and collides in tight
+            1.35 line-height headings.
+         2. Synthesized oblique (font-synthesis-style: auto, common on Japanese
+            developer sites such as Zenn/Qiita where *...* is read as oblique)
+            avoids English sesame pollution, and sites preferring that web
+            convention can opt in via `:is(em, i):lang(ja) { font-synthesis-style: auto; }`,
+            but upright Mincho is the default here because it preserves stroke
+            integrity on dense Kanji per JLREQ and matches the Chinese design.
+     - Korean uses synthesized oblique (font-synthesis-style: auto): Korean
+       typesetting (KLREQ) accepts slanted Hangul for emphasis, and Hangul's
+       geometric strokes shear cleanly without the distortion seen in Kanji. */
+  em,
+  i,
+  cite,
+  dfn {
+    font-family: var(--font-em);
+    font-synthesis-style: none;
+    line-height: 1;
+  }
+
+  :is(em, i, cite, dfn):lang(ko) {
+    font-synthesis-style: auto;
+  }
+
+  /* Ruby annotations - Phonetic notation marks
+     Used for showing pronunciation above Chinese characters */
+  ruby {
+    ruby-position: over;               /* Position annotations above base text */
+    ruby-align: center;                /* Keep multi-char bases together instead of space-around */
+    ruby-overhang: auto;               /* Allow wide glosses to overhang unannotated neighbors */
+    font-variant-east-asian: ruby;
+  }
+
+  /* Ruby text - The small pronunciation guide.
+     WebKit ignores vertical margins, padding, and position on <rt> (only
+     transform lifts it), while Gecko ignores transform on display: ruby-text
+     (only padding/margin/position lifts it). Use transform by default for
+     Blink/WebKit and scope padding-bottom to Gecko so Blink never double-lifts. */
+  rt {
+    font-family: var(--font-ruby);
+    font-size: 0.52em;
+    font-style: normal;
+    line-height: 1;
+    margin-bottom: 0;
+    transform: translateY(-0.18em);
+    color: color-mix(in srgb, var(--text) 78%, var(--muted));
+    font-weight: normal;
+    letter-spacing: -0.02em;
+    padding: 0;
+    text-emphasis: none;               /* Never draw emphasis marks on ruby glosses */
+
+    @supports (-moz-osx-font-smoothing: grayscale) {
+      padding-bottom: 0.18em;
+    }
+  }
+
+  /* Bopomofo ruby annotations - Keep letters and all four tone marks (ˊ ˇ ˋ ˙)
+     on the same CJK sans-serif face so Latin UI fonts do not hijack
+     U+02C7 / U+02D9. In horizontal prose (outside .mizige copybooks and
+     .vertical blocks), stack Bopomofo vertically to the right of the base
+     character (CLREQ 3.3.3.2) so 3-4 glyph syllables never stretch Hanzi
+     spacing. */
+  rt.rt-bopomofo {
+    font-family: var(--font-bopomofo);
+  }
+
+  ruby:not(.mizige-unit):has(> rt.rt-bopomofo) {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: baseline;
+    line-height: 1;
+    gap: 0.04em;
+    margin-inline-end: 0.06em;
+
+    > rp {
+      display: none;
+    }
+
+    > rt.rt-bopomofo {
+      display: inline-block;
+      flex: none;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      /* Explicit physical width prevents Blink's LayoutNG print fragmentation
+         from inflating an auto-sized orthogonal vertical-rl flex item. */
+      width: 1.05em;
+      font-size: 0.45em;
+      line-height: 0.95;
+      letter-spacing: -0.05em;
+      color: var(--text);
+      transform: none;
+      padding: 0;
+
+      &:has(.rt-tone) {
+        width: 1.6em;
+        padding-right: 0.55em;
+      }
+
+      .rt-bpmf-body {
+        position: relative;
+        display: inline-block;
+        line-height: 1;
+      }
+
+      .rt-tone {
+        position: absolute;
+        inset-inline-end: 0;
+        inset-block-start: -0.82em;
+        line-height: 1;
+      }
+
+      .rt-tone-neutral {
+        display: inline-block;
+        line-height: 0.65;
+      }
+    }
+  }
+
+  /* Give blocks that contain ruby annotations slightly taller uniform leading
+     so a single annotated line does not open a noticeably wider gap above it.
+     Added to the block's own leading rather than fixed, so print's tighter
+     --line-height carries through. A component that sets its own leading
+     declares it as --leading and repeats this under &:has(ruby), since its
+     layer outranks this one (p.stage, dl.bilingual dd). A list item counts
+     only its own text, not a nested list's. */
+  :is(p, dt, dd):has(ruby),
+  li:has(> ruby, > :not(ul, ol) ruby) {
+    line-height: calc(var(--leading, var(--line-height)) + var(--ruby-leading));
+  }
+
+  /* Highlighted text - search matches and marked text in content */
+  mark {
+    background: var(--mark-bg);
+    color: var(--heading);
+    padding: 0 3px;
+    border-radius: var(--radius-sm);
+
+    @media print {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+
+  /* Subscripts and superscripts (including footnote markers) - Lock line-height
+     to 0 so inline markers never inflate the 1.7 CJK line box. */
+  sub,
+  sup {
+    font-size: 0.75em;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+
+  sup {
+    top: -0.45em;
+  }
+
+  /* Footnote and print-note markers: sized at 0.68em (~11px screen / ~6.8pt
+     print) so markers remain legible on paper and across Gecko/WebKit while
+     staying upright inside <em> (KaiTi) passages. */
+  sup:has(> a.footnote-ref),
+  sup.print-note-ref {
+    font-size: 0.68em;
+    top: -0.62em;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Borrow the empty upper-right space of a trailing full-width CJK comma,
+     period, or ideographic comma (，。、) so 1-2 digit note markers occupy
+     zero horizontal advance instead of opening gaps inside prose or couplets.
+     When preceded by a closing quote/bracket (」』）》), shift left into the
+     closing mark's own empty upper-right quadrant rather than sitting over 。. */
+  sup.fn-punct {
+    display: inline-block;
+    width: 0;
+    overflow: visible;
+    white-space: nowrap;
+    text-indent: 0;
+    left: 0.04em;
+    z-index: 1;
+  }
+
+  sup.fn-punct.fn-after-close {
+    left: -0.65em;
+  }
+
+  a.footnote-ref {
+    font-family: var(--font-sans);
+    font-style: normal;
+    text-decoration: none;
+    padding: 0.3em 0.25em;
+    margin: -0.3em -0.25em;
+    border-radius: 3px;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+
+    &[aria-expanded="true"] {
+      background: color-mix(in srgb, var(--mark-bg) 55%, transparent);
+    }
+
+    &:focus-visible,
+    &:focus:not([aria-expanded="true"]) {
+      background: color-mix(in srgb, var(--mark-bg) 55%, transparent);
+      outline: var(--focus-outline);
+      outline-offset: 1px;
+    }
+  }
+
+  /* No-JS fallback when jumping back from a footnote's ↩ link via #fnref:N. */
+  sup:has(> a.footnote-ref):target > a.footnote-ref {
+    background: color-mix(in srgb, var(--mark-bg) 55%, transparent);
+  }
+
+  sub {
+    bottom: -0.25em;
+  }
+
+  /* Thematic break (<hr>) - Quiet left-aligned short hairline echoing the
+     footnote rule (35% measure) at a briefer 4rem length, keeping the page's
+     architectural left-aligned rhythm without ornamental clutter. */
+  hr {
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+    width: min(4rem, 15%);
+    margin: 2.5em 0;
+
+    @media print {
+      margin: 1.75em 0;
+      border-top-color: var(--border-color);
+    }
+
+    @media (forced-colors: active) {
+      border-top-color: CanvasText;
+    }
+  }
+
+  /* Proper-name underline (<u>) - Offset below CJK descenders */
+  u {
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: from-font;
+  }
+
+  /* Deleted, inserted, abbreviated and fine-print inline semantics */
+  del,
+  s {
+    color: var(--muted);
+    text-decoration-thickness: 1px;
+  }
+
+  ins,
+  abbr[title] {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  ins {
+    text-decoration: underline dashed;
+  }
+
+  abbr[title] {
+    text-decoration: underline dotted;
+    cursor: help;
+  }
+
+  /* Normalize inline monospace x-height under serif mode (`bodyFont =
+     "serif"`): reset prose/base.css's 0.9em sans optical reduction before scaling
+     IBM Plex Mono (x-height 0.516) to match STIX Two Text at 105% (0.497),
+     without applying font-size-adjust to the CJK prose container. */
+  html[data-body-font="serif"] :not(pre) > :is(code, kbd, samp) {
+    font-size: 1em;
+    font-size-adjust: 0.497;
+
+    @supports not (font-size-adjust: from-font) {
+      font-size: 0.96em;
+    }
+  }
+}
+
+@layer chaos.components {
+  /* Shared CJK prose punctuation and line-breaking rules for articles,
+     homepage/list summaries, page descriptions, and archive/taxonomy rows
+     (text-autospace is inherited from body; including feed entries in
+     feed.xsl):
+     - text-spacing-trim: Optimizes CJK punctuation spacing (Chrome 133+, Safari 18.2+)
+     - No text-spacing shorthand: CSS Text 4 defines it, but Chrome does not
+       parse it (CSS.supports() rejects even "normal"), and "auto-spaces" was
+       never a valid value, so the declaration was dropped wherever it was
+       read. The two longhands it would set are written out instead:
+       text-spacing-trim here, text-autospace inherited from body.
+     - font-feature-settings: "chws" 1 - Enables OpenType Contextual Half-width Spacing for adjacent CJK punctuation
+     - line-break: strict - Enforces strict CJK line-breaking rules */
+  article.post,
+  .post-entry,
+  .page-description,
+  .archive-post-row,
+  .feed-entry-content {
+    text-spacing-trim: normal;
+    font-feature-settings: "chws" 1;
+    line-break: strict;
+  }
+
+  .post-body,
+  .post-summary-content,
+  .feed-entry-content {
+    /* - text-align: justify - Keeps the right edge on the character grid; CJK lines
+         justify between ideographs, so a full line needs at most a sliver of slack.
+         With start alignment, every line that ends on trimmed punctuation or a
+         Latin run left a visibly ragged edge.
+       - text-wrap is left at its default. WebKit applies pretty to the whole
+         paragraph and ends lines early to even out the rag even where the next
+         character would fit and no kinsoku rule applies; Blink only adjusts the
+         last few lines. Under justify those early breaks would also loosen spacing. */
+    text-align: justify;
+
+    /* Narrow viewports have too few CJK characters per line to absorb Latin/code tokens under justify */
+    @media screen and (max-width: 768px) {
+      text-align: start;
+    }
+  }
+
+  /* Markdown footnotes (Goldmark `<div class="footnotes" role="doc-endnotes">`):
+     Classical book-style short left-aligned hairline rule (cf. TeX \footnoterule
+     at ~35% measure), generous breath above and tighter spacing below, with
+     subdued smaller type so endnotes step back from body prose. */
+  .footnotes {
+    margin-top: 2.5em;
+    font-size: 0.875em;
+    --leading: 1.6;
+    line-height: var(--leading);
+    color: var(--muted);
+
+    > hr {
+      border: 0;
+      border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+      width: min(10rem, 35%);
+      margin: 0 0 1em;
+
+      @media (forced-colors: active) {
+        border-top-color: CanvasText;
+      }
+    }
+
+    > ol {
+      margin: 0;
+
+      > li {
+        margin: 0.45em 0;
+
+        &:first-child {
+          margin-top: 0;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+
+        &:target {
+          color: var(--text);
+        }
+
+        > p {
+          margin: 0.4em 0;
+
+          &:first-child {
+            margin-top: 0;
+          }
+
+          &:last-child {
+            margin-bottom: 0;
+          }
+        }
+      }
+    }
+
+    a.footnote-backref {
+      font-family: var(--font-sans);
+      color: var(--muted);
+      text-decoration: none;
+      margin-inline-start: 0.2em;
+      opacity: 0.7;
+      transition: color var(--transition-fast), opacity var(--transition-fast);
+
+      &:hover,
+      &:focus-visible {
+        color: var(--link-hover);
+        opacity: 1;
+      }
+    }
+  }
+
+  /* In-place footnote popover card (footnote-popover.js, native Popover API).
+     Warm paper-slip ground with a directional CSS arrow pointing at the
+     clicked footnote marker, kept in place during exit transitions. */
+  .footnote-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: max-content;
+    min-width: min(14rem, calc(100dvw - 2rem));
+    max-width: min(36rem, calc(100dvw - 2rem));
+    overflow: visible;
+    padding: 0;
+    border: 1px solid var(--popover-border);
+    border-radius: var(--radius-card);
+    background: var(--ground);
+    color: var(--text);
+    /* Uses drop-shadow rather than --shadow-popover so the shadow wraps the ::before arrow. */
+    filter:
+      drop-shadow(0 6px 16px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5)))
+      drop-shadow(0 1px 4px light-dark(rgba(0, 0, 0, 0.06), transparent));
+    font-size: var(--small-size);
+    --leading: 1.65;
+    line-height: var(--leading);
+    text-align: start;                 /* Narrow floating popover; avoid justify rivers */
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: var(--arrow-x, 50%);
+      width: 12px;
+      height: 12px;
+      background: var(--ground);
+      pointer-events: none;
+    }
+
+    &[data-placement="bottom"]::before {
+      top: -6.5px;
+      border-top: 1px solid var(--popover-border);
+      border-left: 1px solid var(--popover-border);
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    &[data-placement="top"]::before {
+      bottom: -6.5px;
+      border-right: 1px solid var(--popover-border);
+      border-bottom: 1px solid var(--popover-border);
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-4px);
+
+      &[data-placement="top"] {
+        transform: translateY(4px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition-duration: 0.08s;
+    }
+
+    &:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    &:popover-open {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transform: translateY(0);
+
+        @starting-style {
+          transform: translateY(-4px);
+        }
+
+        &[data-placement="top"] {
+          @starting-style {
+            transform: translateY(4px);
+          }
+        }
+      }
+    }
+
+    .footnote-popover-body {
+      max-height: 70dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      overflow-wrap: break-word;
+      padding: 0.85rem 1.15rem;
+
+      > p {
+        margin: 0.5em 0;
+
+        &:first-child {
+          margin-top: 0;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+    }
+
+    a.footnote-popover-jump {
+      font-family: var(--font-sans);
+      color: var(--muted);
+      text-decoration: none;
+      margin-inline-start: 0.35em;
+      opacity: 0.6;
+      transition: color var(--transition-fast), opacity var(--transition-fast);
+
+      &:hover,
+      &:focus-visible {
+        color: var(--link-hover);
+        opacity: 1;
+      }
+    }
+
+    @media print {
+      display: none !important;
+    }
+  }
+
+  /* Shared scroll-driven horizontal edge fade and overscroll containment for
+     inline scrollers (.table-wrap and .tabs > .tab-bar > .tab-list). */
+  @keyframes scroll-fade-start {
+    to {
+      --fade-start: var(--fade-size);
+    }
+  }
+
+  @keyframes scroll-fade-end {
+    from {
+      --fade-end: var(--fade-size);
+    }
+  }
+
+  .table-wrap,
+  .tabs > .tab-bar > .tab-list {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: scroll-fade-start linear both, scroll-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+
+    &:dir(rtl) {
+      --fade-dir: left;
+      --fade-start-pos: 100%;
+      --fade-end-pos: 0;
+    }
+  }
+
+  /* On narrow mobile viewports, keep 5+ column tables from crushing every
+     column into 2-char vertical strips; engage .table-wrap horizontal scroll
+     instead so headers and values stay readable. */
+  @media screen and (max-width: 768px) {
+    .table-wrap > table:has(tr > :nth-child(5)) {
+      min-width: 34rem;
+    }
+  }
+
+  /* Shared active bottom-indicator bar for horizontal tabs (.tab-btn) and
+     desktop top navigation links (nav.main-links a). Border on ::after
+     survives forced-colors mode and adds no dimensions that would shift
+     adjacent items. */
+  .tabs > .tab-bar > .tab-list > .tab-btn[aria-selected="true"],
+  nav.main-links a:is(.active, .ancestor) {
+    color: var(--heading);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 8px 0;
+      border-block-end: 2px solid var(--primary);
+    }
+  }
+
+  /* Horizontal scroll container for Markdown tables (render-table.html).
+     Keeps narrow tables at 100% width while letting wide tables scroll inside
+     the article measure on narrow screens instead of overflowing the page. */
+  .table-wrap {
+    max-inline-size: 100%;
+    margin: 1em 0;
+    --fade-size: 2rem;
+
+    > table {
+      margin: 0;
+      /* Keep WebKit glyph overhang (e.g. trailing full-width CJK punctuation)
+         inside the table box so it does not leak a few phantom pixels into
+         .table-wrap and trigger a spurious scrollbar / edge-fade mask. */
+      overflow-x: clip;
+
+      &:not(.fixed) {
+        @media screen and (max-width: 768px) {
+          font-size: var(--text-md);
+
+          th,
+          td {
+            padding: 0.5rem 0.65rem;
+          }
+
+          /* Wide 5+ column tables scroll horizontally inside .table-wrap; give
+             the trailing description column enough room so CJK prose never
+             crushes into a 2-character vertical strip. */
+          &:has(thead th:nth-child(5)) td:last-child {
+            min-inline-size: 12em;
+          }
+        }
+      }
+    }
+
+    &:focus-visible {
+      outline: var(--focus-outline);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    @media print {
+      overflow: visible;
+      mask: none;
+      animation: none;
+
+      > table {
+        overflow: visible;
+      }
+    }
+  }
+
+  /* Emphasis marks ([text]{.} in typeset-content.html) - Upright body type at
+     normal weight, decoupled from bold and italic. Each language puts the
+     marks where its own convention does, which is also the preferred
+     position CSS Text Decoration 3 lists for text-emphasis-position:
+     - Chinese 着重号: filled dots under the text (GB/T 15834; Taiwan's
+       標點符號手冊 likewise puts them under horizontal text).
+     - Japanese 傍点: sesame marks over the text (JLREQ).
+     - Korean 드러냄표: dots over the text; the Korean punctuation rules
+       (문장 부호 규정) place them above horizontal text. Filled dot is
+       kept as the shape, matching the ˙ of those rules.
+     "over right" also gives the right side in vertical text for ja and ko. */
+  .em-dot {
+    font-family: inherit;
+    font-style: normal;
+    line-height: inherit;
+    text-emphasis: filled dot;
+    text-emphasis-position: under;
+
+    &:is(:lang(ja), :lang(ko)) {
+      text-emphasis-position: over right;
+    }
+
+    &:lang(ja) {
+      text-emphasis-style: sesame;
+    }
+  }
+
+  /* Chinese emphasis dots sit under the text (~9px / ~0.56em below baseline on
+     PingFang SC; Japanese and Korean marks sit over the text). Push native link
+     underlines past the dots without inflating line boxes or grazing the next
+     line's CJK glyph tops. */
+  .em-dot:not(:lang(ja), :lang(ko)) a,
+  a:has(.em-dot:not(:lang(ja), :lang(ko))) {
+    text-underline-offset: 0.6em;
+  }
+}

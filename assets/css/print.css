@@ -1,0 +1,635 @@
+/* Physical page setup: book-proportioned margins and quiet bottom-center folio */
+@media print {
+  @page {
+    size: auto;
+    margin: 20mm 18mm 22mm;
+
+    @bottom-center {
+      content: counter(page);
+      font-family: var(--font-body);
+      font-size: 8.5pt;
+      font-variant-numeric: tabular-nums;
+      color: #666666;
+      vertical-align: top;
+      padding-top: 6mm;
+    }
+  }
+}
+
+@layer chaos.components {
+  /* ==========================================================================
+     PRINT STYLES
+     Optimized layout for printing articles.
+     Removes navigation, interactive elements, and applies print-friendly colors.
+     Kept together rather than nested per component: print is a presentation
+     of its own, and reads best top to bottom. Its element rules are here too,
+     not in chaos.base, since they must outrank the screen rules above them.
+     ========================================================================== */
+
+  @media print {
+    /* Print pins color-scheme to light so every light-dark() token resolves to
+       its light value on white paper, with black ink for text; only what differs
+       from the light values is restated. No !important needed: chaos.components
+       outranks the chaos.tokens layer. */
+    :root {
+      color-scheme: light;
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --text: #000000;
+      --heading: #000000;
+      --muted: #444444;
+      --border-color: #CCCCCC;
+      --table-head-bg: transparent;
+      --table-head-fg: var(--heading);
+      --table-stripe: transparent;
+
+      /* Print typography scale */
+      --line-height: 1.6;              /* Slightly tighter for print */
+      --font-size-base: 10pt;
+      --h1-size: 17.85pt;              /* 10.5pt × 1.7 */
+      --h2-size: 13.65pt;              /* 10.5pt × 1.3 */
+      --h3-size: 11.55pt;              /* 10.5pt × 1.1 */
+      --text-2xs: 7pt;
+      --text-xs: 7.5pt;
+      --text-sm: 8.5pt;
+      --text-md: 9pt;
+      --text-lg: 9.5pt;
+      --small-size: 9pt;               /* ~85.7% of base (metadata, captions) */
+    }
+
+    /* Hide interactive and navigation elements, and the reading stats (word
+       count/read time), which page numbers make redundant */
+    .site-nav,
+    .site-foot,
+    .skip-link,
+    .toc-wrapper,
+    .pager,
+    .post-page-marker,
+    .heading-anchor,
+    #remark42,
+    .reading-stats,
+    .code-vars-panel,
+    .code-var-tooltip,
+    .series-nav,
+    .post-share,
+    .selection-share,
+    .details-bar,
+    .toc-details-card,
+    button {
+      display: none !important;
+    }
+
+    /* Reset container for full-width printing with page margins */
+    .container {
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+
+      /* Article pages: minimal padding to prevent clipping hanging list markers,
+         three-digit print note numbers, and hanging code line numbers */
+      &:has(.content-layout) {
+        padding: 0 30px;
+      }
+    }
+
+    /* Remove grid layout for article pages */
+    .content-layout {
+      display: block;
+    }
+
+    /* Article styling for print */
+    article.post {
+      max-width: 100%;
+
+      /* Reserve left margin space when hanging dialogue speaker labels appear,
+         matching wide-screen layout without narrowing non-dialogue articles.
+         Combined with .container's 30px (~2.25em) padding, 3.6em comfortably
+         houses the 5.6em print dialogue outdent (4.8em column + 0.8em gap). */
+      &:has(dl.dialogue) {
+        padding-left: 3.6em;
+      }
+    }
+
+    /* Better paragraph handling with URLs */
+    p {
+      orphans: 3;                      /* Prevent short orphans with URLs */
+      widows: 3;                       /* Prevent short widows with URLs */
+    }
+
+    /* Prevent single-line orphans/widows in long dialogue speeches and bilingual columns */
+    dl.dialogue dd,
+    dl.bilingual :is(dt, dd) {
+      orphans: 2;
+      widows: 2;
+    }
+
+    /* Improve heading breaks - avoid page breaks immediately after headings or glossary terms.
+       Side-by-side dialogue and bilingual rows must NOT apply break-after: avoid on <dt>,
+       otherwise Blink pushes whole multi-row <dl> grids onto the next page, leaving large gaps. */
+    h1, h2, h3, h4, h5, h6, dt,
+    p.stage:has(+ dl.dialogue),
+    p.stage:has(+ p.stage) {
+      page-break-after: avoid;
+      break-after: avoid-page;
+    }
+
+    dl.dialogue dt,
+    dl.bilingual dt {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    dl.dialogue dt {
+      break-inside: avoid;
+    }
+
+    /* Figures, images, diagrams, copybook grids, vertical blocks and blockquotes should not break */
+    figure, img, blockquote, .mermaid, p.mizige, .vertical {
+      break-inside: avoid;
+    }
+
+    /* Switch vertical sheet containers from flex-column to block flow in print:
+       Blink miscomputes a fragmented flex-column's block-size when a child with
+       break-inside: avoid is pushed to the next page (causing following prose
+       to overlap the pushed sheet), and WebKit treats flex containers as
+       monolithic (kicking the entire multi-sheet book onto the next page). */
+    .vertical-book,
+    .vertical-stage {
+      display: block;
+    }
+
+    .vertical-stage > .vertical {
+      margin: 0 auto;
+    }
+
+    .vertical-book.is-paged > .vertical-stage > .vertical {
+      margin-left: auto;
+      margin-right: auto;
+      /* Match prose/vertical.css's (0,4,0) specificity so overflow-x: hidden does not
+         survive alongside overflow-y: visible and coerce overflow-y to auto
+         (which draws a scrollbar in print preview). Raise BOTH height and
+         max-height (1.18em/row vs 1.10em on screen) so Gecko's 12pt subpixel
+         glyph rounding never wraps 1 char earlier and spills extra columns. */
+      --_print-h: var(--vertical-height, calc(var(--vertical-rows, 22) * 1.18em + var(--vertical-pad-top) + var(--vertical-pad-bot)));
+      height: var(--_print-h);
+      max-height: var(--_print-h);
+      overflow: visible;
+    }
+
+    .vertical-stage > .vertical + .vertical {
+      margin-top: 1.25em;
+    }
+
+    .vertical-toolbar {
+      display: none;
+    }
+
+    blockquote.vertical-as-quote {
+      break-inside: auto;
+    }
+
+    .vertical {
+      overflow: visible;
+      /* 12pt = exact 16px at 96dpi, so binary-fraction em strokes (0.0625em = 1px,
+         0.125em = 2px, 0.1875em = 3px) and 1.5em horizontal padding (24px) stay
+         pure em (safe for CoreGraphics / Skia PDF gradients) while resolving to
+         exact integer CSS pixels with zero border-vs-background rounding drift. */
+      font-size: 12pt;
+      --vertical-pad-l: 1.5em;
+      --vertical-pad-r: 1.5em;
+      background-color: #FFFFFF;
+
+      &.ruled {
+        position: relative;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+        /* Pure em units, opaque hex colors (no transparent/color-mix alpha
+           layers that Safari CoreGraphics PDF can flatten to black), scroll
+           attachment, and --_rule-pitch locked strictly to --vertical-col.
+           When JS has attached the vector <svg class="vertical-print-grid">
+           overlay (.has-print-grid), drop CSS background-image completely so
+           PDF engines emit pure vector paths instead of tiled /Pattern or
+           /Shading objects that macOS PDFKit aliases. */
+        --_vrule: 0.0625em;
+        --_outer-gap: 0.125em;
+        --_outer-rule: 0.1875em;
+        --_outer-off: 0.3125em;
+        --_rule-pitch: var(--vertical-col);
+        --vertical-frame: #2B2B2B;
+        --vertical-rule: #595857;
+        background-image:
+          repeating-linear-gradient(
+            to left,
+            #FFFFFF 0,
+            #FFFFFF calc(var(--_rule-pitch) - var(--_vrule)),
+            var(--vertical-rule) calc(var(--_rule-pitch) - var(--_vrule)),
+            var(--vertical-rule) var(--_rule-pitch)
+          ),
+          linear-gradient(#FFFFFF, #FFFFFF),
+          linear-gradient(var(--vertical-rule), var(--vertical-rule)),
+          linear-gradient(#FFFFFF, #FFFFFF),
+          linear-gradient(var(--vertical-frame), var(--vertical-frame));
+        background-position:
+          left calc(var(--_frame-l) + var(--_rule-pitch) * 0.5) top calc(var(--_frame-top) + var(--_vrule)),
+          left calc(var(--_frame-l) + var(--_vrule)) top calc(var(--_frame-top) + var(--_vrule)),
+          left var(--_frame-l) top var(--_frame-top),
+          left calc(var(--_oframe-l) + var(--_outer-rule)) top calc(var(--_oframe-top) + var(--_outer-rule)),
+          left var(--_oframe-l) top var(--_oframe-top);
+        background-size:
+          calc(var(--_frame-w) - var(--_rule-pitch) * 0.5) calc(var(--_frame-h) - var(--_vrule)),
+          calc(var(--_frame-w) - var(--_vrule)) calc(var(--_frame-h) - var(--_vrule)),
+          calc(var(--_frame-w) + var(--_vrule)) calc(var(--_frame-h) + var(--_vrule)),
+          calc(var(--_oframe-w) - var(--_outer-rule) * 2) calc(var(--_oframe-h) - var(--_outer-rule) * 2),
+          var(--_oframe-w) var(--_oframe-h);
+        background-repeat: no-repeat;
+        background-origin: border-box;
+        background-clip: border-box;
+        background-attachment: scroll;
+
+        &.has-print-grid {
+          background-image: none;
+        }
+
+        > svg.vertical-print-grid {
+          display: block;
+          position: absolute;
+          z-index: -4;
+          left: var(--_frame-l);
+          top: var(--_frame-top);
+          width: calc(var(--_frame-w) + var(--_vrule));
+          height: calc(var(--_frame-h) + var(--_vrule));
+          box-sizing: border-box;
+          border: var(--_vrule) solid var(--vertical-rule);
+          outline: var(--_outer-rule) solid var(--vertical-frame);
+          outline-offset: var(--_outer-gap);
+          pointer-events: none;
+          overflow: visible;
+
+          line {
+            stroke: var(--vertical-rule);
+            stroke-width: var(--_vrule);
+          }
+        }
+
+        > p:is(.taitou-1, .taitou-2)::before,
+        > p:is(.taitou-1, .taitou-2)::after {
+          background: #FFFFFF;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+      }
+
+      &.red-ruled {
+        --vertical-frame: #A83E32;
+        --vertical-rule: #C26A5E;
+      }
+    }
+
+    p.mizige {
+      --mizige-cell: calc(var(--font-size-base) * 4.1); /* 41pt (~14.5mm): fits 8-char couplets on one A4/Letter row */
+
+      rt {
+        font-size: var(--text-sm);
+        margin-bottom: 0.25em;
+      }
+    }
+
+    /* Academic three-line tables (booktabs / 三线表) on paper: crisp top and
+       bottom rules, a lighter header mid-rule, whisper-thin body row hairlines,
+       and flush outer cell margins. Excludes Chroma's .lntable code wrappers. */
+    tr {
+      break-inside: avoid;
+    }
+
+    table:not(.lntable) {
+      margin: 1.35em 0;
+      font-size: var(--text-md);
+      line-height: 1.45;
+      border-top: 1.5px solid var(--text);
+      border-bottom: 1.5px solid var(--text);
+
+      th,
+      td {
+        padding: 0.4em 0.6em;
+        border-bottom: 0.5px solid #E5E5E5;
+
+        &:first-child {
+          padding-left: 0;
+        }
+
+        &:last-child {
+          padding-right: 0;
+        }
+      }
+
+      thead th {
+        border-bottom: 0.75px solid var(--text);
+        font-weight: 700;
+      }
+
+      tbody:last-of-type tr:last-child :is(th, td) {
+        border-bottom: 0;
+      }
+    }
+
+    /* Smart breaking for code blocks using orphan/widow control
+       - Blocks with < 14 lines will stay together (avoids wasted space)
+       - Blocks with >= 14 lines can break across pages
+       - Ensures minimum 7 lines on each side of break (prevents 1-2 line fragments) */
+    pre {
+      orphans: 7;
+      widows: 7;
+    }
+
+    pre:not(.mermaid) {
+      overflow: visible;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    /* Avoid breaking a code block immediately after a heading */
+    h1 + pre, h2 + pre, h3 + pre,
+    h1 + .highlight, h2 + .highlight, h3 + .highlight {
+      page-break-before: avoid;
+      break-before: avoid-page;
+    }
+
+    /* Remove link underlines and screen link tints for cleaner print */
+    a,
+    .taxo-link {
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .meta a,
+    .meta .taxo-link {
+      color: var(--muted);
+    }
+
+    /* URLs in print notes, permalink, and bare body links use the monospace
+       face so 0/O and 1/l/I stay unambiguous on paper. */
+    .print-url {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+    }
+
+    /* Notes: footnotes and links numbered as one sequence by
+       print-footnotes.js. A Markdown footnote's mark and a link's mark look
+       alike, since they lead to the same list. */
+    a.footnote-ref,
+    .print-note-ref a {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    a.footnote-backref {
+      display: none;
+    }
+
+    /* Print references section; an article with no notes prints none */
+    .print-only:empty {
+      display: none;
+    }
+
+    .print-only {
+      display: block;
+    }
+
+    #print-references {
+      margin-top: 1.6em;
+
+      /* Match the screen .footnotes short left-aligned hairline rule */
+      &::before {
+        content: "";
+        display: block;
+        width: min(10rem, 35%);
+        border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+        margin: 0 0 1em;
+      }
+
+      h2 {
+        font-size: var(--font-size-base);
+        font-weight: 700;
+        color: var(--heading);
+        letter-spacing: 0.08em;
+        margin: 0 0 0.6em;
+      }
+
+      ol {
+        font-size: 0.875em;
+        line-height: 1.6;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      li {
+        margin-bottom: 0.45em;
+        overflow-wrap: anywhere;       /* A URL breaks where it must; prose as usual */
+        break-inside: avoid;
+
+        &:has(ruby) {
+          line-height: calc(1.6 + var(--ruby-leading));
+        }
+      }
+
+      /* A footnote's paragraphs, set as tightly as the list around them */
+      li p {
+        margin: 0;
+      }
+    }
+
+    /* Post footer for print - separated by whitespace, same as on screen */
+    .post-footer {
+      margin-top: 1.6em;
+      break-inside: avoid;
+    }
+
+    /* Permalink for print - the QR code with the address beside it */
+    .print-permalink {
+      display: flex;
+      align-items: center;
+      gap: 4mm;
+      font-size: var(--small-size);
+      color: var(--muted);
+      margin-top: 1.5em;               /* Collapses into the post footer's */
+      break-inside: avoid;
+
+      /* The code, inlined as a data URI so first print never races a fetch */
+      &::before {
+        content: var(--qr);
+        flex: none;
+        line-height: 0;
+        image-rendering: pixelated;    /* Modules stay square at printer resolution */
+      }
+
+      p {
+        margin: 0;
+      }
+
+      span {
+        display: block;
+        overflow-wrap: anywhere;
+      }
+
+      /* The caption */
+      span:first-child {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      a {
+        color: inherit;
+      }
+    }
+
+    /* Disable CSS containment for proper print layout; frame non-collapsible
+       callouts with a subtle rule matching details.alert and .tabs when
+       background fills are omitted on paper. */
+    .alert {
+      contain: none;                   /* Prevent margin/spacing issues in print */
+    }
+
+    blockquote.alert {
+      border: var(--border);
+    }
+
+    /* Quotes print with a quiet left hairline rule and softer ink so commentary
+       blockquotes remain distinct from body prose even between full-width images.
+       blockquote.quote is named because its padding outranks a bare element. */
+    blockquote:not(.alert, .vertical),
+    blockquote.quote {
+      background: transparent;
+      border-left: 1.5pt solid var(--border-color);
+      border-radius: 0;
+      color: var(--muted);
+      margin: 1em 0;
+      padding: 0.15em 1.2em 0.15em 1.1em;
+    }
+
+    /* X embed card print styles */
+    .x-card {
+      border: var(--border);
+      break-inside: avoid;
+      margin: 16px 0;
+    }
+
+    /* YouTube embeds swap the live player iframe for a QR reference card */
+    .youtube-embed {
+      display: none;
+    }
+
+    .youtube-print {
+      margin: 1em 0;
+      padding: 0.6em 0.85em;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    /* Code block containers on paper: drop box borders and background tint so
+       serif prose and monospace listings stay uncluttered. Unnumbered blocks
+       rely on monospace + slight indent; numbered blocks keep a single left
+       hairline separating the hanging line numbers from the code. */
+    .highlight,
+    pre:not(.highlight pre, .mermaid) {
+      margin: 0.75em 0;
+      padding: 2px 0 2px 1em;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+    }
+
+    /* Pre elements & Chroma wrappers - Reset styles (container provides styling) */
+    .highlight pre {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+    }
+
+    .chroma {
+      background: transparent;
+    }
+
+    /* Numbered code blocks: draw a single vertical divider between the hanging
+       line numbers and the code, and keep hanging numbers inside callout cards. */
+    .highlight:has(.lntable) {
+      padding: 2px 0 2px 8px;
+      border-left: var(--border);
+      margin-left: calc(1.5em * (1 - var(--prose-outdent, 1)));
+    }
+
+    /* Hanging line numbers on paper: hide the screen's separate scroll-pinned
+       <pre> column in both Blink and WebKit and hang a per-row counter outside
+       .highlight's 8px left padding, so wrapped lines and page breaks never
+       drift out of alignment. */
+    .chroma .lntable {
+      counter-reset: code-line var(--ln-start, 0);
+
+      tr,
+      .lntd:last-child {
+        display: block;
+        break-inside: auto;
+      }
+
+      .lntd:first-child {
+        display: none;
+      }
+
+      .line {
+        position: relative;
+
+        &::before {
+          counter-increment: code-line;
+          content: counter(code-line);
+          content: counter(code-line) / "";
+          position: absolute;
+          right: calc(100% + 8px + 0.5em);
+          color: var(--muted);
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+      }
+
+      .cl {
+        min-width: 0;
+      }
+    }
+
+    /* Syntax highlighting needs nothing here: the dark --syntax-* roles are
+       scoped to @media screen, so every reader prints the light colours. */
+    .code-var {
+      background: transparent;
+      color: inherit;
+      border-bottom: none;
+    }
+  }
+}
+
+/* Unlayered KaTeX overrides (vendor katex.min.css is unlayered and loads after
+   print.css, so an unlayered `(0, 1, 1)` selector cleanly outranks `.katex`
+   without !important). Scales KaTeX from 1.21em down to 1.05em to match CJK
+   body optical height and curb paragraph line-height jitter. */
+article .katex {
+  font-size: 1.05em;
+  line-height: 1;
+  letter-spacing: normal;
+}
+
+article :not(.katex-display) > .katex {
+  margin-inline: 0.1em;
+}
+
+article .katex-display {
+  margin: 1.4em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25em 0.65em;
+
+  > .katex {
+    line-height: 1.2;
+  }
+
+  @media print {
+    overflow: visible;
+    padding-block: 0.25em;
+  }
+}

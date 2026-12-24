@@ -24,7 +24,7 @@ hl_lines' line-number offset a second time, highlighting the line below.
          dropped here, and unless the numbers are links (anchorlinenos) its
          cell is aria-hidden.
        - The code <pre> is a horizontal scroller (overflow-x: auto in
-         prose.css). WCAG 2.1.1 wants a scroller reachable from the keyboard,
+         prose/code.css). WCAG 2.1.1 wants a scroller reachable from the keyboard,
          and Safari, unlike Chrome 130+ and Firefox, does not make one
          focusable by itself; that is why Chroma adds the tabindex. For
          non-wrapped blocks, role="region" and a localized aria-label are
@@ -34,7 +34,7 @@ hl_lines' line-number offset a second time, highlighting the line below.
          xml-xsl-feed.js on the feed preview) toggles them together based on
          whether the <pre> actually overflows.
 
-       The table is only layout (prose.css turns it into a flex row), so it is
+       The table is only layout (prose/code.css turns it into a flex row), so it is
        marked presentational instead of being read as a one-row table.
 
        Chroma emits the line-number cell as <tr><td class="lntd"> followed by

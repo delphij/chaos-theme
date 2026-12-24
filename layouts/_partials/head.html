@@ -54,7 +54,7 @@
        (see xml-xsl-theme.html).
 
        After the stylesheet on purpose. A classic script waits for the sheets
-       before it, so the parser cannot move past <head> until main.css, and
+       before it, so the parser cannot move past <head> until the theme stylesheet, and
        the @view-transition rule in it, has loaded. With nothing holding the
        parser there (no script, or this one ahead of the sheet), Chrome can
        evaluate the opt-in while the sheet is still in flight, find none, and

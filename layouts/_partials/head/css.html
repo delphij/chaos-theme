@@ -1,20 +1,39 @@
-{{- /* css/tokens.css is executed as a template (its @font-face URL must come
+{{- /* css/fonts.css is executed as a template (its @font-face URL must come
        out absolute; see the file) and so cannot just be listed alongside the
-       plain sheets. It goes first: everything after it resolves var()s it
+       plain sheets. It goes first to declare the @layer order before any rules;
+       tokens.css follows immediately so everything after resolves var()s it
        defines. Font preloads live in head/webfonts.html (uncached) so sans and
        serif pages preload only the Latin faces they actually use. */ -}}
-{{- $tokens := resources.Get "css/tokens.css" | resources.ExecuteAsTemplate "css/tokens.css" . -}}
-{{- $cssFiles := slice "css/normalize.css" "css/prose.css" "css/main.css" "css/syntax.css" -}}
+{{- $fonts := resources.Get "css/fonts.css" | resources.ExecuteAsTemplate "css/fonts.css" . -}}
+{{- $cssFiles := slice
+  "css/tokens.css"
+  "css/normalize.css"
+  "css/prose/base.css"
+  "css/prose/cjk.css"
+  "css/prose/cjk-extras.css"
+  "css/prose/vertical.css"
+  "css/prose/blocks.css"
+  "css/prose/dialogue.css"
+  "css/prose/code.css"
+  "css/chrome.css"
+  "css/components/layout.css"
+  "css/components/sidebar.css"
+  "css/components/article.css"
+  "css/components/code-ui.css"
+  "css/components/overlays.css"
+  "css/print.css"
+  "css/syntax.css"
+-}}
 
 {{- if hugo.IsDevelopment }}
-  <link rel="stylesheet" href="{{ $tokens.RelPermalink }}">
+  <link rel="stylesheet" href="{{ $fonts.RelPermalink }}">
   {{- range $cssFiles }}
     {{- with resources.Get . }}
       <link rel="stylesheet" href="{{ .RelPermalink }}">
     {{- end }}
   {{- end }}
 {{- else }}
-  {{- $cssResources := slice $tokens -}}
+  {{- $cssResources := slice $fonts -}}
   {{- range $cssFiles }}
     {{- $cssResources = $cssResources | append (resources.Get .) -}}
   {{- end -}}

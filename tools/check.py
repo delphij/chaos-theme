@@ -915,20 +915,20 @@ def check_vertical_invariants(theme):
     - `vertical-sheets.js` must ceil column budgets (avoiding empty trailing columns
       in Chrome) and keep paged sheet widths in `em` (scaling cleanly to 11pt print).
     """
-    main_css = theme / 'assets' / 'css' / 'main.css'
+    print_css_path = theme / 'assets' / 'css' / 'print.css'
     vs_js = theme / 'assets' / 'js' / 'modules' / 'vertical-sheets.js'
-    if not (main_css.exists() and vs_js.exists()):
+    if not (print_css_path.exists() and vs_js.exists()):
         return
 
-    css = main_css.read_text(encoding='utf-8')
-    m_print = re.search(r'@media\s+print\s*\{[\s\S]*$', css)
+    css = print_css_path.read_text(encoding='utf-8')
+    m_print = re.search(r'@layer\s+chaos\.components\s*\{[\s\S]*$', css)
     if not m_print:
-        fail('vertical-invariants', 'main.css is missing @media print block')
+        fail('vertical-invariants', 'print.css is missing @media print block')
         return
     print_css = m_print.group(0)
     m_ruled = re.search(r'\.vertical\s*\{[\s\S]*?&\.ruled\s*\{([\s\S]*?)\n\s*\}', print_css)
     if not m_ruled:
-        fail('vertical-invariants', 'main.css @media print is missing .vertical &.ruled block')
+        fail('vertical-invariants', 'print.css @media print is missing .vertical &.ruled block')
     else:
         ruled_body = strip_comments(m_ruled.group(1), '.css')
         if 'print-color-adjust: exact' not in ruled_body:
@@ -988,21 +988,25 @@ def check_css_a11y_invariants(theme):
     - Screen-reader-only `role="status"` live regions must explicitly declare
       `aria-live="polite"` and `aria-atomic="true"` for consistent AT behavior.
     """
-    main_css_path = theme / 'assets' / 'css' / 'main.css'
-    prose_css_path = theme / 'assets' / 'css' / 'prose.css'
-    if not (main_css_path.exists() and prose_css_path.exists()):
+    code_ui_path = theme / 'assets' / 'css' / 'components' / 'code-ui.css'
+    overlays_path = theme / 'assets' / 'css' / 'components' / 'overlays.css'
+    sidebar_path = theme / 'assets' / 'css' / 'components' / 'sidebar.css'
+    blocks_path = theme / 'assets' / 'css' / 'prose' / 'blocks.css'
+    if not all(p.exists() for p in (code_ui_path, overlays_path, sidebar_path, blocks_path)):
         return
 
-    main_css = strip_comments(main_css_path.read_text(encoding='utf-8'), '.css')
-    prose_css = strip_comments(prose_css_path.read_text(encoding='utf-8'), '.css')
+    code_ui_css = strip_comments(code_ui_path.read_text(encoding='utf-8'), '.css')
+    overlays_css = strip_comments(overlays_path.read_text(encoding='utf-8'), '.css')
+    sidebar_css = strip_comments(sidebar_path.read_text(encoding='utf-8'), '.css')
+    blocks_css = strip_comments(blocks_path.read_text(encoding='utf-8'), '.css')
 
     ok = True
     hidden_checks = [
-        ('main.css', main_css, '.code-vars-reset', r'(?m)^\s*\.code-vars-reset\s*\{'),
-        ('main.css', main_css, '.code-vars-badge', r'(?m)^\s*\.code-vars-badge\s*\{'),
-        ('main.css', main_css, '.code-var-tooltip', r'(?m)^\s*\.code-var-tooltip\s*\{'),
-        ('main.css', main_css, '.image-lightbox-nav', r'(?m)^\s*\.image-lightbox-nav\s*\{'),
-        ('prose.css', prose_css, '> .tab-more', r'(?m)^\s*>\s*\.tab-more\s*\{'),
+        ('components/code-ui.css', code_ui_css, '.code-vars-reset', r'(?m)^\s*\.code-vars-reset\s*\{'),
+        ('components/code-ui.css', code_ui_css, '.code-vars-badge', r'(?m)^\s*\.code-vars-badge\s*\{'),
+        ('components/code-ui.css', code_ui_css, '.code-var-tooltip', r'(?m)^\s*\.code-var-tooltip\s*\{'),
+        ('components/overlays.css', overlays_css, '.image-lightbox-nav', r'(?m)^\s*\.image-lightbox-nav\s*\{'),
+        ('prose/blocks.css', blocks_css, '> .tab-more', r'(?m)^\s*>\s*\.tab-more\s*\{'),
     ]
     for fname, css, label, pat in hidden_checks:
         bodies = _extract_css_bodies(css, pat)
@@ -1024,33 +1028,33 @@ def check_css_a11y_invariants(theme):
             fail('css-a11y-invariants', f'{fname}: {label} sets display without &[hidden] {{ display: none; }}')
             ok = False
 
-    side_panel_bodies = _extract_css_bodies(main_css, r'\.toc,\s*\.sidebar-card\s*\{')
+    side_panel_bodies = _extract_css_bodies(sidebar_css, r'\.toc,\s*\.sidebar-card\s*\{')
     if not side_panel_bodies or 'overflow-x: hidden' not in side_panel_bodies[0] or 'overflow-y: auto' not in side_panel_bodies[0]:
-        fail('css-a11y-invariants', 'main.css: .toc, .sidebar-card must pair overflow-y: auto with overflow-x: hidden')
+        fail('css-a11y-invariants', 'components/sidebar.css: .toc, .sidebar-card must pair overflow-y: auto with overflow-x: hidden')
         ok = False
 
-    toc_bodies = _extract_css_bodies(main_css, r'(?m)^  \.toc-content\s*\{')
+    toc_bodies = _extract_css_bodies(sidebar_css, r'(?m)^  \.toc-content\s*\{')
     if not toc_bodies:
-        fail('css-a11y-invariants', 'main.css: .toc-content rule block not found')
+        fail('css-a11y-invariants', 'components/sidebar.css: .toc-content rule block not found')
         ok = False
     else:
         tb = toc_bodies[0]
         if 'overflow-x: hidden' not in tb or 'overflow-y: auto' not in tb:
-            fail('css-a11y-invariants', 'main.css: .toc-content must pair overflow-y: auto with overflow-x: hidden')
+            fail('css-a11y-invariants', 'components/sidebar.css: .toc-content must pair overflow-y: auto with overflow-x: hidden')
             ok = False
         if 'hanging-punctuation: none' not in tb:
-            fail('css-a11y-invariants', 'main.css: .toc-content must set hanging-punctuation: none (Safari horizontal overflow)')
+            fail('css-a11y-invariants', 'components/sidebar.css: .toc-content must set hanging-punctuation: none (Safari horizontal overflow)')
             ok = False
 
-    scroll_fade_bodies = _extract_css_bodies(main_css, r'@supports\s*\(animation-timeline:\s*scroll\(\)\)\s*\{')
+    scroll_fade_bodies = _extract_css_bodies(sidebar_css, r'@supports\s*\(animation-timeline:\s*scroll\(\)\)\s*\{')
     paired_fade = [b for b in scroll_fade_bodies if '.toc-content' in b and '.sidebar-card' in b]
     if not paired_fade:
-        fail('css-a11y-invariants', 'main.css: missing @supports (animation-timeline: scroll()) block for .toc-content/.sidebar-card')
+        fail('css-a11y-invariants', 'components/sidebar.css: missing @supports (animation-timeline: scroll()) block for .toc-content/.sidebar-card')
         ok = False
     else:
         fb = paired_fade[0]
         if 'scrollbar-width: none' not in fb or not re.search(r'&::-webkit-scrollbar\s*\{[^}]*\bdisplay:\s*none\b', fb):
-            fail('css-a11y-invariants', 'main.css: scroll-fade .toc-content/.sidebar-card must hide native scrollbars')
+            fail('css-a11y-invariants', 'components/sidebar.css: scroll-fade .toc-content/.sidebar-card must hide native scrollbars')
             ok = False
 
     layouts = theme / 'layouts'

@@ -8,7 +8,7 @@ the QR PNG inlined as a base64 data URI in --qr so screen loads make zero
 extra requests and the first print never races a network fetch.
 
 In RSS and Atom feeds (where .print-only would be visible because feed readers
-ignore main.css), omits the print QR block and wraps the player in a <figure>
+ignore the theme stylesheet), omits the print QR block and wraps the player in a <figure>
 whose <figcaption> carries a direct watch link for readers that strip iframes.
 
 Emitted on one line without indentation so CDATA sections in RSS/Atom feeds

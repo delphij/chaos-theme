@@ -1,0 +1,71 @@
+/* ==========================================================================
+   SHARED CHROME
+   Sticky frosted-glass header, outer container, footer, and plain-link helper
+   shared by the HTML site bundle and XSLT-rendered feed/sitemap pages.
+   ========================================================================== */
+
+@layer chaos.components {
+  /* Plain chrome and row links stay inherited and turn primary on hover */
+  .link-plain {
+    text-decoration: none;
+    color: inherit;
+
+    &:hover {
+      color: var(--primary);
+    }
+  }
+
+  .container {
+    max-width: var(--max-width);
+    margin: 28px auto;
+    padding: 0 var(--gutter);
+
+    /* Remove padding when container has grid layout - grid handles its own spacing */
+    &:has(.content-layout) {
+      padding: 0;
+    }
+  }
+
+  /* Frosted-glass sticky header: the page shows through an 82% --bg, blurred */
+  .site-nav {
+    width: 100%;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    position: sticky;
+    top: 0;
+    z-index: var(--z-nav);
+    border-bottom: var(--border);
+  }
+
+  /* Navigation inner container - Flexbox layout for brand and menu.
+     The two breakpoints must stay in this order: 768px refines 1359px. */
+  .nav-inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 12px var(--gutter);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    @media (max-width: 1359px) {
+      padding: 10px var(--gutter);
+    }
+
+    @media screen and (max-width: 768px) {
+      padding: 8px var(--gutter);
+      gap: 8px;
+      position: relative;
+    }
+  }
+
+  .site-foot {
+    max-width: var(--max-width);
+    margin: 40px auto 80px;
+    padding: 24px var(--gutter);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+}

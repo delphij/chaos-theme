@@ -39,8 +39,8 @@
         <style>{{ partial "_funcs/get-xsl-css.html" (dict "page" . "name" "sitemap" "sheets" (slice "css/xml-xsl-sitemap.css")) }}</style>
       </head>
       <body>
-        <header class="site-header">
-          <div class="site-header-inner">
+        <header class="site-nav">
+          <div class="nav-inner">
             <a class="site-brand link-plain" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
             <a class="back-link link-plain" href="{{ site.Home.RelPermalink }}">{{ T "visitBlogHome" }}</a>
           </div>
@@ -189,7 +189,7 @@
           </div>
         </main>
 
-        <footer class="page-footer">
+        <footer class="site-foot">
           <p>© {{ now.Format "2006" }} {{ site.Title }}.</p>
         </footer>
 

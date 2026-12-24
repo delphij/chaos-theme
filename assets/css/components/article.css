@@ -1,0 +1,642 @@
+/* ==========================================================================
+   COMPONENTS - ARTICLES, SERIES, X EMBEDS, MERMAID & MATH
+   ========================================================================== */
+
+@layer chaos.components {
+  /* Article and summary metadata - Post date, reading time, tags */
+  .meta {
+    color: var(--muted);
+    font-size: var(--small-size);
+    margin-bottom: 14px;
+    line-height: 1.6;
+  }
+
+  .post-badge-pinned {
+    display: inline-block;
+    padding: 0.06em 0.45em;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    vertical-align: 0.05em;
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .reading-stats {
+    font-family: var(--font-mono-digits), var(--font-body);
+  }
+
+  .post-author a {
+    color: inherit;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--primary);
+    }
+  }
+
+  /* Post footer metadata at the end of article (tags & last modified date).
+     Separated from the body by whitespace alone - the muted colour and smaller
+     size already mark it as metadata, so a rule would only add furniture. */
+  .post-footer {
+    margin: 4em 0 1.5em 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    font-size: var(--small-size);
+    color: var(--muted);
+
+    /* Post footer on mobile - Stack tags and modification date cleanly */
+    @media screen and (max-width: 768px) {
+      flex-direction: column;
+      align-items: stretch;              /* baseline is meaningless once stacked */
+      gap: 8px;
+    }
+
+    .post-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      flex: 1 1 300px;
+
+      /* flex-basis follows the main axis, so the 300px row-width hint would
+         otherwise become a 300px block height once the footer stacks. */
+      @media screen and (max-width: 768px) {
+        flex: 0 1 auto;
+      }
+    }
+
+    .post-modified {
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-left: auto;
+
+      @media screen and (max-width: 768px) {
+        margin-left: 0;
+      }
+    }
+
+    .post-license {
+      flex-basis: 100%;
+
+      @media screen and (max-width: 768px) {
+        flex-basis: auto;
+      }
+    }
+  }
+
+  /* Share bar after the post footer and the selection popover
+     (post-share.html, modules/share.js): rows of quiet icon controls, links
+     and buttons alike, in the metadata's muted colour. */
+  .post-share,
+  .selection-share {
+    .post-share-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      /* A control row, not prose: drop the article list markers and the
+         spacing prose/base.css puts between list items (li + li), which would
+         lift the first item above the rest. */
+      > li {
+        margin: 0;
+
+        &::before {
+          content: none;
+        }
+      }
+
+      > li[hidden] {
+        display: none;
+      }
+    }
+
+    .post-share-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 36px;
+      min-block-size: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      text-decoration: none;
+      cursor: pointer;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: color var(--transition-fast), background-color var(--transition-fast);
+      }
+
+      /* Comfortable touch targets where there is no pointer to aim. */
+      @media (pointer: coarse) {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          color: var(--primary);
+          background-color: var(--paper);
+        }
+      }
+
+      &:focus-visible {
+        color: var(--primary);
+        background-color: var(--paper);
+      }
+
+      &.copied {
+        color: var(--alert-tip-border);
+      }
+
+      &.failed {
+        color: var(--alert-warning-border);
+      }
+
+      @media (forced-colors: active) {
+        color: LinkText;
+      }
+    }
+
+    button.post-share-link {
+      @media (forced-colors: active) {
+        color: ButtonText;
+      }
+    }
+
+    /* Copy feedback: the link glyph gives way to a tick (or a cross), and a
+       bubble above the button shows data-status ("Copied!" / "Copy failed")
+       for the 2 s the state lasts while keeping aria-label stable. */
+    [data-share="copy"] {
+      position: relative;
+
+      .post-share-icon {
+        display: inline-flex;
+      }
+
+      .post-share-icon-copied,
+      .post-share-icon-failed,
+      &:is(.copied, .failed) .post-share-icon:first-child {
+        display: none;
+      }
+
+      &.copied .post-share-icon-copied,
+      &.failed .post-share-icon-failed {
+        display: inline-flex;
+      }
+
+      &::after {
+        content: attr(data-status);
+        content: attr(data-status) / "";
+        position: absolute;
+        bottom: calc(100% + 6px);
+        left: 50%;
+        translate: -50% 0;
+        padding: 3px 8px;
+        font-size: var(--text-xs);
+        line-height: 1.4;
+        white-space: nowrap;
+        color: var(--heading);
+        background: var(--ground);
+        border: 1px solid var(--popover-border);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-popover);
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+      }
+
+      &:is(.copied, .failed)::after {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        &:is(.copied, .failed) .post-share-icon {
+          animation: post-share-pop 0.35s ease-out;
+        }
+
+        &:is(.copied, .failed)::after {
+          animation: post-share-toast 2s ease-out forwards;
+        }
+      }
+    }
+  }
+
+  .post-share {
+    margin: 1.5em 0;
+
+    &:not(:has(> .post-share-list > li:not([hidden]))) {
+      display: none;
+    }
+  }
+
+  /* Floats over the article beside a text selection. Placed by share.js
+     through translate from the viewport's top-left corner. */
+  .selection-share {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--z-overlay);         /* Above the TOC pill it may cover */
+    padding: 4px;
+    background: var(--ground);
+    border: 1px solid var(--popover-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-popover);
+    /* Never wider than the screen: on a phone, nine 44px targets wrap to a
+       second row instead (share.js keeps the same margin either side). */
+    max-width: calc(100dvw - 16px);
+
+    &[hidden] {
+      display: none;
+    }
+
+    .post-share-list {
+      justify-content: center;
+      gap: 2px;
+    }
+
+    /* Touch: docked bottom-centre, on the TOC pill's baseline, clear of the
+       system selection menu and handles, which surround the selection on
+       whichever side the system picks (share.js leaves it unplaced). */
+    @media (pointer: coarse) {
+      top: auto;
+      bottom: calc(var(--gutter) + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      translate: -50% 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: selection-share-in 0.15s ease-out;
+    }
+  }
+
+  @keyframes selection-share-in {
+    from { opacity: 0; }
+  }
+
+  @keyframes post-share-pop {
+    0% { scale: 0.4; opacity: 0; }
+    60% { scale: 1.2; opacity: 1; }
+    100% { scale: 1; }
+  }
+
+  @keyframes post-share-toast {
+    0% { opacity: 0; translate: -50% 4px; }
+    12%, 80% { opacity: 1; translate: -50% 0; }
+    100% { opacity: 0; translate: -50% 0; }
+  }
+
+  /* ==========================================================================
+     COMPONENTS - SERIES NAVIGATION PANEL
+     End-of-article series directory card matching the TOC and code-vars
+     panel aesthetic (--ground body capped by a --ground-head header slip).
+     ========================================================================== */
+
+  /* Article cards - in-column panels on the quiet ground, each capped by a
+     --ground-head header band. */
+  .series-nav,
+  .x-card,
+  .code-vars-panel {
+    background: var(--ground);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+
+    /* System colours drop the tinted ground that is the only edge. */
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .series-nav {
+    margin: 2.5em 0 0;
+    contain: layout style;
+
+    ~ .post-footer {
+      margin-top: 2em;
+    }
+
+    ol {
+      margin: 0;
+      padding: 8px 12px 8px 2.25em;
+    }
+
+    li {
+      margin: 2px 0;
+
+      &::marker {
+        font-size: var(--text-sm);
+      }
+
+      &:has(> .active)::marker {
+        color: var(--primary);
+      }
+    }
+  }
+
+  .series-nav-title {
+    margin: 0;
+    padding: 8px 16px;
+    font-size: var(--text-sm);
+    background: var(--ground-head);
+
+    a {
+      color: inherit;
+
+      &:hover {
+        color: var(--primary);
+      }
+    }
+  }
+
+  .series-nav-link {
+    display: block;
+    padding: 4px 8px;
+    font-size: var(--text-md);
+    line-height: 1.5;
+    color: var(--text);
+    text-align: left;
+  }
+
+  .series-nav-pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 8px 16px;
+    border-top: 1px solid var(--ground-head);
+    font-size: var(--text-sm);
+
+    a {
+      color: var(--heading);
+      font-weight: 500;
+      border: none;
+
+      &:hover {
+        color: var(--primary);
+      }
+    }
+
+    .series-nav-next {
+      margin-inline-start: auto;
+      text-align: end;
+    }
+  }
+
+  /* ==========================================================================
+     COMPONENTS - X (TWITTER) EMBED CARDS
+     Refined static embed cards for X/Twitter posts with theme-consistent styling.
+     Supports light/dark mode, responsive mobile layout, and WCAG accessibility.
+     ========================================================================== */
+
+  /* Card container */
+  .x-card {
+    margin: 1.5em auto;
+    max-width: 550px;
+    width: 100%;
+    contain: layout style;
+
+    @media screen and (max-width: 768px) {
+      margin: 1.5em 0;
+      max-width: 100%;
+    }
+  }
+
+  /* Header band with X branding, a step deeper than the card, as a panel's
+     labels are */
+  .x-card-header {
+    display: flex;
+    align-items: center;
+    padding: 8px 1.25em;
+    background: var(--ground-head);
+    font-size: var(--small-size);
+
+    @media screen and (max-width: 768px) {
+      padding: 8px 1em;
+    }
+  }
+
+  .x-card-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--heading);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    letter-spacing: 0.2px;
+
+    @media screen and (max-width: 768px) {
+      font-size: var(--text-xs);
+      gap: 6px;
+    }
+
+    /* A mask rather than background-image, so the logo follows currentColor */
+    .x-logo {
+      --x-logo-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z'/%3E%3C/svg%3E");
+      display: inline-block;
+      flex-shrink: 0;
+      width: 15px;
+      height: 15px;
+
+      @media screen and (max-width: 768px) {
+        width: 14px;
+        height: 14px;
+      }
+
+      background-color: currentColor;
+      /* The logo is a background: print drops those unless told to keep it */
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      mask: var(--x-logo-svg) center / contain no-repeat;
+
+      /* Paint the vector SVG directly in print (default black fill matches
+         print --heading) so Safari PDF never drops the mask into a solid
+         square and Firefox PDF keeps crisp vector paths. */
+      @media print {
+        mask: none;
+        background: var(--x-logo-svg) center / contain no-repeat;
+      }
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+      }
+    }
+  }
+
+  /* Body and blockquote styling */
+  .x-card-body {
+    padding: 1em 1.25em;
+
+    @media screen and (max-width: 768px) {
+      padding: 0.9em 1em;
+    }
+  }
+
+  .x-card blockquote.twitter-tweet,
+  article blockquote.twitter-tweet:not(.x-card blockquote) {
+    font-size: var(--text-sm);
+    font-style: normal;
+    line-height: 1.5;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  .x-card blockquote.twitter-tweet {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+
+  /* Ground, radius and the forced-colours edge are the quote's own */
+  article blockquote.twitter-tweet:not(.x-card blockquote) {
+    margin: 1.5em auto;
+    max-width: 550px;
+    padding: 1em 1.25em;
+  }
+
+  blockquote.twitter-tweet {
+    /* Tweet text paragraph */
+    p {
+      color: var(--text);
+      font-size: var(--text-lg);
+      line-height: 1.65;
+      margin: 0 0 12px 0;
+      overflow-wrap: break-word;
+      text-align: left;
+
+      @media screen and (max-width: 768px) {
+        font-size: var(--text-md);
+        line-height: 1.6;
+        margin-bottom: 10px;
+      }
+
+      /* Links in the tweet's text are prose links, like any in a quote;
+         only long short-links need to break anywhere */
+      a {
+        word-break: break-all;
+      }
+    }
+
+    /* The byline and date link: metadata, so a plain link (see LINKS) */
+    > a {
+      color: var(--muted);
+      margin-left: 6px;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--link);
+      }
+    }
+  }
+
+  /* ==========================================================================
+     COMPONENTS - MERMAID DIAGRAMS
+     Clean container layout for Mermaid SVG flowcharts.
+     Theme rendering (light/dark) is managed dynamically by Mermaid JS.
+     ========================================================================== */
+
+  pre.mermaid {
+    display: flex;
+    justify-content: safe center;
+    align-items: center;
+    overflow-x: auto;
+    background: transparent;           /* Not a code slab: no ground */
+    padding: 1.5rem 0;
+    margin: 1.5rem 0;
+
+    /* Diagram labels are figure text, not code, so opt out of the monospace
+       font-family and smaller code-slab font-size <pre> sets in prose/base.css.
+       Keep <pre>'s letter-spacing: normal and disabled text-autospace so
+       rendered SVG <text> never outgrows Canvas 2D measureText(), while
+       enabling OpenType half-width punctuation ("halt") to trim full-width
+       CJK brackets (e.g. "hidden（不可见）") whose trailing 0.5em glyph
+       sidebearing otherwise shifts centered SVG labels visibly to the left. */
+    font-family: inherit;
+    font-size: var(--font-size-base);
+    font-feature-settings: "halt" 1;
+
+    /* Scaled to fit by normalize.css like any SVG; only the font is set here */
+    svg {
+      font-family: inherit;
+      flex-shrink: 0;
+    }
+
+    .edgeLabel rect {
+      fill: var(--bg);
+      stroke: none;
+    }
+
+    @media print {
+      display: block;
+      overflow: visible;
+      padding: 0.75rem 0;
+      margin: 0.75rem 0;
+
+      svg {
+        margin: 0 auto;
+        min-width: 0 !important;
+      }
+    }
+  }
+
+  /* ==========================================================================
+     SPECIALIZED - MATH
+     Inline math line-breaking and CJK spacing, plus scrollable display math.
+     CJK typography (emphasis, ruby) is in prose/cjk.css.
+     ========================================================================== */
+
+  /* Inline math wrapper - Stays inline (not inline-block) so KaTeX's internal
+     .katex-base segments can break naturally at binary/relation operators
+     (+, -, =, ×) instead of dropping a whole formula to the next line and
+     tearing open a justification river in surrounding CJK prose.
+
+     Proportional CJK-to-math breathing room (.math-gap-start / .math-gap-end)
+     is applied by typeset-content.html only next to CJK ideographs/kana (never
+     next to CJK punctuation or at paragraph edges), because CSS text-autospace
+     does not insert a gap across KaTeX's atomic inline-block .katex-base
+     boundary. Inline margins stay unstretched under text-align: justify, add
+     nothing to copied text, and apply only to the first/last fragment when a
+     formula wraps across lines. */
+  .math-inline {
+    text-emphasis: none;               /* Never draw emphasis marks over inline formulas */
+    text-autospace: no-autospace;      /* KaTeX supplies its own math spacing */
+
+    &.math-gap-start {
+      margin-inline-start: 0.15em;
+    }
+
+    &.math-gap-end {
+      margin-inline-end: 0.15em;
+    }
+
+    /* Word joiner keeps trailing CJK punctuation attached in Safari/Firefox
+       for multi-base formulas that can break internally. */
+    &::after {
+      content: '\2060';                /* Word joiner (U+2060) */
+    }
+  }
+
+  /* Short inline formulas (single-base, or 2-base up to 10 visible characters)
+     adjacent to CJK opening/closing punctuation are wrapped in .math-bind by
+     typeset-content.html so Blink cannot break between an atomic .katex-base
+     and its punctuation even across U+2060. */
+  .math-bind {
+    white-space: nowrap;
+  }
+}

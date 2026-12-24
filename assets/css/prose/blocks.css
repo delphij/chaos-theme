@@ -1,0 +1,564 @@
+/* ==========================================================================
+   PROSE - CALLOUTS, DETAILS & TABS
+   Shared by the HTML site and feed.xsl.
+   ========================================================================== */
+
+@layer chaos.components {
+  /* ==========================================================================
+     CALLOUTS
+     GitHub-style alerts, rendered as blockquote.alert by render-blockquote.html,
+     so the blockquote card in chaos.base gives them their shape. Each type
+     sets its tint and the colour of its labelled heading; the label and icon
+     carry the meaning, not the colour alone.
+     ========================================================================== */
+
+  .alert {
+    font-size: var(--font-size-base);  /* Body size: a callout is not a quotation */
+    contain: layout style;             /* Optimize rendering performance */
+
+    .alert-heading {
+      margin-bottom: 0.4em;
+      font-weight: 600;
+      color: var(--alert-accent, var(--heading));
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+
+  .alert-note,
+  .alert-historical {
+    --alert-accent: var(--alert-note-border);
+    background: var(--alert-note-bg);
+  }
+
+  .alert-tip {
+    --alert-accent: var(--alert-tip-border);
+    background: var(--alert-tip-bg);
+  }
+
+  .alert-important {
+    --alert-accent: var(--alert-important-border);
+    background: var(--alert-important-bg);
+  }
+
+  .alert-warning,
+  .alert-disclaimer {
+    --alert-accent: var(--alert-warning-border);
+    background: var(--alert-warning-bg);
+  }
+
+  .alert-caution {
+    --alert-accent: var(--alert-caution-border);
+    background: var(--alert-caution-bg);
+  }
+
+  .alert-details {
+    --alert-accent: var(--heading);
+    background: var(--ground);
+  }
+
+  /* Shared disclosure summary & chevron for all <details> disclosures
+     (plain native <details>, collapsible callouts, and code_vars panels). */
+  details {
+    --disclosure-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+
+    > summary {
+      display: flex;
+      gap: 6px 10px;
+      padding: 8px 16px;
+      cursor: pointer;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::before {
+        content: "";
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        flex-shrink: 0;
+        background-color: var(--alert-chevron, currentColor);
+        /* Down-pointing chevron (open state); rotated -90deg when closed. */
+        mask: var(--disclosure-chevron) no-repeat center / contain;
+        rotate: -90deg;
+      }
+
+      &:dir(rtl)::before {
+        rotate: 90deg;
+      }
+    }
+
+    &[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    @media screen and (prefers-reduced-motion: no-preference) {
+      > summary::before {
+        transition: rotate var(--transition-fast);
+      }
+    }
+  }
+
+  /* Content disclosures: plain native <details> and collapsible callouts
+     (<details class="alert ..."> from +/- alerts or [!DETAILS]). Uses native
+     <details>/<summary> so find-in-page still reveals collapsed text;
+     ::details-content animates progressively in supporting browsers. */
+  details:not(.code-vars-details) {
+    margin: 1.25em 0;
+    padding: 0;
+    border-radius: var(--radius-card);
+    color: var(--blockquote-fg);
+    text-align: start;                 /* Padded disclosure card (narrower than body); avoid justify rivers */
+    overflow: hidden;
+
+    > summary {
+      align-items: flex-start;
+      margin: 0;
+      font-size: var(--text-sm);
+      font-weight: 600;
+
+      &::before {
+        margin-top: calc((1lh - 0.75rem) / 2);
+      }
+    }
+
+    &:not(.alert),
+    &.alert-details {
+      --alert-chevron: var(--muted);
+      background: var(--ground);
+
+      > summary {
+        background: var(--ground-head);
+        color: var(--heading);
+      }
+    }
+
+    &:not(.alert) {
+      > :not(summary) {
+        margin-inline: 16px;
+      }
+
+      > :nth-child(2) {
+        margin-top: 12px;
+      }
+
+      > :last-child:not(summary) {
+        margin-bottom: 12px;
+      }
+
+      > :is(ol, ul) {
+        padding-left: 1.5em;
+      }
+    }
+
+    > .alert-body {
+      padding: 12px 16px;
+
+      > :first-child {
+        margin-top: 0;
+      }
+
+      > :last-child {
+        margin-bottom: 0;
+      }
+
+      > ol,
+      > ul {
+        padding-left: 1.5em;
+      }
+    }
+
+    &.alert:not(.alert-details) > .alert-body {
+      padding-top: 2px;
+    }
+
+    /* Paper cannot be clicked: expand all content disclosures immediately in
+       print (except blocks marked `.print-collapsed`, which stay closed unless
+       the reader opened them on screen), drop the interactive chevron, keep the
+       heading attached to its body, and frame neutral disclosures with a quiet
+       left marginal rule instead of full-width horizontal dividers. */
+    @media print {
+      contain: none;
+      overflow: visible;
+      border: var(--border);
+
+      &:not(.print-collapsed)::details-content {
+        content-visibility: visible;
+      }
+
+      > summary {
+        page-break-after: avoid;
+        break-after: avoid-page;
+
+        &::before {
+          display: none;
+        }
+      }
+
+      /* Bookish marginal rule for neutral disclosures on paper: a quiet left
+         hairline tracks the digression across page breaks without slicing
+         horizontally across the text block or bracketing code listings. */
+      &:not(.alert),
+      &.alert-details {
+        border: none;
+        border-left: 1.5pt solid #D4D4D4;
+        border-radius: 0;
+        padding-left: 0.9em;
+        background: transparent;
+
+        > summary {
+          background: transparent;
+          padding: 0 0 0.3em;
+          border-bottom: none;
+        }
+
+        > .alert-body {
+          padding: 0.2em 0 0;
+        }
+
+        > :not(summary) {
+          margin-inline: 0;
+        }
+      }
+
+      /* Nested [!DETAILS] in print: lighter inset marginal rule. */
+      & details.alert-details {
+        margin: 0.75em 0;
+        border-left: 1pt solid #E0E0E0;
+        padding-left: 0.75em;
+
+        > summary.alert-heading {
+          padding: 0 0 0.25em;
+        }
+
+        > .alert-body {
+          padding: 0.2em 0 0;
+        }
+      }
+
+      /* Disclosures marked `.print-collapsed` that remain closed on paper:
+         render as a single quiet muted reference line without marginal rules. */
+      &.print-collapsed:not([open]) {
+        margin: 0.5em 0;
+        border: none;
+        padding-left: 0;
+
+        > summary {
+          display: block;
+          padding: 0;
+          font-size: var(--text-xs);
+          font-weight: 400;
+          color: var(--muted);
+
+          &[data-print-collapsed-hint]::after {
+            content: attr(data-print-collapsed-hint);
+          }
+        }
+      }
+    }
+  }
+
+  /* Tabbed content panels (consecutive `> [!TAB] Title` blocks grouped by
+     typeset-tabs.html). Styled as a sibling of .alert-details and
+     .code-vars-panel (--ground-head tab bar, --ground body). Padding and
+     backgrounds live on .tab-panel-body rather than .tab-panel itself so
+     `hidden="until-found"` never leaves an empty strip. */
+  .tabs {
+    margin: 1.25em 0;
+    border-radius: var(--radius-card);
+    background: var(--ground);
+    overflow: hidden;
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+
+    > .tab-bar {
+      display: flex;
+      align-items: stretch;
+      background: var(--ground-head);
+
+      @media (forced-colors: active) {
+        border-bottom: 1px solid CanvasText;
+      }
+
+      > .tab-list {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        display: flex;
+        gap: 4px;
+        padding: 0 8px;
+        scrollbar-width: none;
+        scroll-snap-type: inline proximity;
+        --fade-size: 2.5rem;
+        scroll-padding-inline: var(--fade-size);
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+
+        @supports not (animation-timeline: scroll()) {
+          transition: --fade-start 0.2s, --fade-end 0.2s;
+
+          &.more-start {
+            --fade-start: var(--fade-size);
+          }
+
+          &.more-end {
+            --fade-end: var(--fade-size);
+          }
+        }
+      }
+
+      > .tab-list > .tab-btn {
+        position: relative;
+        flex: none;
+        scroll-snap-align: start;
+        appearance: none;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        padding: 9px 12px;
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        line-height: 1.4;
+        color: var(--muted);
+        white-space: nowrap;
+
+        @media screen and (prefers-reduced-motion: no-preference) {
+          transition: color var(--transition-fast);
+        }
+
+        &:hover {
+          color: var(--heading);
+        }
+
+        &:focus-visible {
+          outline: var(--focus-outline);
+          outline-offset: -3px;
+          border-radius: var(--radius-sm);
+        }
+      }
+
+      /* Overflow jump menu trigger: sits outside role="tablist" and stays
+         hidden unless the tablist actually overflows. */
+      > .tab-more {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-inline-size: 36px;
+        padding: 0 10px;
+        border: 0;
+        border-inline-start: 1px solid var(--border-color);
+        background: none;
+        color: var(--muted);
+        font-family: var(--font-sans);
+        font-size: var(--text-md);
+        line-height: 1;
+        cursor: pointer;
+
+        &[hidden] {
+          display: none;
+        }
+
+        @media screen and (prefers-reduced-motion: no-preference) {
+          transition: color var(--transition-fast), background-color var(--transition-fast);
+        }
+
+        &:hover,
+        &[aria-expanded="true"] {
+          color: var(--heading);
+          background: var(--paper);
+        }
+
+        &:focus-visible {
+          outline: var(--focus-outline);
+          outline-offset: -3px;
+          border-radius: var(--radius-sm);
+        }
+      }
+    }
+
+    > .tab-panel > .tab-panel-body {
+      padding: 14px 16px;
+
+      > :first-child {
+        margin-top: 0;
+      }
+
+      > :last-child {
+        margin-bottom: 0;
+      }
+
+      > ol,
+      > ul {
+        padding-left: 1.5em;
+      }
+
+      > .tab-print-heading {
+        display: none;
+      }
+    }
+
+    @media print {
+      background: none;
+      border: 1px solid var(--border-color);
+      overflow: visible;
+
+      > .tab-bar {
+        display: none;
+      }
+
+      > .tab-panel[hidden] {
+        display: block !important;
+        content-visibility: visible !important;
+      }
+
+      > .tab-panel + .tab-panel > .tab-panel-body {
+        border-top: 1px solid var(--border-color);
+      }
+
+      > .tab-panel > .tab-panel-body > .tab-print-heading {
+        display: block;
+        margin: 0 0 0.5em;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--heading);
+        break-after: avoid;
+      }
+    }
+  }
+
+  /* Overflow tab menu popover (top-layer, anchored to .tab-more). */
+  .tab-menu {
+    margin: 4px 0 0;
+    padding: 4px;
+    border: 1px solid var(--popover-border);
+    border-radius: var(--radius-md);
+    background: var(--ground);
+    color: var(--text);
+    box-shadow: var(--shadow-popover);
+    min-inline-size: 10rem;
+    max-inline-size: min(18rem, calc(100dvw - 24px));
+    max-block-size: min(20rem, 60dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    @supports (position-area: block-end) {
+      position-area: block-end span-inline-start;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+      inset: auto;
+    }
+
+    @supports not (position-area: block-end) {
+      position: fixed;
+      inset: auto;
+      margin: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      opacity: 0;
+      translate: 0 -0.25rem;
+      transition: opacity, translate, display, overlay;
+      transition-duration: 0.15s;
+      transition-behavior: allow-discrete;
+
+      &:popover-open {
+        opacity: 1;
+        translate: 0 0;
+        transition-duration: 0.1s;
+
+        @starting-style {
+          opacity: 0;
+          translate: 0 -0.25rem;
+        }
+      }
+    }
+
+    > .tab-menu-list {
+      --menu-icon-size: 1.125rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+
+      > .tab-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        inline-size: 100%;
+        padding: 6px 10px 6px 8px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: none;
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        line-height: 1.4;
+        text-align: start;
+        cursor: pointer;
+
+        &::before {
+          content: "";
+          flex: none;
+          inline-size: var(--menu-icon-size);
+          text-align: center;
+          color: var(--primary);
+          font-weight: 600;
+        }
+
+        &[aria-checked="true"] {
+          color: var(--heading);
+          font-weight: 600;
+
+          &::before {
+            content: "✓";
+            content: "✓" / "";
+          }
+        }
+
+        &:hover {
+          background: var(--paper);
+          color: var(--heading);
+        }
+
+        &:focus-visible {
+          outline: var(--focus-outline);
+          outline-offset: -2px;
+          background: var(--paper);
+          color: var(--heading);
+        }
+      }
+    }
+  }
+
+  /* Shared progressive open/close height animation for theme disclosure cards
+     (collapsible callouts and the code_vars parameter panel). Scoped to screen
+     so print never clips, contains, or animates collapsed disclosures. */
+  @media screen {
+    details:is(.alert, .code-vars-details) {
+      &::details-content {
+        interpolate-size: allow-keywords;
+        overflow: clip;
+        contain: layout;
+      }
+
+      &:not([open])::details-content {
+        block-size: 0;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        &::details-content {
+          transition: block-size, content-visibility, display;
+          transition-duration: 0.25s;
+          transition-timing-function: ease-in-out;
+          transition-behavior: allow-discrete;
+        }
+      }
+    }
+  }
+}

@@ -127,7 +127,7 @@ stays exempt from CJK spacing and inline-tag transforms.
      side-by-side clauses, so that gap must fit every mark meeting at the
      widest boundary: the closing run ending one clause plus the opening
      run starting the next (`」，` + `「` = 3). The count is put on the <p>
-     as `.mizige-hang-N` (N capped at 3) for prose.css to size the gap.
+     as `.mizige-hang-N` (N capped at 3) for prose/cjk-extras.css to size the gap.
      It is counted here rather than detected in CSS because finding a
      boundary takes `.clause:has(close) + .clause:has(open)`, i.e. :has()
      inside :has(), which Selectors 4 forbids: Chrome 157 drops any rule
