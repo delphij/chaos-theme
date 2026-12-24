@@ -4,7 +4,9 @@ Renders a post summary card for list pages.
 Displays post title, date, reading stats, taxonomy links, summary text, and
 optional "Read more" or "Join discussion" links.
 
-Accepts either a page directly or a dict `{ page, showPinned }`.
+Accepts either a page directly or a dict `{ page, showPinned, promoteFirstImage }`
+(where `promoteFirstImage` replaces `loading="lazy" decoding="async"` with
+`fetchpriority="high"` on the first inline summary image).
 
 @example: {{ partial "post-summary.html" . }}
 @example: {{ partial "post-summary.html" (dict "page" . "showPinned" true) }}
@@ -12,9 +14,11 @@ Accepts either a page directly or a dict `{ page, showPinned }`.
 
 {{- $page := . -}}
 {{- $showPinned := false -}}
+{{- $promoteFirstImage := false -}}
 {{- if reflect.IsMap . -}}
   {{- $page = .page -}}
   {{- $showPinned = .showPinned | default false -}}
+  {{- $promoteFirstImage = .promoteFirstImage | default false -}}
 {{- end -}}
 {{- $isPinned := and $showPinned (eq $page.Params.pinned true) -}}
 
@@ -26,6 +30,9 @@ Accepts either a page directly or a dict `{ page, showPinned }`.
          <img> elements (preserving alt text without adding a duplicate Tab stop
          or mismatched link entry alongside the post title). */ -}}
   {{- $summary = $summary | replaceRE `<a\b[^>]*>(\s*<img\b[^>]*>\s*)</a>` "$1" -}}
+  {{- if $promoteFirstImage -}}
+    {{- $summary = replaceRE `loading="lazy" decoding="async"` `fetchpriority="high"` $summary 1 -}}
+  {{- end -}}
   <div class="post-summary-content">
     {{ $summary | safeHTML }}
   </div>

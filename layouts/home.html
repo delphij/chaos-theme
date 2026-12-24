@@ -24,8 +24,9 @@
     {{- end -}}
   {{- else -}}
     {{ with .Store.Get "paginator" }}
-      {{ range .Pages }}
-        {{ partial "post-summary.html" (dict "page" . "showPinned" true) }}
+      {{- $isFirstPage := eq .PageNumber 1 -}}
+      {{ range $i, $p := .Pages }}
+        {{ partial "post-summary.html" (dict "page" $p "showPinned" true "promoteFirstImage" (and $isFirstPage (eq $i 0))) }}
       {{ end }}
     {{ end }}
     {{ partial "pager.html" . }}

@@ -84,7 +84,7 @@ stay free of template whitespace (see tools/check.py check_feed_whitespace).
   {{- $allow := "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" -}}
   {{- if $allowFullScreen }}{{ $allow = printf "%s; fullscreen" $allow }}{{ end -}}
   {{- if .feed -}}<figure class="youtube-feed">{{- end -}}
-  <div class="youtube-embed{{ with $class }} {{ . }}{{ end }}"><iframe src="{{ $embedSrc }}" title="{{ $caption }}" loading="{{ $loading }}" referrerpolicy="strict-origin-when-cross-origin" allow="{{ $allow }}"></iframe></div>
+  <div class="youtube-embed{{ with $class }} {{ . }}{{ end }}"><iframe src="{{ $embedSrc }}" width="560" height="315" title="{{ $caption }}" loading="{{ $loading }}" referrerpolicy="strict-origin-when-cross-origin" allow="{{ $allow }}"></iframe></div>
   {{- if .feed -}}<figcaption><a href="{{ $watchUrl }}">{{ $caption }}</a></figcaption></figure>
   {{- else -}}
     {{- with partial "_funcs/get-qr-style.html" $watchUrl -}}<div class="print-only print-permalink youtube-print" style="{{ . }}"><p><span>{{ $caption }}</span><span><a class="print-url" href="{{ $watchUrl }}">{{ $displayUrl }}</a></span></p></div>{{- end -}}

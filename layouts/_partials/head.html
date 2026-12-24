@@ -1,6 +1,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="text-scale" content="scale">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 {{- partialCached "head/icons.html" . }}
 {{- $pag := .Store.Get "paginator" -}}
 {{- $pagNumber := 1 -}}
@@ -79,10 +81,12 @@
        an HTML keyword rather than a media type it can dispatch on, so hand-
        written JSON would ship its indentation to every page. */ -}}
 {{- $rules := dict "prerender" (slice (dict
+      "tag" "chaos-prerender"
       "where" (dict "and" (slice
         (dict "href_matches" ("*" | relURL))
         (dict "not" (dict "href_matches" ("archives*" | relURL)))
         (dict "not" (dict "href_matches" ("feed.xsl" | relURL)))
+        (dict "not" (dict "href_matches" ("sitemap.xsl" | relURL)))
         (dict "not" (dict "href_matches" ("*.xml" | relURL)))
         (dict "not" (dict "selector_matches" "[target=_blank]"))))
       "eagerness" "moderate")) -}}

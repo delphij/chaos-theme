@@ -1,15 +1,12 @@
 {{- /*
 Emits the site's own scripts.
 
-A loop over foot/script.html rather than a block per script, so the build
-options cannot drift apart from each other.
+Each script goes through foot/script.html so build options stay uniform while
+optional scripts like search.js can declare fetchpriority="low".
 
 @example: {{ partialCached "foot/js.html" . }}
 */ -}}
-{{- $scripts := slice "js/main.js" -}}
-{{- if site.Params.search.enable -}}
-  {{- $scripts = $scripts | append "js/search.js" -}}
-{{- end -}}
-{{- range $scripts }}
-{{ partial "foot/script.html" . }}
+{{ partial "foot/script.html" "js/main.js" }}
+{{- if site.Params.search.enable }}
+{{ partial "foot/script.html" (dict "src" "js/search.js" "fetchpriority" "low") }}
 {{- end }}

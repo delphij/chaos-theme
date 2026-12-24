@@ -3,6 +3,11 @@
        (XML/XSLT) so preload URLs, SRI links and --webfont-* CSS custom
        properties stay in one place.
 
+       Webfont stylesheets emit `media="print" data-async-css` so they never
+       block first paint; theme-init.js flips matching links to `media="all"`
+       once loaded, so callers must render this partial before theme-init.js /
+       xml-xsl-theme.html in <head>.
+
        @param {bool} isSerif        Active bodyFont is "serif".
        @param {bool} needKai        Load `kai` CJK slices.
        @param {bool} needSerif      Load `serif` (400) CJK slices.
@@ -49,10 +54,10 @@
         {{- with resources.Get (printf "%s/%s/%s/font.css" $assetPrefix .slug .version) -}}
           {{- with . | minify | fingerprint -}}
             {{- if $xsl }}
-<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" media="print" onload="this.media='all'" />
+<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" media="print" data-async-css="" />
 <noscript><link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" /></noscript>
             {{- else }}
-<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" media="print" data-async-css>
 <noscript><link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></noscript>
             {{- end -}}
           {{- end -}}

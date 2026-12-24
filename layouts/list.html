@@ -32,14 +32,15 @@ same filtered collection, listed in full.
     {{- end -}}
   {{- else if .Store.Get "paginator" -}}
     {{- with .Store.Get "paginator" }}
-      {{ range .Pages }}
-        {{ partial "post-summary.html" . }}
+      {{- $isFirstPage := eq .PageNumber 1 -}}
+      {{ range $i, $p := .Pages }}
+        {{ partial "post-summary.html" (dict "page" $p "promoteFirstImage" (and $isFirstPage (eq $i 0))) }}
       {{ end }}
       {{ partial "pager.html" $ }}
     {{- end }}
   {{- else -}}
-    {{ range partial "_funcs/get-list-pages.html" $ }}
-      {{ partial "post-summary.html" . }}
+    {{ range $i, $p := partial "_funcs/get-list-pages.html" $ }}
+      {{ partial "post-summary.html" (dict "page" $p "promoteFirstImage" (eq $i 0)) }}
     {{ end }}
   {{- end -}}
 {{ end }}
