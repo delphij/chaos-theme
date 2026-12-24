@@ -69,6 +69,8 @@ marks "like these", an em dash --- like this --- and an ellipsis... all pass thr
 - [ ] 尚未完成的任务
 - 混排在同一列表中的普通条目（保留项目符号且文字与任务项左对齐）
 
+短条目较多时，可附加`{.cols}`排为自适应多栏列表：
+
 - 自适应多栏列表（`{.cols}`）
 - 词条二
 - 词条三
@@ -418,6 +420,12 @@ HTML代码检查标签与属性的配色：
 我们认为下面这些真理是不言而喻的：人人生而平等。
 : We hold these truths to be self-evident, that all men are created equal.
 {.bilingual}
+```
+
+全局开启软折行时，可通过`{.nowrap}`为单块代码恢复横向滚动（溢出时自动启用键盘滚动焦点与`region`标注）：
+
+```sh {.nowrap}
+hugo --source themes/chaos/exampleSite --destination /tmp/chaos-preview --baseURL http://127.0.0.1:1313/ --gc --minify --printI18nWarnings --printPathWarnings
 ```
 
 没有语言标记的预格式文本：

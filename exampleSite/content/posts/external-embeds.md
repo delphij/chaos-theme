@@ -7,7 +7,7 @@ tags: ["X", "YouTube", "短代码", "隐私"]
 series: "Chaos 主题指南"
 code_vars:
   - name: youtube_id
-    default: "aqz-KE-bpKQ"
+    default: "dQw4w9WgXcQ"
     desc: "YouTube视频ID"
   - name: x_user
     default: "delphij"
@@ -31,14 +31,14 @@ Chaos为YouTube与X（Twitter）分别设计了兼顾屏幕阅读、打印与订
 主题内置的`youtube`短代码支持位置参数与命名参数两种写法：
 
 ```markdown {.wrap}
-{{</* youtube aqz-KE-bpKQ */>}}
+{{</* youtube dQw4w9WgXcQ */>}}
 
-{{</* youtube id="aqz-KE-bpKQ" title="Big Buck Bunny (Blender Foundation)" start=10 */>}}
+{{</* youtube id="dQw4w9WgXcQ" title="Rick Astley - Never Gonna Give You Up" start=10 */>}}
 ```
 
-以Blender Foundation的开源动画短片*Big Buck Bunny*为例，实际渲染效果如下：
+以互联网史上最经典的测试曲目Rick Astley的*Never Gonna Give You Up*为例，实际渲染效果如下：
 
-{{< youtube id="aqz-KE-bpKQ" title="Big Buck Bunny (Blender Foundation)" >}}
+{{< youtube id="dQw4w9WgXcQ" title="Rick Astley - Never Gonna Give You Up" >}}
 
 该短代码针对不同阅读媒介做了三层适配：
 
