@@ -343,9 +343,9 @@
     position: fixed;
     z-index: var(--z-top);
     color: var(--heading);
-    background: var(--surface);
-    border: var(--border);
-    box-shadow: var(--shadow-dialog);
+    background: var(--ground);
+    border: 1px solid var(--popover-border);
+    box-shadow: var(--shadow-popover);
     white-space: nowrap;
     max-width: min(360px, 90dvw);
 

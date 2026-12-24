@@ -20,16 +20,19 @@
     }
   }
 
-  dialog.search-dialog {
-    border: none;
-    background: var(--surface);
+  dialog:is(.search-dialog, .image-lightbox) {
     color: var(--text);
     border-radius: var(--radius-card);
-    width: min(680px, 92dvw);
-    max-width: 680px;
     padding: 0;
     box-shadow: var(--shadow-dialog);
     overflow: hidden;
+  }
+
+  dialog.search-dialog {
+    border: none;
+    background: var(--surface);
+    width: min(680px, 92dvw);
+    max-width: 680px;
     top: 10dvh;                        /* A modal dialog is fixed in the top layer */
     margin: 0 auto;
 
@@ -259,14 +262,8 @@
     max-width: 94dvw;
     max-height: 92dvh;
     margin: auto;
-    padding: 0;
     border: var(--border);
-    border-radius: var(--radius-card);
     background-color: var(--bg);
-    color: var(--text);
-    box-shadow: var(--shadow-dialog);
-    overflow: hidden;
-    overscroll-behavior: contain;
 
     &[open] {
       display: flex;
@@ -277,8 +274,6 @@
       background-color: rgba(0, 0, 0, 0.72);
       -webkit-backdrop-filter: blur(4px);
       backdrop-filter: blur(4px);
-      overflow: hidden;
-      overscroll-behavior: contain;
     }
   }
 
