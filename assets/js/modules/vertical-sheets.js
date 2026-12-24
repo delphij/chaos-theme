@@ -803,25 +803,21 @@ export function initVerticalSheets() {
     }
   };
 
-  if (document.fonts) {
-    let fontRaf = 0;
-    const scheduleFontRelayout = () => {
-      if (fontRaf) return;
-      fontRaf = requestAnimationFrame(() => {
-        fontRaf = 0;
-        relayoutAll(false);
-      });
-    };
-    document.fonts.ready.then(scheduleFontRelayout);
-    document.fonts.addEventListener?.('loadingdone', scheduleFontRelayout);
-  }
+  let fontRaf = 0;
+  const scheduleFontRelayout = () => {
+    if (fontRaf) return;
+    fontRaf = requestAnimationFrame(() => {
+      fontRaf = 0;
+      relayoutAll(false);
+    });
+  };
+  document.fonts.ready.then(scheduleFontRelayout);
+  document.fonts.addEventListener('loadingdone', scheduleFontRelayout);
 
-  const printMQ = window.matchMedia?.('print');
+  const printMQ = window.matchMedia('print');
   window.addEventListener('beforeprint', () => relayoutAll(true));
   window.addEventListener('afterprint', () => relayoutAll(false));
-  printMQ?.addEventListener?.('change', (e) => relayoutAll(e.matches));
-
-  if (typeof ResizeObserver === 'undefined') return;
+  printMQ.addEventListener('change', (e) => relayoutAll(e.matches));
 
   const ro = new ResizeObserver((items) => {
     for (const item of items) {

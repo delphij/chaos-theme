@@ -9,20 +9,15 @@
 // Concatenated ahead of each page's own script, and inlined inside a CDATA
 // section -- so nothing here may contain the string that would close one.
 
-(function() {
-  function pad(n) {
-    return (n < 10 ? '0' : '') + n;
-  }
+(() => {
+  const pad = (n) => String(n).padStart(2, '0');
 
-  var times = document.querySelectorAll('time[data-utc]');
-  for (var i = 0; i < times.length; i++) {
-    var el = times[i];
+  for (const el of document.querySelectorAll('time[data-utc]')) {
     // Accepts both ISO 8601 (Atom, sitemap) and RFC 822 (RSS).
-    var ms = Date.parse(el.getAttribute('data-utc'));
-    if (isNaN(ms)) continue;
-    var d = new Date(ms);
+    const ms = Date.parse(el.getAttribute('data-utc'));
+    if (Number.isNaN(ms)) continue;
+    const d = new Date(ms);
     el.title = el.textContent.trim();
-    el.textContent = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    el.textContent = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 })();

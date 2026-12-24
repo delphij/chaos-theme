@@ -19,7 +19,7 @@ const articlePost = document.querySelector('article.post');
 let restore = [];
 
 function undo() {
-  restore.reverse().forEach(step => step());
+  for (const step of restore.toReversed()) step();
   restore = [];
   printNotes.replaceChildren();
 }

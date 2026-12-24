@@ -4,8 +4,7 @@
 //
 // In-place footnote popover cards on screen using the native Popover API
 // (`popover="auto"`), with a directional CSS arrow pointing at the clicked
-// footnote marker and native-focus return links. Browsers without native
-// Popover support fall back silently to standard `#fn:...` anchor jumps.
+// footnote marker and native-focus return links.
 
 const isPlainClick = (e) =>
   e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
@@ -19,8 +18,6 @@ const decodeFragment = (href) => {
 };
 
 export function initFootnotePopovers() {
-  if (!Object.hasOwn(HTMLElement.prototype, 'popover')) return;
-
   const article = document.querySelector('article.post');
   if (!article) return;
 
@@ -149,6 +146,14 @@ export function initFootnotePopovers() {
   article.addEventListener('pointerdown', (e) => {
     const ref = e.target.closest('a.footnote-ref[href^="#"]');
     justClosedRef = (ref && ref === activeRef && popover.matches(':popover-open')) ? ref : null;
+  });
+  article.addEventListener('pointercancel', () => {
+    justClosedRef = null;
+  });
+  article.addEventListener('pointerup', (e) => {
+    if (justClosedRef && e.target.closest('a.footnote-ref[href^="#"]') !== justClosedRef) {
+      justClosedRef = null;
+    }
   });
 
   // Clicking a footnote's ↩ back-link scrolls the source marker into view and

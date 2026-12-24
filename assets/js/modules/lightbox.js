@@ -14,9 +14,6 @@ import { addLightDismissFallback } from './dialog-dismiss.js';
  * Middle-click, modifier-click, and no-JS environments retain the plain `<a href>`.
  */
 export function initLightbox() {
-  const triggers = document.querySelectorAll('a[data-lightbox]');
-  if (!triggers.length || typeof HTMLDialogElement === 'undefined') return;
-
   const MIN_SCALE = 1;
   const MAX_SCALE = 8;
   const MAX_AUTO_UPSCALE = 3;
@@ -363,6 +360,7 @@ export function initLightbox() {
 
     liveEl = document.createElement('div');
     liveEl.className = 'sr-only';
+    liveEl.setAttribute('role', 'status');
     liveEl.setAttribute('aria-live', 'polite');
     liveEl.setAttribute('aria-atomic', 'true');
 
@@ -618,6 +616,7 @@ export function initLightbox() {
       lastTapTime = 0;
       stage.classList.remove('is-dragging');
       imgEl.removeAttribute('src');
+      if (liveEl) liveEl.textContent = '';
       resetZoom();
       if (navigated && returnLink) {
         returnLink.scrollIntoView({ block: 'nearest' });

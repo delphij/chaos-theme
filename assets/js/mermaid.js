@@ -176,17 +176,39 @@ async function render(mode) {
 }
 
 let printing = false;
+let printIdleScheduled = false;
+
+function schedulePrintRender() {
+  if (printIdleScheduled || diagrams.every(d => d.print)) return;
+  printIdleScheduled = true;
+  const run = () => {
+    printIdleScheduled = false;
+    if (!printing && !diagrams.every(d => d.print)) {
+      render('print');
+    }
+  };
+  if (window.requestIdleCallback) {
+    window.requestIdleCallback(run, { timeout: 2000 });
+  } else {
+    setTimeout(run, 200);
+  }
+}
 
 async function renderMermaid() {
   if (typeof mermaid === 'undefined' || diagrams.length === 0 || printing) return;
-  if (document.fonts) await document.fonts.ready;
+  await document.fonts.ready;
   const mode = isDarkScheme() ? 'dark' : 'light';
   await render(mode);
-  if (!printing) show(mode);
-  // Pre-render the neutral-paper print SVG so beforeprint can swap it in
-  // synchronously before the browser snapshots the page.
-  await render('print');
-  if (printing) show('print');
+  if (printing) return;
+  const latest = isDarkScheme() ? 'dark' : 'light';
+  if (latest !== mode) {
+    renderMermaid();
+    return;
+  }
+  show(mode);
+  // Defer neutral-paper print SVG generation until idle so screen loads do
+  // not pay double Mermaid rendering cost; beforeprint also triggers render('print').
+  schedulePrintRender();
 }
 
 // No DOMContentLoaded wrapper: this script and the Mermaid library are both

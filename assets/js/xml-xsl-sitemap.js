@@ -4,41 +4,41 @@
 // Minified and inlined into an XML document inside a CDATA section -- so
 // nothing here may contain the string that would close one.
 
-(function() {
-  var activeTypes = {
+(() => {
+  const activeTypes = {
     post: true,
     category: true,
     tag: true,
     page: true
   };
-  var currentSort = { col: 'time', dir: 'desc' };
+  let currentSort = { col: 'time', dir: 'desc' };
 
-  var tbody = document.getElementById('sitemapTbody');
-  var rows = Array.from(tbody.querySelectorAll('tr[data-type]'));
-  var emptyRow = document.getElementById('emptyRow');
-  var visibleCountEl = document.getElementById('visibleCount');
-  var pills = Array.from(document.querySelectorAll('.stat-pill'));
-  var thPath = document.getElementById('thPath');
-  var thTime = document.getElementById('thTime');
-  var headers = [
-    { col: 'path', th: thPath, btn: thPath && thPath.querySelector('.sort-btn'), icon: document.getElementById('iconPath') },
-    { col: 'time', th: thTime, btn: thTime && thTime.querySelector('.sort-btn'), icon: document.getElementById('iconTime') }
+  const tbody = document.getElementById('sitemapTbody');
+  const rows = Array.from(tbody.querySelectorAll('tr[data-type]'));
+  const emptyRow = document.getElementById('emptyRow');
+  const visibleCountEl = document.getElementById('visibleCount');
+  const pills = Array.from(document.querySelectorAll('.stat-pill'));
+  const thPath = document.getElementById('thPath');
+  const thTime = document.getElementById('thTime');
+  const headers = [
+    { col: 'path', th: thPath, btn: thPath?.querySelector('.sort-btn'), icon: document.getElementById('iconPath') },
+    { col: 'time', th: thTime, btn: thTime?.querySelector('.sort-btn'), icon: document.getElementById('iconTime') }
   ];
 
   // 1. Toggle & filter logic
-  function updateVisibility() {
-    var visible = 0;
+  const updateVisibility = () => {
+    let visible = 0;
 
-    rows.forEach(function(row) {
-      var shown = !!activeTypes[row.getAttribute('data-type')];
+    for (const row of rows) {
+      const shown = Boolean(activeTypes[row.getAttribute('data-type')]);
       row.classList.toggle('is-hidden', !shown);
       if (shown) visible++;
-    });
+    }
 
-    pills.forEach(function(pill) {
-      var active = !!activeTypes[pill.getAttribute('data-filter')];
+    for (const pill of pills) {
+      const active = Boolean(activeTypes[pill.getAttribute('data-filter')]);
       pill.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
+    }
 
     if (emptyRow) {
       emptyRow.classList.toggle('is-hidden', visible > 0);
@@ -47,105 +47,80 @@
     if (visibleCountEl) {
       visibleCountEl.textContent = visible;
     }
-  }
+  };
 
-  function toggleType(type) {
-    if (activeTypes.hasOwnProperty(type)) {
+  const toggleType = (type) => {
+    if (Object.hasOwn(activeTypes, type)) {
       activeTypes[type] = !activeTypes[type];
       updateVisibility();
     }
-  }
+  };
 
-  function isolateType(type) {
+  const isolateType = (type) => {
     // Check if only this type is active
-    var onlyThisActive = activeTypes[type] && Object.keys(activeTypes).every(function(k) {
-      return k === type ? activeTypes[k] : !activeTypes[k];
-    });
+    const onlyThisActive = activeTypes[type] && Object.keys(activeTypes).every((k) => (
+      k === type ? activeTypes[k] : !activeTypes[k]
+    ));
 
-    if (onlyThisActive) {
-      // Restore all
-      Object.keys(activeTypes).forEach(function(k) {
-        activeTypes[k] = true;
-      });
-    } else {
-      // Isolate to this type only
-      Object.keys(activeTypes).forEach(function(k) {
-        activeTypes[k] = (k === type);
-      });
+    for (const k of Object.keys(activeTypes)) {
+      activeTypes[k] = onlyThisActive || k === type;
     }
     updateVisibility();
-  }
+  };
 
   // Bind filter pills click (toggles this category)
-  pills.forEach(function(pill) {
-    pill.addEventListener('click', function() {
-      var filter = this.getAttribute('data-filter');
-      toggleType(filter);
+  for (const pill of pills) {
+    pill.addEventListener('click', () => {
+      toggleType(pill.getAttribute('data-filter'));
     });
-  });
+  }
 
   // Bind in-table type badges click (isolates to this category)
-  tbody.addEventListener('click', function(e) {
-    var badge = e.target.closest('.type-badge');
-    if (badge) {
-      var filterType = badge.getAttribute('data-filter-type');
-      if (filterType) {
-        isolateType(filterType);
-      }
-    }
+  tbody.addEventListener('click', (e) => {
+    const badge = e.target.closest('.type-badge');
+    const filterType = badge?.getAttribute('data-filter-type');
+    if (filterType) isolateType(filterType);
   });
 
   // 2. Sorting logic
-  function sortTable(col) {
-    var newDir = 'asc';
-    if (currentSort.col === col) {
-      newDir = currentSort.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      newDir = col === 'time' ? 'desc' : 'asc';
-    }
-    currentSort = { col: col, dir: newDir };
+  const sortTable = (col) => {
+    const newDir = currentSort.col === col
+      ? (currentSort.dir === 'asc' ? 'desc' : 'asc')
+      : (col === 'time' ? 'desc' : 'asc');
+    currentSort = { col, dir: newDir };
 
-    rows.sort(function(a, b) {
-      var res;
+    rows.sort((a, b) => {
+      let res;
       if (col === 'time') {
         // UTC timestamps, so string order is time order. Ties keep the
         // order the stylesheet gave them in both directions: posts first.
-        var timeA = a.getAttribute('data-time') || '';
-        var timeB = b.getAttribute('data-time') || '';
+        const timeA = a.getAttribute('data-time') || '';
+        const timeB = b.getAttribute('data-time') || '';
         res = timeA < timeB ? -1 : (timeA > timeB ? 1 : 0);
         if (res !== 0) {
           return newDir === 'asc' ? res : -res;
         }
         return a.getAttribute('data-order') - b.getAttribute('data-order');
       }
-      var valA = a.getAttribute('data-' + col) || '';
-      var valB = b.getAttribute('data-' + col) || '';
+      const valA = a.getAttribute(`data-${col}`) || '';
+      const valB = b.getAttribute(`data-${col}`) || '';
       res = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
       return newDir === 'asc' ? res : -res;
     });
 
     // Re-attach sorted rows (keep emptyRow at bottom)
-    rows.forEach(function(row) {
-      tbody.appendChild(row);
-    });
-    if (emptyRow) {
-      tbody.appendChild(emptyRow);
-    }
+    tbody.append(...rows, ...(emptyRow ? [emptyRow] : []));
 
     // Update Header indicators
-    headers.forEach(function(h) {
-      var on = h.col === col;
+    for (const h of headers) {
+      const on = h.col === col;
       h.th.setAttribute('aria-sort', on ? (newDir === 'asc' ? 'ascending' : 'descending') : 'none');
       h.icon.textContent = on ? (newDir === 'asc' ? '↑' : '↓') : '↕';
-    });
-  }
+    }
+  };
 
   // Bind table header buttons
-  headers.forEach(function(h) {
-    if (h.btn) {
-      h.btn.addEventListener('click', function() {
-        sortTable(h.col);
-      });
-    }
-  });
+  for (const h of headers) {
+    h.btn?.addEventListener('click', () => sortTable(h.col));
+  }
 })();

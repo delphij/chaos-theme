@@ -164,7 +164,7 @@ export function initScrollSpy() {
     }
   );
 
-  if (tocContent && 'ResizeObserver' in window) {
+  if (tocContent) {
     let lastHeight = tocContent.clientHeight;
     new ResizeObserver(() => {
       const h = tocContent.clientHeight;

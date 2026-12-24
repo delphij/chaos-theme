@@ -19,25 +19,33 @@ It cannot express the real floor, which is set by runtime APIs rather than
 syntax; esbuild polyfills none of those, so they are held to the same Baseline
 rule by review, not by the build.
 
-@param {string} . The asset path, e.g. "js/main.js".
+@param {string|dict} . The asset path, e.g. "js/main.js", or a dict with `src` and optional `fetchpriority`.
 
 @example: {{ partial "foot/script.html" "js/main.js" }}
+@example: {{ partial "foot/script.html" (dict "src" "js/search.js" "fetchpriority" "low") }}
 */ -}}
+{{- $src := . -}}
+{{- $fetchPriority := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- $src = .src -}}
+  {{- $fetchPriority = .fetchpriority | default "" -}}
+{{- end -}}
 {{- $shareEnabled := cond (and site.Params.share site.Params.share.enable) "true" "false" -}}
 {{- $opts := dict
   "minify" (not hugo.IsDevelopment)
   "sourceMap" (cond hugo.IsDevelopment "external" "")
   "target" "es2024"
-  "targetPath" .
+  "targetPath" $src
   "defines" (dict "__CHAOS_SHARE__" $shareEnabled)
 -}}
-{{- with resources.Get . -}}
+{{- $fpAttr := cond (ne $fetchPriority "") (printf ` fetchpriority="%s"` (htmlEscape $fetchPriority) | safeHTMLAttr) "" -}}
+{{- with resources.Get $src -}}
   {{- with . | js.Build $opts -}}
     {{- if hugo.IsDevelopment -}}
-      <script src="{{ .RelPermalink }}" defer></script>
+      <script src="{{ .RelPermalink }}"{{ $fpAttr }} defer></script>
     {{- else -}}
       {{- with . | fingerprint -}}
-        <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous" defer></script>
+        <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"{{ $fpAttr }} defer></script>
       {{- end -}}
     {{- end -}}
   {{- end -}}

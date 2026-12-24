@@ -435,7 +435,7 @@ the match can then run to the next "]...{...}" anywhere in the feed.
             (dict "s" "triangle-o" "body" `<polygon points="6,2.0 10.6,10.2 1.4,10.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`)
             (dict "s" "cross" "body" `<path d="M2.2 2.2L9.8 9.8M9.8 2.2L2.2 9.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`)
           -}}
-            {{- $seg = $seg | replaceRE (printf `(<span class="color-swatch-chip(?: color-swatch-alpha)?" data-shape="%s"[^>]*>)</span>` .s) (printf `${1}<svg viewBox="0 0 12 12" width="12" height="12" focusable="false">%s</svg></span>` .body) -}}
+            {{- $seg = $seg | replaceRE (printf `(<span class="color-swatch-chip(?: color-swatch-alpha)?" data-shape="%s"[^>]*>)</span>` .s) (printf `${1}<svg viewBox="0 0 12 12" width="12" height="12">%s</svg></span>` .body) -}}
           {{- end -}}
         {{- end -}}
       {{- end -}}
