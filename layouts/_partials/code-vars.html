@@ -46,5 +46,5 @@ percent-encodes non-ASCII characters.
   </details>
   <button type="button" class="code-vars-reset" hidden>{{ T "codeVarsReset" }}</button>
 </aside>
-{{ partial "foot/script.html" "js/code-vars.js" }}
+{{ partial "foot/script.html" (dict "src" "js/code-vars.js" "fetchpriority" "low") }}
 {{- end }}

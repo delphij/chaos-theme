@@ -26,6 +26,8 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
+        <meta name="text-scale" content="scale" />
+        <meta name="referrer" content="strict-origin-when-cross-origin" />
         {{- /* This page is a rendering of the feed, not a page of the site:
                keep it, and the static companion the build renders from this
                same stylesheet, out of the index. */}}
@@ -38,10 +40,10 @@
             <xsl:otherwise>{{ T "rssFeedPageTitle" }}</xsl:otherwise>
           </xsl:choose>
         </title>
-        {{ partial "xml-xsl-theme.html" . }}
         {{- if $isSerifFeed -}}
         {{ partial "head/webfont-links.html" (dict "isSerif" true "needSerif" true "needSerifBold" true "needKai" false "xsl" true) }}
         {{- end }}
+        {{ partial "xml-xsl-theme.html" . }}
         {{- /* Minified: the source of these styles is documented, the copy that
                reaches every reader of the feed does not need to be. */ -}}
         <style>{{ partial "_funcs/get-xsl-css.html" (dict "page" . "name" "feed" "sheets" (slice "css/syntax.css" "css/xml-xsl-feed.css")) }}</style>
@@ -93,7 +95,7 @@
                    "Title" `<xsl:value-of select="atom:feed/atom:title | rss/channel/title" />`
                    "Readers" (delimit $readers (T "listSeparator"))) }}
             </p>
-            <button type="button" class="feed-url-box" id="feedUrlCopy" title="{{ T `copyFeedUrl` }}">
+            <button type="button" class="feed-url-box" id="feedUrlCopy">
               <span class="feed-url-label">{{ T "feedUrlLabel" }}</span>
               <span class="feed-url-value" id="feedUrlValue">
                 <xsl:choose>
@@ -111,8 +113,9 @@
                   </xsl:otherwise>
                 </xsl:choose>
               </span>
-              <span class="feed-url-hint" id="feedUrlHint" role="status" aria-live="polite">{{ T "copyFeedUrl" }}</span>
+              <span class="feed-url-hint" id="feedUrlHint">{{ T "copyFeedUrl" }}</span>
             </button>
+            <div id="feedCopyStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
           </section>
 
           <h2 class="feed-section-heading">{{ T "feedLatestPosts" }}</h2>

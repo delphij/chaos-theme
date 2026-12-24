@@ -35,11 +35,13 @@ initScrollSpy();
 // sheets first and print-footnotes then rewrites footnote/link anchors on the
 // final print DOM instead of getting wiped by a subsequent relayout.
 initVerticalSheets();
+// initCodeCopy injects focusable .code-copy-btn controls before initTabs
+// decides whether a code-only .tab-panel needs tabindex="0".
+initCodeCopy();
 initTabs();
 initDetailsToggle();
 initPrintFootnotes();
 initFootnotePopovers();
-initCodeCopy();
 initHeadingCopy();
 initBilingualSelect();
 initLightbox();
@@ -52,7 +54,7 @@ if (__CHAOS_SHARE__) initShare();
 document.addEventListener(CONTENT_APPENDED_EVENT, ({ detail }) => {
   const root = detail?.root;
   if (!root) return;
-  initTabs(root);
   initCodeCopy(root);
+  initTabs(root);
   initTaskLists(root);
 });

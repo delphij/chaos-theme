@@ -58,7 +58,7 @@
           {{- if $showDate }}
             {{ range .posts.GroupByDate "2006" }}
               <div class="series-year-group">
-                <div class="series-year-label">{{ T "yearLabel" (dict "Year" .Key) }}</div>
+                <h3 class="series-year-label">{{ T "yearLabel" (dict "Year" .Key) }}</h3>
                 <div class="archive-post-list">
                   {{ range .Pages }}
                     {{ partial "archive-row.html" (dict "page" . "seriesTitle" true "category" true "showAuthor" $showAuthor) }}

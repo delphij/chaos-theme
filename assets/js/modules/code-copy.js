@@ -14,7 +14,7 @@ export function initCodeCopy(root = document) {
   const blocks = root.querySelectorAll('.highlight');
   if (!blocks.length) return;
 
-  const { copyLabel } = document.body.dataset;
+  const { copyLabel, copyLangLabel } = document.body.dataset;
 
   // A code <pre> is a horizontal scroller, and one that actually overflows
   // must be reachable from the keyboard so its hidden columns can be
@@ -23,16 +23,19 @@ export function initCodeCopy(root = document) {
   // Chroma writes is what lets a Safari keyboard user read a long line.
   //
   // A block whose lines all fit has nothing to scroll, and there the
-  // tabindex is only an empty Tab stop in front of the copy button, so it is
-  // set or removed by whether the <pre> overflows right now. That changes
-  // with the viewport (a phone overflows where a desktop does not, and the
-  // line-number column is hidden below 769px), when the block first becomes
-  // visible (a <pre> inside a closed <details> measures 0 by 0), when the web
-  // fonts arrive, and when interactive code_vars parameters change line width;
-  // the ResizeObserver covers the first two, document.fonts.ready and
-  // CODE_VARS_CHANGE_EVENT the rest. render-codeblock.html leaves the
-  // attribute in the HTML, so without JavaScript every code block keeps it: an
-  // extra Tab stop is the cheaper failure.
+  // tabindex is only an empty Tab stop in front of the copy button, so
+  // tabindex, role="region", and aria-label are toggled together by whether
+  // the <pre> overflows right now (stashing aria-label in dataset.regionLabel
+  // when removed so a roleless <pre> never keeps a prohibited aria-label).
+  // That changes with the viewport (a phone overflows where a desktop does
+  // not, and the line-number column is hidden below 769px), when the block
+  // first becomes visible (a <pre> inside a closed <details> measures 0 by 0),
+  // when the web fonts arrive, and when interactive code_vars parameters
+  // change line width; the ResizeObserver covers the first two,
+  // document.fonts.ready and CODE_VARS_CHANGE_EVENT the rest.
+  // render-codeblock.html leaves the attributes in the HTML, so without
+  // JavaScript every code block keeps them: an extra Tab stop is the cheaper
+  // failure.
   //
   // A <pre> that holds focus when it stops overflowing (the window was
   // widened) keeps its tabindex until focus leaves it: removing it at once
@@ -47,10 +50,21 @@ export function initCodeCopy(root = document) {
   const syncTabStop = pre => {
     if (pre.scrollWidth > pre.clientWidth) {
       pre.tabIndex = 0;
+      const label = pre.dataset.regionLabel || pre.getAttribute('aria-label');
+      if (label) {
+        pre.setAttribute('role', 'region');
+        if (!pre.hasAttribute('aria-label')) pre.setAttribute('aria-label', label);
+      }
     } else if (document.activeElement === pre) {
       pre.addEventListener('blur', syncOnBlur, { once: true });
     } else {
       pre.removeAttribute('tabindex');
+      if (pre.getAttribute('role') === 'region') {
+        const label = pre.getAttribute('aria-label');
+        if (label) pre.dataset.regionLabel = label;
+        pre.removeAttribute('role');
+        pre.removeAttribute('aria-label');
+      }
     }
   };
   const resizeObserver = new ResizeObserver(entries => {
@@ -117,6 +131,11 @@ export function initCodeCopy(root = document) {
     btn.type = 'button';
     btn.className = 'code-copy-btn';
     btn.textContent = copyLabel;
+    const langEl = code?.matches('[data-lang]') ? code : code?.querySelector('code[data-lang]');
+    const lang = langEl?.dataset.lang;
+    if (copyLangLabel && lang && lang !== 'fallback') {
+      btn.setAttribute('aria-label', copyLangLabel.replace('{lang}', lang));
+    }
     btn.addEventListener('click', () => {
       // Inline line numbers (.ln, from linenos=inline or {.wrap} with
       // anchorlinenos) live inside the code element; read .cl rows so copied

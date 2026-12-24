@@ -23,6 +23,42 @@ function getSyncKey(container) {
   return labels.length ? `a:${labels.join('\0')}` : null;
 }
 
+const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])';
+
+let dedupeSeq = 0;
+
+function syncPanelTabIndex(panel) {
+  const hasFocusable = Array.from(panel.querySelectorAll(FOCUSABLE_SELECTOR))
+    .some((el) => el.checkVisibility());
+  if (hasFocusable) {
+    panel.removeAttribute('tabindex');
+  } else {
+    panel.tabIndex = 0;
+  }
+}
+
+function deduplicateTabIds(container) {
+  const idMap = new Map();
+  for (const el of container.querySelectorAll(':scope > .tab-bar [id]')) {
+    const oldId = el.id;
+    const existing = document.getElementById(oldId);
+    if (!existing || existing === el) continue;
+    const newId = `${oldId}-b${++dedupeSeq}`;
+    el.id = newId;
+    idMap.set(oldId, newId);
+  }
+  if (idMap.size === 0) return;
+  for (const attr of ['aria-labelledby', 'commandfor']) {
+    const selector = attr === 'aria-labelledby'
+      ? ':scope > .tab-bar [aria-labelledby], :scope > .tab-panel[aria-labelledby]'
+      : ':scope > .tab-bar [commandfor]';
+    for (const el of container.querySelectorAll(selector)) {
+      const val = el.getAttribute(attr);
+      if (idMap.has(val)) el.setAttribute(attr, idMap.get(val));
+    }
+  }
+}
+
 function activateTab(container, index, { focus = false, sync = true } = {}) {
   const list = getTabList(container);
   const tabs = getTabs(container);
@@ -43,7 +79,7 @@ function activateTab(container, index, { focus = false, sync = true } = {}) {
   panels.forEach((panel, i) => {
     if (i === index) {
       panel.removeAttribute('hidden');
-      panel.tabIndex = 0;
+      syncPanelTabIndex(panel);
     } else {
       panel.hidden = 'until-found';
       panel.removeAttribute('tabindex');
@@ -91,18 +127,20 @@ export function initTabs(root = document) {
   const containers = root.querySelectorAll('.tabs');
   if (!containers.length) return;
 
-  const hasPopover = 'popover' in HTMLElement.prototype;
   const hasInvoker = 'commandForElement' in HTMLButtonElement.prototype;
   const hasFocusGroup = 'focusGroup' in HTMLElement.prototype;
   const hasAnchorPos = CSS.supports('position-area', 'block-end');
   const hasScrollTimeline = CSS.supports('animation-timeline', 'scroll()');
 
   for (const container of containers) {
+    if (root !== document) deduplicateTabIds(container);
     const bar = container.querySelector(':scope > .tab-bar');
     const list = bar?.querySelector(':scope > .tab-list');
     if (!bar || !list) continue;
     const tabs = Array.from(list.querySelectorAll(':scope > .tab-btn'));
     const panels = Array.from(container.querySelectorAll(':scope > .tab-panel'));
+    const activePanel = panels.find((p) => !p.hidden);
+    if (activePanel) syncPanelTabIndex(activePanel);
     const moreBtn = bar.querySelector(':scope > .tab-more');
     const menu = bar.querySelector(':scope > .tab-menu');
     const menuList = menu?.querySelector(':scope > .tab-menu-list');
@@ -140,7 +178,7 @@ export function initTabs(root = document) {
     });
 
     // Edge-fade fallback for browsers without CSS scroll-driven animations.
-    if (!hasScrollTimeline && tabs.length > 1 && 'IntersectionObserver' in window) {
+    if (!hasScrollTimeline && tabs.length > 1) {
       const first = tabs[0];
       const last = tabs[tabs.length - 1];
       const fadeObserver = new IntersectionObserver((entries) => {
@@ -153,7 +191,7 @@ export function initTabs(root = document) {
     }
 
     // Overflow jump menu (native popover + ResizeObserver).
-    if (moreBtn && menu && menuList && hasPopover) {
+    if (moreBtn && menu && menuList) {
       let enterOnOpen = false;
       let pointerDown = false;
       const focusActiveMenuItem = () => {
@@ -170,10 +208,8 @@ export function initTabs(root = document) {
       };
 
       updateOverflow();
-      if ('ResizeObserver' in window) {
-        new ResizeObserver(updateOverflow).observe(bar);
-      }
-      document.fonts?.ready?.then(updateOverflow);
+      new ResizeObserver(updateOverflow).observe(bar);
+      document.fonts.ready.then(updateOverflow);
 
       moreBtn.addEventListener('pointerdown', () => {
         pointerDown = true;
@@ -242,10 +278,6 @@ export function initTabs(root = document) {
         e.preventDefault();
         menuItems[next]?.focus({ preventScroll: true });
       });
-
-      if (!hasFocusGroup) {
-        menuList.setAttribute('role', 'menu');
-      }
     }
   }
 }

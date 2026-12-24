@@ -72,7 +72,7 @@ export function initSidebar() {
     if (requested) return;
     requested = true;
     try {
-      const res = await fetch(src);
+      const res = await fetch(src, { priority: 'low' });
       if (!res.ok) return;
       const data = await res.json();
       if (!Array.isArray(data?.widgets)) return;

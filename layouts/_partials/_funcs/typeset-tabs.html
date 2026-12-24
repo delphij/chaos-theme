@@ -62,7 +62,7 @@ attributes or interactive buttons.
       {{- $gAttr := cond (ne $gName "") (printf ` data-tab-group="%s"` $gName) "" -}}
       {{- $moreId := printf "tab-more-%d" $groupIdx -}}
       {{- $menuId := printf "tab-menu-%d" $groupIdx -}}
-      {{- $bar := printf `<div class="tab-bar"><div class="tab-list" role="tablist" aria-label="%s">%s</div><button type="button" class="tab-more" id="%s" hidden aria-label="%s" aria-haspopup="menu" aria-expanded="false" commandfor="%s" command="toggle-popover">⋯</button><div class="tab-menu" id="%s" popover="auto"><div class="tab-menu-list" focusgroup="menu nomemory" aria-labelledby="%s">%s</div></div></div>` $gLabel (delimit $btns "") $moreId $moreLabel $menuId $menuId $moreId (delimit $menuItems "") -}}
+      {{- $bar := printf `<div class="tab-bar"><div class="tab-list" role="tablist" aria-label="%s">%s</div><button type="button" class="tab-more" id="%s" hidden aria-label="%s" aria-haspopup="menu" aria-expanded="false" commandfor="%s" command="toggle-popover">⋯</button><div class="tab-menu" id="%s" popover="auto"><div class="tab-menu-list" role="menu" focusgroup="menu nomemory" aria-labelledby="%s">%s</div></div></div>` $gLabel (delimit $btns "") $moreId $moreLabel $menuId $menuId $moreId (delimit $menuItems "") -}}
       {{- $out = $out | append (printf `<div class="%s"%s>%s%s</div>` $cls $gAttr $bar (delimit $panels "")) $after -}}
       {{- $groupItems = slice -}}
       {{- $groupIdx = add $groupIdx 1 -}}

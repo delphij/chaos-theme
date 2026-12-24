@@ -9,6 +9,7 @@
 // static /page/N/ links for no-JS environments, modified clicks, and SEO.
 
 import { CONTENT_APPENDED_EVENT } from './modules/events.js';
+import { announce } from './modules/announce.js';
 
 const SETTLE_MS = 280;
 const WHEEL_THRESHOLD = 110;
@@ -28,6 +29,10 @@ function syncKatexStylesheet(doc) {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.href = fetched.getAttribute('href');
+  for (const attr of ['integrity', 'crossorigin']) {
+    const val = fetched.getAttribute(attr);
+    if (val) link.setAttribute(attr, val);
+  }
   document.head.append(link);
 }
 
@@ -101,15 +106,6 @@ function syncMermaidScripts(doc, batch) {
     });
 }
 
-function announce(message) {
-  const region = document.getElementById('theme-announcement');
-  if (!region || !message) return;
-  region.textContent = '';
-  requestAnimationFrame(() => {
-    region.textContent = message;
-  });
-}
-
 function atBottom() {
   return window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 48;
 }
@@ -151,7 +147,11 @@ if (pager && nextLink) {
       if (!entry.isIntersecting) continue;
       const targetUrl = entryUrl.get(entry.target);
       if (targetUrl && targetUrl !== activeUrl) {
-        history.replaceState(null, '', targetUrl);
+        try {
+          history.replaceState(null, '', targetUrl);
+        } catch {
+          // Safari rate-limits history.replaceState to 100 calls per 30 s.
+        }
         activeUrl = targetUrl;
       }
       break;

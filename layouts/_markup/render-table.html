@@ -1,6 +1,8 @@
 {{- /* The logic lives in the partial, shared with the feed variants.
-       HTML wraps the table in .table-wrap so wide tables scroll horizontally
-       on narrow viewports instead of overflowing the article measure. */ -}}
-<div class="table-wrap" tabindex="0">
+       HTML wraps the table in .table-wrap with role="region", aria-label, and
+       tabindex="0" so wide tables scroll horizontally via keyboard on narrow
+       viewports instead of overflowing the article measure. */ -}}
+{{- $caption := index .Attributes "caption" -}}
+<div class="table-wrap" role="region" aria-label="{{ or $caption (T "dataTable") }}" tabindex="0">
 {{- partial "table.html" . -}}
 </div>

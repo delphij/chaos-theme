@@ -1,7 +1,7 @@
 /* ==========================================================================
    SITEMAP PAGE STYLES
 
-   The sitemap's table, type pills and filter toolbar. Concatenated after
+   The sitemap's table, type pills and filter controls. Concatenated after
    the tokens and the shared base.
 
    Inlined, minified and XML-escaped by _funcs/get-xsl-css.html, so it is
@@ -38,7 +38,7 @@
   --type-color: var(--heading);
 }
 
-/* Filter toolbar */
+/* Filter group */
 .stats-bar {
   display: flex;
   align-items: center;
@@ -74,6 +74,16 @@
 
 .stat-pill[aria-pressed="false"] {
   text-decoration: line-through;
+}
+
+@media (forced-colors: active) {
+  .stat-pill {
+    border: 1px solid ButtonBorder;
+  }
+
+  .stat-pill[aria-pressed="true"] {
+    border: 1px solid Highlight;
+  }
 }
 
 .stat-num {
@@ -168,6 +178,10 @@ tr.is-hidden {
 /* Type labels are flat coloured text, not chips - the site treats
    taxonomy the same way. */
 .type-badge {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  padding: 2px 4px;
   font-size: var(--text-2xs);
   font-weight: 700;
   text-transform: uppercase;

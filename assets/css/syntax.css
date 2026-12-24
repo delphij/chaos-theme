@@ -132,4 +132,12 @@
   .chroma .ge { font-style: italic }
   .chroma .gs { font-weight: bold }
   .chroma .gl { text-decoration: underline } /* GenericUnderline */
+
+  /* Forced Colors Mode strips background-color tints; preserve highlighted and
+     diff line cues with outlines / borders. */
+  @media (forced-colors: active) {
+    .chroma .hl { outline: 1px solid Highlight; }
+    .chroma .gi { border-inline-start: 2px solid CanvasText; }
+    .chroma .gd { border-inline-start: 2px dashed CanvasText; }
+  }
 }

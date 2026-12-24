@@ -20,7 +20,27 @@ const IDENT_CHAR = /[A-Za-z0-9_]/;
 const BOUNDARY_CHAR = /[A-Za-z0-9_-]/;
 const DIGIT_CHAR = /[0-9]/;
 
-const EDIT_ICON = '<svg class="code-var-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>';
+function createEditIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const attrs = {
+    class: 'code-var-icon',
+    width: '12',
+    height: '12',
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true'
+  };
+  for (const [key, value] of Object.entries(attrs)) svg.setAttribute(key, value);
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z');
+  svg.appendChild(path);
+  return svg;
+}
 
 const PLAINTEXT_EDITABLE = (() => {
   const probe = document.createElement('var');
@@ -310,15 +330,28 @@ function initCodeVars() {
   const varElements = Array.from(article.querySelectorAll('var.code-var'));
 
   const tooltip = document.createElement('div');
+  tooltip.id = 'code-var-tooltip';
   tooltip.className = 'code-var-tooltip';
   tooltip.setAttribute('role', 'tooltip');
   tooltip.hidden = true;
-  tooltip.innerHTML = `${editableInPlace ? EDIT_ICON : ''}<span class="code-var-tooltip-text"></span>`;
-  const tooltipText = tooltip.querySelector('.code-var-tooltip-text');
+  if (editableInPlace) tooltip.appendChild(createEditIcon());
+  const tooltipText = document.createElement('span');
+  tooltipText.className = 'code-var-tooltip-text';
+  tooltip.appendChild(tooltipText);
   document.body.appendChild(tooltip);
 
   let activeTooltipTarget = null;
   let valueBeforeFocus = null;
+  let hideTipTimer = 0;
+  let scrollRaf = 0;
+
+  function onTooltipScroll() {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      if (activeTooltipTarget) positionTooltip(activeTooltipTarget);
+    });
+  }
 
   function updateTooltipContent(el) {
     const def = defsByName.get(el.dataset.var);
@@ -345,17 +378,50 @@ function initCodeVars() {
   }
 
   function showTooltip(el) {
+    clearTimeout(hideTipTimer);
+    if (activeTooltipTarget && activeTooltipTarget !== el) {
+      activeTooltipTarget.removeAttribute('aria-describedby');
+    }
+    const wasHidden = tooltip.hidden;
     activeTooltipTarget = el;
+    el.setAttribute('aria-describedby', tooltip.id);
     updateTooltipContent(el);
     tooltip.hidden = false;
     positionTooltip(el);
+    if (wasHidden) {
+      window.addEventListener('scroll', onTooltipScroll, { passive: true });
+    }
   }
 
   function hideTooltip(el) {
     if (el && activeTooltipTarget !== el) return;
+    clearTimeout(hideTipTimer);
+    activeTooltipTarget?.removeAttribute('aria-describedby');
     tooltip.hidden = true;
     activeTooltipTarget = null;
+    window.removeEventListener('scroll', onTooltipScroll);
+    if (scrollRaf) {
+      cancelAnimationFrame(scrollRaf);
+      scrollRaf = 0;
+    }
   }
+
+  function scheduleHideTooltip(el) {
+    clearTimeout(hideTipTimer);
+    hideTipTimer = setTimeout(() => {
+      if (document.activeElement !== el) hideTooltip(el);
+    }, 120);
+  }
+
+  tooltip.addEventListener('pointerenter', () => {
+    clearTimeout(hideTipTimer);
+  });
+
+  tooltip.addEventListener('pointerleave', () => {
+    if (activeTooltipTarget && document.activeElement !== activeTooltipTarget) {
+      scheduleHideTooltip(activeTooltipTarget);
+    }
+  });
 
   function setHoverGroup(varName, hovered) {
     for (const el of varElements) {
@@ -515,7 +581,7 @@ function initCodeVars() {
     if (!target) return;
     setHoverGroup(target.dataset.var, false);
     if (document.activeElement !== target) {
-      hideTooltip(target);
+      scheduleHideTooltip(target);
     }
   });
 
@@ -588,11 +654,12 @@ function initCodeVars() {
     }
   });
 
-  window.addEventListener('scroll', () => {
-    if (activeTooltipTarget) {
-      positionTooltip(activeTooltipTarget);
+  // WCAG 1.4.13 Dismissible: Escape closes a hovered tooltip even when unfocused.
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && activeTooltipTarget) {
+      if (!getEditable(e.target)) hideTooltip();
     }
-  }, { passive: true });
+  });
 }
 
 initCodeVars();

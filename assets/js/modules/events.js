@@ -17,3 +17,7 @@ export const CODE_VARS_CHANGE_EVENT = 'chaos:codevarschange';
 // Fired on document whenever load-more.js appends a new page batch, with
 // { root } in detail so interactive post modules can initialize the new nodes.
 export const CONTENT_APPENDED_EVENT = 'chaos:contentappended';
+
+// Fired on document right before search.js opens #searchDialog so open
+// drawers or overlays can dismiss themselves without duplicating hotkeys.
+export const SEARCH_OPEN_EVENT = 'chaos:searchopen';

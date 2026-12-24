@@ -33,18 +33,14 @@
      ========================================================================== */
 
   html {
-    height: 100%;                      /* Full viewport height */
-    scroll-behavior: smooth;           /* Smooth scrolling for anchor links */
     scrollbar-gutter: stable;          /* Prevent layout shift when scrollbars appear */
 
-    @media (prefers-reduced-motion: reduce) {
-      scroll-behavior: auto;           /* Instant scrolling for reduced motion */
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;         /* Smooth scrolling for anchor links */
     }
   }
 
   body {
-    height: 100%;                      /* Full viewport height */
-
     /* Default body stack: --font-sans by default, or --font-serif under
        html[data-body-font="serif"]. */
     font-family: var(--font-body);
@@ -177,27 +173,9 @@
     outline-offset: var(--focus-offset);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      transition: none !important;
-      animation: none !important;
-    }
-  }
-
-  /* High Contrast Mode support. Flat: the list above mixes specificities. */
+  /* High Contrast Mode support; focus outlines come from --focus-outline in
+     tokens.css. */
   @media (forced-colors: active) {
-    a:focus-visible,
-    button:focus-visible,
-    input:focus-visible,
-    select:focus-visible,
-    textarea:focus-visible,
-    summary:focus-visible,
-    [tabindex]:not([tabindex="-1"]):focus-visible {
-      outline: 2px solid Highlight;
-    }
-
     /* System colours drop the tinted grounds that are a quote's only edge. */
     blockquote,
     details {
@@ -205,6 +183,7 @@
     }
 
     details > summary::before {
+      forced-color-adjust: none;
       background-color: CanvasText;
     }
   }
@@ -623,7 +602,7 @@
      or side-by-side pairs without explicit {.cols}): arrange in a 2-column
      storyboard grid on desktop and print so adjacent frames compare cleanly
      without zero-gap seam collision, and stack 1-column with a gap on mobile. */
-  p:not(.cols):has(> a[data-lightbox] + a[data-lightbox]) {
+  p:not(.cols):has(> a[data-lightbox] + a[data-lightbox], > a[data-lightbox] + br + a[data-lightbox]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
@@ -711,6 +690,7 @@
 
       thead th {
         white-space: normal;
+        text-wrap: balance;
 
         .th-paren {
           display: inline-block;
@@ -1204,6 +1184,20 @@
 }
 
 @layer chaos.components {
+  /* Screen reader only - Visually hidden but accessible to assistive tech.
+     Lives here so HTML and XSLT-rendered feed/sitemap pages share one rule. */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
   /* Markdown footnotes (Goldmark `<div class="footnotes" role="doc-endnotes">`):
      Classical book-style short left-aligned hairline rule (cf. TeX \footnoterule
      at ~35% measure), generous breath above and tighter spacing below, with
@@ -1283,8 +1277,8 @@
     inset: auto;
     margin: 0;
     width: max-content;
-    min-width: min(14rem, calc(100vw - 2rem));
-    max-width: min(36rem, calc(100vw - 2rem));
+    min-width: min(14rem, calc(100dvw - 2rem));
+    max-width: min(36rem, calc(100dvw - 2rem));
     overflow: visible;
     padding: 0;
     border: 1px solid var(--fn-border);
@@ -1344,7 +1338,7 @@
       transition-duration: 0.08s;
     }
 
-    &:focus {
+    &:focus:not(:focus-visible) {
       outline: none;
     }
 
@@ -1986,6 +1980,7 @@
 
         &[data-sheet-num]::after {
           content: attr(data-sheet-num);
+          content: attr(data-sheet-num) / "";
           position: absolute;
           left: 0.7em;
           bottom: 0.55em;
@@ -2012,10 +2007,13 @@
   }
 
   .vertical-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
     appearance: none;
     background: transparent;
     color: var(--muted);
-    border: 1px solid var(--border);
+    border: var(--border);
     border-radius: var(--radius-sm);
     padding: 0.2em 0.65em;
     font-family: var(--font-sans);
@@ -2026,7 +2024,7 @@
 
     &:hover,
     &:focus-visible {
-      color: var(--fg);
+      color: var(--heading);
       background-color: var(--surface);
       border-color: var(--muted);
     }
@@ -2041,7 +2039,7 @@
     padding: 2em 1.75em;
     font-family: var(--vertical-font);
     font-size: 1.25rem;
-    color: var(--fg);
+    color: var(--text);
     background-color: var(--blockquote-bg);
     border-radius: var(--radius-card);
     box-sizing: border-box;
@@ -2139,7 +2137,7 @@
                  var(--webfont-serif, "Songti SC"),
                  "Songti SC", "Songti TC", "STSong", "PMingLiU", Georgia, serif);
     font-size: 1.25rem;
-    color: var(--fg);
+    color: var(--text);
     background-color: var(--blockquote-bg);
     border-radius: var(--radius-card);
     text-spacing-trim: space-first;
@@ -2178,6 +2176,10 @@
     }
 
     &.ruled {
+      @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+      }
+
       /* Traditional double-line outer frame (四周双边: thick outer border +
          white channel + thin inner border) enclosing the interior column rules
          with --vertical-frame-gap breathing space above and below the text box,
@@ -2666,8 +2668,6 @@
       padding: 8px 16px;
       cursor: pointer;
       list-style: none;
-      -webkit-user-select: none;
-      user-select: none;
 
       &::-webkit-details-marker {
         display: none;
@@ -3042,14 +3042,10 @@
     color: var(--text);
     box-shadow: var(--shadow-dialog);
     min-inline-size: 10rem;
-    max-inline-size: min(18rem, calc(100vw - 24px));
+    max-inline-size: min(18rem, calc(100dvw - 24px));
     max-block-size: min(20rem, 60dvh);
     overflow-y: auto;
     overscroll-behavior: contain;
-
-    @supports not selector(:popover-open) {
-      display: none;
-    }
 
     @supports (position-area: block-end) {
       position-area: block-end span-inline-start;
@@ -3065,13 +3061,10 @@
 
     @media (prefers-reduced-motion: no-preference) {
       opacity: 0;
+      translate: 0 -0.25rem;
       transition: opacity, translate, display, overlay;
       transition-duration: 0.15s;
       transition-behavior: allow-discrete;
-
-      @supports selector(:popover-open) {
-        translate: 0 -0.25rem;
-      }
 
       &:popover-open {
         opacity: 1;
@@ -3122,6 +3115,7 @@
 
           &::before {
             content: "✓";
+            content: "✓" / "";
           }
         }
 
@@ -3362,11 +3356,13 @@
 
         dt + &::before {
           content: ", ";
+          content: ", " / "";
           font-style: normal;
         }
 
         dt + &:is(:lang(zh), :lang(ja))::before {
           content: "、";
+          content: "、" / "";
         }
       }
     }
@@ -4042,6 +4038,7 @@
         }
 
         @media (forced-colors: active) {
+          forced-color-adjust: none;
           background-color: GrayText;
           opacity: 1;
         }
@@ -4076,8 +4073,8 @@
             counter-increment: code-line;
             /* Empty alt text keeps the numbers out of the accessibility tree,
                as aria-hidden does for the unwrapped column. The plain
-               declaration is the fallback for Safari below 17.4 and Firefox
-               below 128. */
+               declaration is the fallback for Firefox 127 (before Firefox
+               128). */
             content: counter(code-line);
             content: counter(code-line) / "";
             position: absolute;

@@ -9,6 +9,7 @@
 
 import { addLightDismissFallback } from './modules/dialog-dismiss.js';
 import { createAnnouncer } from './modules/announce.js';
+import { SEARCH_OPEN_EVENT } from './modules/events.js';
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
 
@@ -230,6 +231,7 @@ function initSearch() {
   }
 
   async function openSearch() {
+    document.dispatchEvent(new Event(SEARCH_OPEN_EVENT));
     dialog.showModal();
     input.focus();
     if (!await loadIndex() || !dialog.open) return;
@@ -257,17 +259,17 @@ function initSearch() {
 
   addLightDismissFallback(dialog);
 
-  // Global hotkey '/' to open search (unless typing in input/textarea)
+  // Global hotkey '/' to open search (unless typing in input/textarea or another dialog is open)
   document.addEventListener('keydown', e => {
     // An Escape that cancels an IME composition must not close the dialog.
-    if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === '/' && !dialog.open) {
+    if (e.isComposing) return;
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !dialog.open && !document.querySelector('dialog[open]')) {
       const tag = e.target?.tagName || '';
       if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !e.target.isContentEditable) {
         e.preventDefault();
         openSearch();
       }
-    } else if (e.key === 'Escape' && dialog.open) {
+    } else if (e.key === 'Escape' && e.keyCode !== 229 && dialog.open) {
       // Not left to the dialog: a search input takes the first Escape to
       // clear itself, so the dialog would need a second one to close.
       dialog.close();
@@ -585,6 +587,17 @@ function initSearch() {
     );
   }
 
+  function isSafeUrl(url) {
+    if (typeof url !== 'string' || !url) return false;
+    try {
+      const base = typeof location !== 'undefined' ? location.origin : 'https://example.invalid';
+      const parsed = new URL(url, base);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
   function renderResults(results, tokens) {
     if (results.length === 0) {
       resultsContainer.innerHTML = `<div class="search-empty">${escapeHTML(msgEmpty)}</div>`;
@@ -607,7 +620,8 @@ function initSearch() {
         ? ` <span class="search-badge-deprecated">${escapeHTML(msgDeprecated)}</span>`
         : '';
 
-      return `<a href="${escapeHTML(doc.url)}" class="search-item-link" role="option" id="search-opt-${idx}" aria-selected="false">` +
+      const href = isSafeUrl(doc.url) ? escapeHTML(doc.url) : '#';
+      return `<a href="${href}" class="search-item-link" role="option" id="search-opt-${idx}" aria-selected="false">` +
         '<div class="search-item-header">' +
           `<span class="search-item-title">${titleHighlighted}${deprecatedBadge}</span>` +
           `<span class="search-item-date">${escapeHTML(doc.date)}</span>` +
@@ -650,7 +664,7 @@ function initSearch() {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const target = currentResults[selectedIndex] ?? currentResults[0];
-      if (target) {
+      if (target && isSafeUrl(target.url)) {
         window.location.href = target.url;
       }
     }

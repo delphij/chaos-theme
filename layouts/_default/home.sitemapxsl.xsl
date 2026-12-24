@@ -23,15 +23,17 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
+        <meta name="text-scale" content="scale" />
+        <meta name="referrer" content="strict-origin-when-cross-origin" />
         {{- /* This page is a rendering of the sitemap, not a page of the site:
                keep it, and the static companion the build renders from this
                same stylesheet, out of the index. */}}
         <meta name="robots" content="noindex, follow" />
         <title>{{ T "sitemapPageTitle" }} — {{ site.Title }}</title>
-        {{ partial "xml-xsl-theme.html" . }}
         {{- if $isSerifSitemap -}}
         {{ partial "head/webfont-links.html" (dict "isSerif" true "needSerif" true "needSerifBold" true "needKai" false "xsl" true) }}
         {{- end }}
+        {{ partial "xml-xsl-theme.html" . }}
         {{- /* Minified: the source of these styles is documented, the copy that
                reaches every reader of the sitemap does not need to be. */ -}}
         <style>{{ partial "_funcs/get-xsl-css.html" (dict "page" . "name" "sitemap" "sheets" (slice "css/xml-xsl-sitemap.css")) }}</style>
@@ -60,7 +62,7 @@
             <p>
               {{ T "sitemapIntro" (dict "Count" `<xsl:value-of select="count(sitemap:urlset/sitemap:url)"/>`) }}
             </p>
-            <div class="stats-bar" role="toolbar" aria-label="{{ T `sitemapFilterToolbar` }}">
+            <div class="stats-bar" role="group" aria-label="{{ T `sitemapFilterToolbar` }}">
               <span class="filter-label">{{ T "sitemapFilterLabel" }}</span>
               <button type="button" class="stat-pill" aria-pressed="true" data-filter="post" title="{{ T `sitemapToggleType` (dict `Type` (T `contentTypePost`)) }}">
                 <span><span aria-hidden="true">📝 </span>{{ T "contentTypePost" }}</span>
@@ -90,6 +92,7 @@
 
           <div class="table-wrapper">
             <table id="sitemapTable">
+              <caption class="sr-only">{{ T "sitemapPageTitle" }}</caption>
               <thead>
                 <tr>
                   <th id="thPath" scope="col" data-col="path" aria-sort="none">

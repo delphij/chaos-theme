@@ -15,12 +15,15 @@ export function addLightDismissFallback(dialog) {
   };
   let pressedOutside = false;
   dialog.addEventListener('pointerdown', (e) => {
-    pressedOutside = outside(e);
+    pressedOutside = e.target === dialog && outside(e);
   });
   dialog.addEventListener('pointerup', (e) => {
-    if (pressedOutside && outside(e)) {
+    if (pressedOutside && e.target === dialog && outside(e)) {
       dialog.close();
     }
+    pressedOutside = false;
+  });
+  dialog.addEventListener('pointercancel', () => {
     pressedOutside = false;
   });
 }

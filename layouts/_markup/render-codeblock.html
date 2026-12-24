@@ -26,11 +26,13 @@ hl_lines' line-number offset a second time, highlighting the line below.
        - The code <pre> is a horizontal scroller (overflow-x: auto in
          prose.css). WCAG 2.1.1 wants a scroller reachable from the keyboard,
          and Safari, unlike Chrome 130+ and Firefox, does not make one
-         focusable by itself; that is why Chroma adds the tabindex. It stays
-         in the HTML, so a page without JavaScript (and every feed reader)
-         keeps it, and modules/code-copy.js (or xml-xsl-feed.js on the feed
-         preview) removes it from a block whose lines all fit, where it would
-         be a Tab stop that does nothing.
+         focusable by itself; that is why Chroma adds the tabindex. For
+         non-wrapped blocks, role="region" and a localized aria-label are
+         emitted alongside tabindex="0" so assistive tech names the scrollable
+         code region. All three stay in the HTML so a page without JavaScript
+         (and every feed reader) keeps them, and modules/code-copy.js (or
+         xml-xsl-feed.js on the feed preview) toggles them together based on
+         whether the <pre> actually overflows.
 
        The table is only layout (prose.css turns it into a flex row), so it is
        marked presentational instead of being read as a one-row table.
@@ -98,5 +100,8 @@ hl_lines' line-number offset a second time, highlighting the line below.
 {{- $hl = replaceRE `<tr><td class="lntd">(\s*)<pre tabindex="0"` (printf `<tr><td class="lntd"%s>$1<pre` $lnAttr) $hl -}}
 {{- if $wrap -}}
   {{- $hl = replace $hl `<pre tabindex="0"` `<pre` 1 -}}
+{{- else -}}
+  {{- $codeLabel := cond (ne .Type "") (T "codeBlockLang" (dict "Lang" .Type)) (T "codeBlock") -}}
+  {{- $hl = replace $hl `<pre tabindex="0"` (printf `<pre tabindex="0" role="region" aria-label="%s"` (htmlEscape $codeLabel)) 1 -}}
 {{- end -}}
 {{- $hl | safeHTML -}}
