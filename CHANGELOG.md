@@ -89,6 +89,12 @@ here.
   prose edge. Adjacent short stage directions (`:not(.stage-scene)`) now
   follow the same speech axis without leaking past later sections or narrowing
   full-width scene descriptions; wide screens, print and mobile are unchanged.
+- **Remark42 thread keyed on the permalink**: the widget now receives the
+  page's permalink as `url`, so the same thread shows wherever the page is
+  served from. It used to key threads on the browser's address, so a page
+  reached without `.html` (Netlify's pretty URLs), with a query string or
+  with a trailing slash showed an empty thread, and a comment posted there
+  was filed under that address.
 - **Stray comment links and Remark42 hints**: Omitted RSS `<comments>`
   elements when `remarkURL` is unset (previously pointing to a non-existent
   `#comments` anchor), and excluded `/_fonts/` webfonts compliance pages

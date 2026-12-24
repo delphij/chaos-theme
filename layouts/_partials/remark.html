@@ -22,8 +22,12 @@ in front matter (see _funcs/has-comments.html). Optional parameters:
 {{- /* The widget takes its first theme from this config, and theme-init.js has
        already synced <meta name="color-scheme"> by now. theme.js passes on later
        changes, and sends the theme again once the widget first reports its
-       height, by which time it is listening for it. */ -}}
-<script>var remark_config = { host: '{{ $host }}', site_id: '{{ $siteId }}', locale: '{{ $locale }}', no_footer: '{{ $noFooter }}', theme: (function(m){return m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light'})(document.querySelector('meta[name="color-scheme"]')?.content) };</script>
+       height, by which time it is listening for it. `url` pins the thread to
+       the permalink: without it Remark42 keys threads on location.href, so a
+       host that also serves the page under another address (Netlify's pretty
+       URLs drop `.html`; a query string or a trailing slash) shows an empty
+       thread there. */ -}}
+<script>var remark_config = { host: '{{ $host }}', site_id: '{{ $siteId }}', url: '{{ .Permalink }}', locale: '{{ $locale }}', no_footer: '{{ $noFooter }}', theme: (function(m){return m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light'})(document.querySelector('meta[name="color-scheme"]')?.content) };</script>
 <script>!function(e,n){for(var o=0;o<e.length;o++){var r=n.createElement("script"),c=".js",d=n.head||n.body;"noModule"in r?(r.type="module",c=".mjs"):r.async=!0,r.defer=!0,r.src=remark_config.host+"/web/"+e[o]+c,d.appendChild(r)}}(remark_config.components||["embed"],document);</script>
 <div id="comments"><div id="remark42"></div></div>
 {{- end }}
