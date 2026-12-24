@@ -956,6 +956,122 @@ def check_vertical_invariants(theme):
     notes.append('vertical-invariants: CSS print rules and JS pagination guards clean')
 
 
+def _extract_css_bodies(css, selector_re):
+    """Return list of brace-balanced rule bodies for every match of selector_re."""
+    bodies = []
+    for m in re.finditer(selector_re, css):
+        brace = css.find('{', m.end() - 1)
+        if brace == -1:
+            continue
+        depth = 0
+        for i in range(brace, len(css)):
+            if css[i] == '{':
+                depth += 1
+            elif css[i] == '}':
+                depth -= 1
+                if depth == 0:
+                    bodies.append(css[brace + 1:i])
+                    break
+    return bodies
+
+
+def check_css_a11y_invariants(theme):
+    """Guard CSS and templates against regressions caught in cross-browser audits.
+
+    - Any `[hidden]`-toggled component that declares a non-none `display:` must
+      also declare `&[hidden] { display: none; }` so author display rules do not
+      defeat the UA `[hidden]` stylesheet.
+    - Vertical sidebar/TOC scrollers must declare `overflow-x: hidden` (and
+      `hanging-punctuation: none` on `.toc-content`) so Safari's inherited
+      hanging punctuation cannot induce horizontal scrollbars, and keep the
+      edge-fade scrollability cue paired with hidden native scrollbars.
+    - Screen-reader-only `role="status"` live regions must explicitly declare
+      `aria-live="polite"` and `aria-atomic="true"` for consistent AT behavior.
+    """
+    main_css_path = theme / 'assets' / 'css' / 'main.css'
+    prose_css_path = theme / 'assets' / 'css' / 'prose.css'
+    if not (main_css_path.exists() and prose_css_path.exists()):
+        return
+
+    main_css = strip_comments(main_css_path.read_text(encoding='utf-8'), '.css')
+    prose_css = strip_comments(prose_css_path.read_text(encoding='utf-8'), '.css')
+
+    ok = True
+    hidden_checks = [
+        ('main.css', main_css, '.code-vars-reset', r'(?m)^\s*\.code-vars-reset\s*\{'),
+        ('main.css', main_css, '.code-vars-badge', r'(?m)^\s*\.code-vars-badge\s*\{'),
+        ('main.css', main_css, '.code-var-tooltip', r'(?m)^\s*\.code-var-tooltip\s*\{'),
+        ('main.css', main_css, '.image-lightbox-nav', r'(?m)^\s*\.image-lightbox-nav\s*\{'),
+        ('prose.css', prose_css, '> .tab-more', r'(?m)^\s*>\s*\.tab-more\s*\{'),
+    ]
+    for fname, css, label, pat in hidden_checks:
+        bodies = _extract_css_bodies(css, pat)
+        if not bodies:
+            fail('css-a11y-invariants', f'{fname}: rule block not found for {label}')
+            ok = False
+            continue
+        combined = '\n'.join(bodies)
+        declares_visible_display = bool(re.search(r'\bdisplay:\s*(?!none\b)[a-z-]+', combined))
+        # Also detect grouped display rules (e.g. `.code-copy-btn, .code-var-tooltip { display: inline-flex; }`).
+        if not declares_visible_display:
+            escaped = re.escape(label.split()[-1])
+            for m in re.finditer(r'(?m)^[^{};]*' + escaped + r'\b[^{};]*\{', css):
+                grp_bodies = _extract_css_bodies(css[m.start():], r'^' + re.escape(m.group(0)))
+                if grp_bodies and re.search(r'\bdisplay:\s*(?!none\b)[a-z-]+', grp_bodies[0]):
+                    declares_visible_display = True
+                    break
+        if declares_visible_display and not re.search(r'&\[hidden\]\s*\{[^}]*\bdisplay:\s*none\b', combined):
+            fail('css-a11y-invariants', f'{fname}: {label} sets display without &[hidden] {{ display: none; }}')
+            ok = False
+
+    side_panel_bodies = _extract_css_bodies(main_css, r'\.toc,\s*\.sidebar-card\s*\{')
+    if not side_panel_bodies or 'overflow-x: hidden' not in side_panel_bodies[0] or 'overflow-y: auto' not in side_panel_bodies[0]:
+        fail('css-a11y-invariants', 'main.css: .toc, .sidebar-card must pair overflow-y: auto with overflow-x: hidden')
+        ok = False
+
+    toc_bodies = _extract_css_bodies(main_css, r'(?m)^  \.toc-content\s*\{')
+    if not toc_bodies:
+        fail('css-a11y-invariants', 'main.css: .toc-content rule block not found')
+        ok = False
+    else:
+        tb = toc_bodies[0]
+        if 'overflow-x: hidden' not in tb or 'overflow-y: auto' not in tb:
+            fail('css-a11y-invariants', 'main.css: .toc-content must pair overflow-y: auto with overflow-x: hidden')
+            ok = False
+        if 'hanging-punctuation: none' not in tb:
+            fail('css-a11y-invariants', 'main.css: .toc-content must set hanging-punctuation: none (Safari horizontal overflow)')
+            ok = False
+
+    scroll_fade_bodies = _extract_css_bodies(main_css, r'@supports\s*\(animation-timeline:\s*scroll\(\)\)\s*\{')
+    paired_fade = [b for b in scroll_fade_bodies if '.toc-content' in b and '.sidebar-card' in b]
+    if not paired_fade:
+        fail('css-a11y-invariants', 'main.css: missing @supports (animation-timeline: scroll()) block for .toc-content/.sidebar-card')
+        ok = False
+    else:
+        fb = paired_fade[0]
+        if 'scrollbar-width: none' not in fb or not re.search(r'&::-webkit-scrollbar\s*\{[^}]*\bdisplay:\s*none\b', fb):
+            fail('css-a11y-invariants', 'main.css: scroll-fade .toc-content/.sidebar-card must hide native scrollbars')
+            ok = False
+
+    layouts = theme / 'layouts'
+    if layouts.is_dir():
+        tag_re = re.compile(r'<[a-zA-Z][\w:-]*\b[^>]*>')
+        for tpl in sorted(layouts.rglob('*')):
+            if tpl.suffix not in ('.html', '.xsl'):
+                continue
+            text = tpl.read_text(encoding='utf-8', errors='replace')
+            for tm in tag_re.finditer(text):
+                tag = tm.group(0)
+                if 'sr-only' in tag and re.search(r'\brole="status"', tag):
+                    if 'aria-live="polite"' not in tag or 'aria-atomic="true"' not in tag:
+                        rel = tpl.relative_to(theme)
+                        fail('css-a11y-invariants', f'{rel}: sr-only role="status" missing aria-live="polite" or aria-atomic="true"')
+                        ok = False
+
+    if ok:
+        notes.append('css-a11y-invariants: [hidden], sidebar scroll, and live-region guards clean')
+
+
 def check_vertical_html(public):
     """Verify rendered <blockquote class="vertical"> blocks have no unparsed syntax,
     no unbound line-start-forbidden punctuation after atomic inlines, and no 1+1
@@ -1084,6 +1200,7 @@ def main():
     check_no_url_attr_i18n(theme)
     check_no_authored_inline_js(theme)
     check_vertical_invariants(theme)
+    check_css_a11y_invariants(theme)
     if content:
         if args.content is not None and not content.is_dir():
             fail('link-wrapped-punct', f'--content path is not a directory: {content}')

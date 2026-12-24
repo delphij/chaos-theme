@@ -1,0 +1,1284 @@
+#!/usr/bin/env node
+// Copyright 2026 The Hugo Authors. All rights reserved.
+// Use of this source code is governed by an Apache-2.0
+// license that can be found in the LICENSE file.
+//
+// Cross-browser regression harness for the Chaos Hugo theme.
+// Drives Google Chrome (CDP), Mozilla Firefox (WebDriver BiDi), and Safari
+// Technology Preview (W3C WebDriver) with zero npm dependencies, using Node's
+// built-in WebSocket, fetch, http, and child_process modules.
+//
+// Usage:
+//   node themes/chaos/tools/test_browser.mjs [options]
+//
+// Options:
+//   --browsers <list>    Comma-separated subset of chrome,firefox,safari
+//                        (default: all installed browsers on this host)
+//   --screenshots <dir>  Save diagnostic PNG screenshots and print PDFs
+//   --public <dir>       Test a pre-built exampleSite directory (default:
+//                        builds exampleSite + search index in tmpdir())
+//   --chrome <path>      Override Chrome/Chromium binary path
+//   --firefox <path>     Override Firefox binary path
+
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const THEME_ROOT = resolve(__dirname, '..');
+const EXAMPLE_SITE_DIR = join(THEME_ROOT, 'exampleSite');
+const BUILD_INDEX_SCRIPT = join(__dirname, 'build_search_index.py');
+const SAFARIDRIVER_STP = '/Applications/Safari Technology Preview.app/Contents/MacOS/safaridriver';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.xsl': 'application/xml; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function parseArgs(argv) {
+  const opts = { browsers: null, screenshots: null, publicDir: null, chrome: '', firefox: '' };
+  for (let i = 2; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--browsers' && argv[i + 1]) opts.browsers = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
+    else if (a === '--screenshots' && argv[i + 1]) opts.screenshots = resolve(argv[++i]);
+    else if (a === '--public' && argv[i + 1]) opts.publicDir = resolve(argv[++i]);
+    else if (a === '--chrome' && argv[i + 1]) opts.chrome = argv[++i];
+    else if (a === '--firefox' && argv[i + 1]) opts.firefox = argv[++i];
+    else if (a === '--help' || a === '-h') {
+      console.log('Usage: node themes/chaos/tools/test_browser.mjs [--browsers chrome,firefox,safari] [--screenshots dir] [--public dir] [--chrome path] [--firefox path]');
+      process.exit(0);
+    } else {
+      throw new Error(`Unknown option: ${a}`);
+    }
+  }
+  return opts;
+}
+
+function findInPath(names) {
+  const dirs = (process.env.PATH || '').split(delimiter).filter(Boolean);
+  for (const name of names) {
+    for (const dir of dirs) {
+      const candidate = join(dir, name);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
+function findChrome(explicit) {
+  for (const c of [
+    explicit,
+    process.env.CHROME_BIN,
+    process.env.GOOGLE_CHROME_BIN,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  ]) {
+    if (c && existsSync(c)) return c;
+  }
+  return findInPath(['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']);
+}
+
+function findFirefox(explicit) {
+  for (const c of [
+    explicit,
+    process.env.FIREFOX_BIN,
+    '/Applications/Firefox.app/Contents/MacOS/firefox',
+  ]) {
+    if (c && existsSync(c)) return c;
+  }
+  return findInPath(['firefox']);
+}
+
+function runProcess(cmd, args, opts = {}) {
+  return new Promise((res, rej) => {
+    const child = spawn(cmd, args, { stdio: 'inherit', ...opts });
+    child.on('error', rej);
+    child.on('close', (code) => {
+      if (code === 0) res();
+      else rej(new Error(`${cmd} exited with code ${code}`));
+    });
+  });
+}
+
+function getFreePort() {
+  return new Promise((res, rej) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => res(port));
+    });
+    s.on('error', rej);
+  });
+}
+
+function startStaticServer(rootDir, port = 0) {
+  const root = resolve(rootDir);
+  return new Promise((res, rej) => {
+    const server = createServer((req, resp) => {
+      try {
+        const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+        let filePath = join(root, urlPath);
+        if (filePath !== root && !filePath.startsWith(root + sep)) {
+          resp.writeHead(403);
+          resp.end('Forbidden');
+          return;
+        }
+        if (existsSync(filePath) && statSync(filePath).isDirectory()) {
+          filePath = join(filePath, 'index.html');
+        }
+        if (!existsSync(filePath)) {
+          if (urlPath === '/favicon.ico') {
+            resp.writeHead(204);
+            resp.end();
+            return;
+          }
+          resp.writeHead(404, { 'Content-Type': 'text/plain' });
+          resp.end(`Not found: ${urlPath}`);
+          return;
+        }
+        const ext = extname(filePath).toLowerCase();
+        resp.writeHead(200, {
+          'Content-Type': MIME[ext] || 'application/octet-stream',
+          'Cache-Control': 'no-cache',
+        });
+        createReadStream(filePath).pipe(resp);
+      } catch (err) {
+        resp.writeHead(500);
+        resp.end(err.message);
+      }
+    });
+    server.listen(port, '127.0.0.1', () => {
+      const addr = server.address();
+      res({ server, port: addr.port, origin: `http://127.0.0.1:${addr.port}` });
+    });
+    server.on('error', rej);
+  });
+}
+
+// Shared JSON-RPC WebSocket client for CDP and WebDriver BiDi.
+async function openJsonRpc(wsUrl, onEvent) {
+  const ws = new WebSocket(wsUrl);
+  await new Promise((ok, err) => {
+    ws.addEventListener('open', ok, { once: true });
+    ws.addEventListener('error', err, { once: true });
+  });
+  let seq = 0;
+  const pending = new Map();
+  ws.addEventListener('message', (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { ok, err } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.type === 'error') err(new Error(`${msg.error}: ${msg.message}`));
+      else if (msg.error) err(new Error(msg.error.message));
+      else ok(msg.result);
+      return;
+    }
+    onEvent?.(msg);
+  });
+  const send = (method, params = {}) => new Promise((ok, err) => {
+    const id = ++seq;
+    pending.set(id, { ok, err });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+  return { ws, send };
+}
+
+// ---------------------------------------------------------------------------
+// Driver 1: Google Chrome via CDP
+// ---------------------------------------------------------------------------
+async function createChromeDriver(bin) {
+  const userDataDir = await mkdtemp(join(tmpdir(), 'chaos-chrome-'));
+  const proc = spawn(bin, [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-extensions',
+    '--disable-background-networking',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${userDataDir}`,
+    'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+
+  const port = await new Promise((res, rej) => {
+    let stderr = '';
+    const timer = setTimeout(() => rej(new Error(`Chrome startup timeout: ${stderr}`)), 15000);
+    proc.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+      const m = stderr.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
+      if (m) {
+        clearTimeout(timer);
+        res(Number(m[1]));
+      }
+    });
+    proc.on('exit', (code) => {
+      clearTimeout(timer);
+      rej(new Error(`Chrome exited early (${code}): ${stderr}`));
+    });
+  });
+
+  const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const pageTarget = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+  if (!pageTarget) throw new Error('Chrome page target not found');
+
+  const errors = [];
+  const loadWaiters = [];
+  const { ws, send } = await openJsonRpc(pageTarget.webSocketDebuggerUrl, (msg) => {
+    if (msg.method === 'Runtime.exceptionThrown') {
+      const desc = msg.params?.exceptionDetails?.exception?.description || msg.params?.exceptionDetails?.text;
+      errors.push(`exception: ${desc}`);
+    } else if (msg.method === 'Runtime.consoleAPICalled' && msg.params?.type === 'error') {
+      const txt = (msg.params.args || []).map((a) => a.value ?? a.description ?? a.type).join(' ');
+      errors.push(`console.error: ${txt}`);
+    } else if (msg.method === 'Page.loadEventFired') {
+      while (loadWaiters.length) loadWaiters.shift()();
+    }
+  });
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+
+  const waitLoad = (timeoutMs = 15000) => new Promise((res) => {
+    const t = setTimeout(res, timeoutMs);
+    loadWaiters.push(() => { clearTimeout(t); res(); });
+  });
+
+  return {
+    name: 'chrome',
+    errors,
+    clearErrors() { errors.length = 0; },
+    async setViewport(width, height) {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile: width < 768,
+      });
+    },
+    async setMedia({ media, colorScheme } = {}) {
+      const params = {};
+      if (media !== undefined) params.media = media;
+      if (colorScheme) params.features = [{ name: 'prefers-color-scheme', value: colorScheme }];
+      await send('Emulation.setEmulatedMedia', params);
+    },
+    async navigate(url) {
+      const loaded = waitLoad();
+      await send('Page.navigate', { url });
+      await loaded;
+      await sleep(250);
+    },
+    async evalJSON(body) {
+      const res = await send('Runtime.evaluate', {
+        expression: `(async () => JSON.stringify(await (async () => { ${body} })()))()`,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      if (res.exceptionDetails) {
+        throw new Error(`Chrome eval error: ${res.exceptionDetails.exception?.description || res.exceptionDetails.text}`);
+      }
+      return res.result?.value === undefined ? undefined : JSON.parse(res.result.value);
+    },
+    async screenshot(filePath, { fullPage = false } = {}) {
+      const { data } = await send('Page.captureScreenshot', {
+        format: 'png',
+        ...(fullPage ? { captureBeyondViewport: true } : {}),
+      });
+      await writeFile(filePath, Buffer.from(data, 'base64'));
+    },
+    async printToPDF(filePath) {
+      const { data } = await send('Page.printToPDF', {
+        printBackground: true,
+        preferCSSPageSize: true,
+      });
+      await writeFile(filePath, Buffer.from(data, 'base64'));
+    },
+    async close() {
+      try { ws.close(); } catch {}
+      proc.kill('SIGTERM');
+      await sleep(300);
+      await rm(userDataDir, { recursive: true, force: true }).catch(() => {});
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Driver 2: Mozilla Firefox via built-in WebDriver BiDi
+// ---------------------------------------------------------------------------
+async function createFirefoxDriver(bin) {
+  const profileDir = await mkdtemp(join(tmpdir(), 'chaos-ff-'));
+  const proc = spawn(bin, [
+    '--headless',
+    '--no-remote',
+    '--remote-debugging-port=0',
+    '--profile',
+    profileDir,
+    'about:blank',
+  ], {
+    stdio: ['ignore', 'ignore', 'pipe'],
+    env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' },
+  });
+
+  const wsUrl = await new Promise((res, rej) => {
+    let stderr = '';
+    const timer = setTimeout(() => rej(new Error(`Firefox startup timeout: ${stderr}`)), 20000);
+    proc.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+      const m = stderr.match(/WebDriver BiDi listening on (ws:\/\/127\.0\.0\.1:\d+)/);
+      if (m) {
+        clearTimeout(timer);
+        res(`${m[1]}/session`);
+      }
+    });
+    proc.on('exit', (code) => {
+      clearTimeout(timer);
+      rej(new Error(`Firefox exited early (${code}): ${stderr}`));
+    });
+  });
+
+  const errors = [];
+  const { ws, send } = await openJsonRpc(wsUrl, (msg) => {
+    if (msg.method === 'log.entryAdded' && msg.params?.level === 'error') {
+      errors.push(`${msg.params.type}: ${msg.params.text}`);
+    }
+  });
+
+  await send('session.new', { capabilities: {} });
+  const { context } = await send('browsingContext.create', { type: 'tab' });
+  await send('session.subscribe', { events: ['log.entryAdded'] });
+
+  return {
+    name: 'firefox',
+    errors,
+    clearErrors() { errors.length = 0; },
+    async setViewport(width, height) {
+      await send('browsingContext.setViewport', { context, viewport: { width, height } });
+    },
+    async setMedia() {
+      // Driven via localStorage 'theme-mode' + reload (exercises theme-init.js).
+    },
+    async navigate(url) {
+      await send('browsingContext.navigate', { context, url, wait: 'complete' });
+      await sleep(300);
+    },
+    async evalJSON(body) {
+      const res = await send('script.evaluate', {
+        expression: `(async () => JSON.stringify(await (async () => { ${body} })()))()`,
+        target: { context },
+        awaitPromise: true,
+        resultOwnership: 'none',
+      });
+      if (res.type === 'exception') {
+        throw new Error(`Firefox eval error: ${res.exceptionDetails?.text || JSON.stringify(res.exceptionDetails)}`);
+      }
+      const val = res.result?.value;
+      return val === undefined ? undefined : JSON.parse(val);
+    },
+    async screenshot(filePath, { fullPage = false } = {}) {
+      let data;
+      if (fullPage) {
+        try {
+          ({ data } = await send('browsingContext.captureScreenshot', { context, origin: 'document' }));
+        } catch {
+          ({ data } = await send('browsingContext.captureScreenshot', { context }));
+        }
+      } else {
+        ({ data } = await send('browsingContext.captureScreenshot', { context }));
+      }
+      await writeFile(filePath, Buffer.from(data, 'base64'));
+    },
+    async printToPDF(filePath) {
+      const { data } = await send('browsingContext.print', { context, background: true });
+      await writeFile(filePath, Buffer.from(data, 'base64'));
+    },
+    async close() {
+      try { await send('session.end', {}); } catch {}
+      try { ws.close(); } catch {}
+      proc.kill('SIGTERM');
+      await sleep(400);
+      await rm(profileDir, { recursive: true, force: true }).catch(() => {});
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Driver 3: Safari Technology Preview via W3C WebDriver
+// ---------------------------------------------------------------------------
+async function createSafariDriver(bin) {
+  const port = await getFreePort();
+  const proc = spawn(bin, ['--port', String(port)], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let driverStderr = '';
+  proc.stderr.on('data', (d) => { driverStderr += d.toString(); });
+
+  const base = `http://127.0.0.1:${port}`;
+  const deadline = Date.now() + 10000;
+  let ready = false;
+  while (Date.now() < deadline) {
+    try {
+      if ((await fetch(`${base}/status`)).ok) { ready = true; break; }
+    } catch {}
+    await sleep(150);
+  }
+  if (!ready) {
+    proc.kill('SIGTERM');
+    throw new Error(`safaridriver did not start: ${driverStderr}`);
+  }
+
+  const wd = async (method, path, body) => {
+    const r = await fetch(`${base}${path}`, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const json = await r.json();
+    if (!r.ok || (json.value && json.value.error)) {
+      const err = json.value?.error || r.status;
+      const msg = json.value?.message || JSON.stringify(json.value);
+      throw new Error(`Safari WebDriver ${method} ${path} failed (${err}): ${msg}`);
+    }
+    return json.value;
+  };
+
+  let sessionId = null;
+  try {
+    const created = await wd('POST', '/session', {
+      capabilities: { alwaysMatch: { browserName: 'Safari Technology Preview' } },
+    });
+    sessionId = created.sessionId;
+  } catch (err) {
+    proc.kill('SIGTERM');
+    throw err;
+  }
+
+  const errors = [];
+  const collectPageErrors = async () => {
+    try {
+      const list = await wd('POST', `/session/${sessionId}/execute/sync`, {
+        script: 'return JSON.stringify(window.__chaosErrors || []);',
+        args: [],
+      });
+      for (const e of JSON.parse(list)) errors.push(e);
+    } catch {}
+  };
+  const installErrorHook = async () => {
+    try {
+      await wd('POST', `/session/${sessionId}/execute/sync`, {
+        script: `if (!window.__chaosErrHooked) {
+          window.__chaosErrHooked = true;
+          window.__chaosErrors = [];
+          window.addEventListener('error', (e) => window.__chaosErrors.push('error: ' + (e.message || e.type)));
+          window.addEventListener('unhandledrejection', (e) => window.__chaosErrors.push('rejection: ' + String(e.reason)));
+        }`,
+        args: [],
+      });
+    } catch {}
+  };
+
+  return {
+    name: 'safari',
+    errors,
+    clearErrors() { errors.length = 0; },
+    async setViewport(width, height) {
+      await wd('POST', `/session/${sessionId}/window/rect`, { width, height });
+      await sleep(150);
+    },
+    async setMedia() {
+      // Driven via localStorage 'theme-mode' + reload.
+    },
+    async navigate(url) {
+      await wd('POST', `/session/${sessionId}/url`, { url });
+      await sleep(300);
+      await installErrorHook();
+    },
+    async evalJSON(body) {
+      const raw = await wd('POST', `/session/${sessionId}/execute/async`, {
+        script: `const done = arguments[arguments.length - 1];
+          (async () => {
+            try {
+              const out = await (async () => { ${body} })();
+              done({ ok: true, value: out === undefined ? null : JSON.stringify(out), undef: out === undefined });
+            } catch (e) {
+              done({ ok: false, error: (e && e.stack) ? e.stack : String(e) });
+            }
+          })();`,
+        args: [],
+      });
+      await collectPageErrors();
+      if (!raw.ok) throw new Error(`Safari eval error: ${raw.error}`);
+      return raw.undef ? undefined : JSON.parse(raw.value);
+    },
+    async screenshot(filePath) {
+      const b64 = await wd('GET', `/session/${sessionId}/screenshot`);
+      await writeFile(filePath, Buffer.from(b64, 'base64'));
+    },
+    async printToPDF() {
+      // Safari Technology Preview safaridriver does not implement POST /print.
+    },
+    async close() {
+      try { if (sessionId) await wd('DELETE', `/session/${sessionId}`); } catch {}
+      proc.kill('SIGTERM');
+      await sleep(300);
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Shared Suite
+// ---------------------------------------------------------------------------
+const PAGE_AUDIT_BODY = `
+  await document.fonts.ready;
+  const rgb = (str) => {
+    const m = (str || '').match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/);
+    return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] } : null;
+  };
+  const lum = (c) => c ? (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) : null;
+  const cs = getComputedStyle(document.body);
+  const bg = rgb(cs.backgroundColor);
+  const fg = rgb(cs.color);
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  const imgs = Array.from(document.querySelectorAll('img')).filter((i) => i.loading !== 'lazy' || i.getBoundingClientRect().top < window.innerHeight * 2);
+  const brokenImgs = imgs.filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute('src'));
+  const overflowX = document.documentElement.scrollWidth - window.innerWidth;
+  return {
+    innerWidth: window.innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    overflowX,
+    colorSchemeMeta: meta ? meta.content : null,
+    bodyBgLum: bg ? Math.round(lum(bg)) : null,
+    bodyFgLum: fg ? Math.round(lum(fg)) : null,
+    brokenImgs,
+  };
+`;
+
+async function setStoredMode(driver, origin, mode) {
+  const cur = await driver.evalJSON('return location.origin;').catch(() => '');
+  if (cur !== origin) await driver.navigate(`${origin}/`);
+  await driver.setMedia({ colorScheme: mode });
+  await driver.evalJSON(`localStorage.setItem('theme-mode', ${JSON.stringify(mode)}); return true;`);
+}
+
+async function runBrowserSuite(driver, origin, screenshotsDir) {
+  const outDir = screenshotsDir ? join(screenshotsDir, driver.name) : null;
+  if (outDir) await mkdir(outDir, { recursive: true });
+
+  const checks = [];
+  const failures = [];
+  const record = (name, ok, detail = '') => {
+    checks.push({ name, ok, detail });
+    console.log(`  [${driver.name}] ${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+    if (!ok) failures.push({ name, detail });
+  };
+  const snap = async (filename, opts) => {
+    if (outDir) await driver.screenshot(join(outDir, filename), opts);
+  };
+
+  const matrixPages = [
+    '/',
+    '/posts/specimen/',
+    '/posts/code-and-diagrams/',
+    '/posts/alerts-and-callouts/',
+    '/posts/typography-specimen/',
+    '/posts/vertical-typesetting/',
+    '/archives/',
+    '/tags/',
+  ];
+
+  // 1. Viewport x Color-Scheme matrix
+  for (const vp of [
+    { label: 'wide', w: 1440, h: 900 },
+    { label: 'narrow', w: 390, h: 844 },
+  ]) {
+    await driver.setViewport(vp.w, vp.h);
+    for (const mode of ['light', 'dark']) {
+      await setStoredMode(driver, origin, mode);
+      for (const path of matrixPages) {
+        driver.clearErrors();
+        await driver.navigate(`${origin}${path}`);
+        const a = await driver.evalJSON(PAGE_AUDIT_BODY);
+        const bgOk = mode === 'light' ? a.bodyBgLum > 200 : a.bodyBgLum < 50;
+        const ok = bgOk && a.colorSchemeMeta === mode && a.overflowX <= 1 && a.brokenImgs.length === 0 && driver.errors.length === 0;
+        record(
+          `matrix:${vp.label}:${mode}:${path}`,
+          ok,
+          `iw=${a.innerWidth} sw=${a.scrollWidth} bg=${a.bodyBgLum} fg=${a.bodyFgLum} meta=${a.colorSchemeMeta}${a.brokenImgs.length ? ` brokenImgs=${a.brokenImgs}` : ''}${driver.errors.length ? ` errs=${driver.errors.join(' | ')}` : ''}`
+        );
+        if (path === '/') await snap(`home-${vp.label}-${mode}.png`);
+        if (path === '/posts/specimen/') await snap(`specimen-${vp.label}-${mode}.png`);
+        if (path === '/posts/code-and-diagrams/' && vp.label === 'wide' && outDir) {
+          await driver.evalJSON(`document.querySelector('.code-vars-panel')?.scrollIntoView({ block: 'start', behavior: 'instant' }); return true;`);
+          await sleep(250);
+          await snap(`code-${vp.label}-${mode}.png`);
+        }
+      }
+    }
+  }
+
+  // 2. XSLT feed & sitemap
+  await driver.setViewport(1440, 900);
+  await setStoredMode(driver, origin, 'light');
+  driver.clearErrors();
+  await driver.navigate(`${origin}/atom.xml`);
+  await sleep(500);
+  const feedCheck = await driver.evalJSON(`
+    const entries = document.querySelectorAll('.feed-entries article').length;
+    const status = document.getElementById('feedCopyStatus');
+    const preIssues = [];
+    for (const pre of document.querySelectorAll('.feed-entry-content .highlight pre')) {
+      if (pre.scrollWidth <= pre.clientWidth && (pre.hasAttribute('tabindex') || pre.getAttribute('role') === 'region' || pre.hasAttribute('aria-label'))) {
+        preIssues.push(pre.textContent.slice(0, 20));
+      }
+    }
+    return {
+      entries,
+      statusLive: status?.getAttribute('aria-live'),
+      statusAtomic: status?.getAttribute('aria-atomic'),
+      preIssues,
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  `);
+  record(
+    'xsl:feed-light',
+    feedCheck.entries > 0 && feedCheck.statusLive === 'polite' && feedCheck.statusAtomic === 'true' && feedCheck.preIssues.length === 0 && feedCheck.overflowX <= 1 && driver.errors.length === 0,
+    JSON.stringify({ ...feedCheck, errs: driver.errors })
+  );
+  await snap('feed-xsl-wide-light.png');
+
+  await setStoredMode(driver, origin, 'dark');
+  driver.clearErrors();
+  await driver.navigate(`${origin}/sitemap.xml`);
+  await sleep(500);
+  if (driver.name === 'chrome') {
+    record('xsl:sitemap-dark', driver.errors.length === 0, `raw XSLT skipped (Chrome uses static companions); errs=${driver.errors.join(' | ')}`);
+  } else {
+    const sitemapCheck = await driver.evalJSON(`
+      const rows = document.querySelectorAll('#sitemapTbody tr[data-type]').length;
+      const initialCount = Number(document.getElementById('visibleCount')?.textContent);
+      const postPill = document.querySelector('.stat-pill[data-filter="post"]');
+      postPill?.click();
+      const afterToggleCount = Number(document.getElementById('visibleCount')?.textContent);
+      const afterPressed = postPill?.getAttribute('aria-pressed');
+      postPill?.click();
+      document.querySelector('#thPath .sort-btn')?.click();
+      const pathSort = document.getElementById('thPath')?.getAttribute('aria-sort');
+      return {
+        rows, initialCount, afterToggleCount, afterPressed, pathSort,
+        meta: document.querySelector('meta[name="color-scheme"]')?.content,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    `);
+    record(
+      'xsl:sitemap-dark',
+      sitemapCheck.rows > 0 && sitemapCheck.afterToggleCount < sitemapCheck.initialCount && sitemapCheck.afterPressed === 'false' && sitemapCheck.pathSort === 'ascending' && sitemapCheck.meta === 'dark' && sitemapCheck.overflowX <= 1 && driver.errors.length === 0,
+      JSON.stringify({ ...sitemapCheck, errs: driver.errors })
+    );
+    await snap('sitemap-xsl-wide-dark.png');
+  }
+
+  // 3. Theme toggle cycle & search
+  driver.clearErrors();
+  await setStoredMode(driver, origin, 'light');
+  await driver.navigate(`${origin}/`);
+  const cycle = await driver.evalJSON(`
+    const btn = document.getElementById('themeToggle');
+    const state = () => ({ stored: localStorage.getItem('theme-mode'), bg: getComputedStyle(document.body).backgroundColor });
+    const states = [state()];
+    for (let i = 0; i < 3; i++) { btn.click(); states.push(state()); }
+    return states;
+  `);
+  record('feature:theme-toggle-cycle', new Set(cycle.map((s) => s.bg)).size >= 2, JSON.stringify(cycle));
+
+  driver.clearErrors();
+  const searchRes = await driver.evalJSON(`
+    document.getElementById('searchToggle')?.click();
+    const dlg = document.getElementById('searchDialog');
+    const input = document.getElementById('searchInput');
+    const open = dlg?.open;
+    input.value = 'Chaos';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const deadline = Date.now() + 4000;
+    while (Date.now() < deadline && document.querySelectorAll('#searchResults .search-item-link').length === 0) {
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    const count = document.querySelectorAll('#searchResults .search-item-link').length;
+    dlg.close();
+    return { open, count, closed: !dlg.open };
+  `);
+  record('feature:search', searchRes.open && searchRes.count > 0 && searchRes.closed && driver.errors.length === 0, JSON.stringify({ ...searchRes, errs: driver.errors }));
+
+  // 4. Code blocks, code_vars, Mermaid (light & dark), and TOC zero horizontal overflow
+  await setStoredMode(driver, origin, 'light');
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/code-and-diagrams/`);
+  await sleep(900);
+  const codeLight = await driver.evalJSON(`
+    const blocks = Array.from(document.querySelectorAll('.highlight'));
+    const missingCopy = blocks.filter((b) => !b.querySelector('.code-copy-btn')).length;
+    const preIssues = [];
+    for (const b of blocks) {
+      const pre = b.querySelector('.lntable .lntd:last-child pre') || b.querySelector('pre');
+      if (!pre) continue;
+      const overflows = pre.scrollWidth > pre.clientWidth;
+      const hasTi = pre.hasAttribute('tabindex');
+      const role = pre.getAttribute('role');
+      const label = pre.getAttribute('aria-label');
+      if (!overflows && (hasTi || role === 'region' || label)) preIssues.push({ type: 'orphan', hasTi, role, label });
+      if (overflows && (!hasTi || role !== 'region' || !label)) preIssues.push({ type: 'missing', hasTi, role, label });
+    }
+    const panel = document.querySelector('.code-vars-panel');
+    const panelVisible = panel ? !panel.hidden : false;
+    const resetBtn = panel?.querySelector('.code-vars-reset');
+    const badgeEl = document.querySelector('.code-vars-badge');
+    const resetHiddenInitially = resetBtn ? getComputedStyle(resetBtn).display === 'none' : true;
+    const badgeHiddenInitially = badgeEl ? getComputedStyle(badgeEl).display === 'none' : true;
+    let varUpdated = false;
+    let queryUpdated = false;
+    let resetShownAfterEdit = false;
+    let badgeShownAfterEdit = false;
+    const firstInput = panel?.querySelector('input');
+    if (firstInput) {
+      const newVal = firstInput.value + '-test';
+      firstInput.value = newVal;
+      firstInput.dispatchEvent(new Event('input', { bubbles: true }));
+      firstInput.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 150));
+      varUpdated = Array.from(document.querySelectorAll('var.code-var')).some((v) => v.textContent.includes(newVal));
+      queryUpdated = location.search.includes(encodeURIComponent(newVal)) || location.search.includes(newVal);
+      resetShownAfterEdit = resetBtn ? getComputedStyle(resetBtn).display !== 'none' : false;
+      badgeShownAfterEdit = Array.from(document.querySelectorAll('.code-vars-badge')).some((b) => getComputedStyle(b).display !== 'none');
+    }
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline && document.querySelectorAll('pre.mermaid svg').length === 0 && document.querySelectorAll('pre.mermaid').length > 0) {
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    const mermaids = Array.from(document.querySelectorAll('pre.mermaid')).map((m) => {
+      const r = m.querySelector('svg')?.getBoundingClientRect();
+      return { hasSvg: !!r, w: Math.round(r?.width || 0), h: Math.round(r?.height || 0), err: m.textContent.includes('Syntax error') };
+    });
+    return { blocks: blocks.length, missingCopy, preIssues, panelVisible, resetHiddenInitially, badgeHiddenInitially, resetShownAfterEdit, badgeShownAfterEdit, varUpdated, queryUpdated, mermaids };
+  `);
+  record(
+    'feature:code-vars-mermaid-light',
+    codeLight.blocks > 0 && codeLight.missingCopy === 0 && codeLight.preIssues.length === 0
+      && codeLight.panelVisible && codeLight.resetHiddenInitially && codeLight.badgeHiddenInitially
+      && codeLight.resetShownAfterEdit && codeLight.badgeShownAfterEdit
+      && codeLight.varUpdated && codeLight.queryUpdated
+      && codeLight.mermaids.every((m) => m.hasSvg && m.w > 0 && m.h > 0 && !m.err)
+      && driver.errors.length === 0,
+    JSON.stringify({ ...codeLight, errs: driver.errors })
+  );
+
+  const mermaidDark = await driver.evalJSON(`
+    const btn = document.getElementById('themeToggle');
+    for (let i = 0; i < 3; i++) {
+      if (document.querySelector('meta[name="color-scheme"]')?.content === 'dark') break;
+      btn.click();
+    }
+    await new Promise((r) => setTimeout(r, 700));
+    document.querySelector('pre.mermaid')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await new Promise((r) => setTimeout(r, 250));
+    const toc = document.querySelector('.toc-content');
+    return {
+      mode: document.querySelector('meta[name="color-scheme"]')?.content,
+      count: document.querySelectorAll('pre.mermaid svg').length,
+      tocOverflowX: toc ? toc.scrollWidth - toc.clientWidth : 0,
+    };
+  `);
+  record(
+    'feature:mermaid-dark-and-toc-no-overflow',
+    mermaidDark.mode === 'dark' && mermaidDark.count > 0 && mermaidDark.tocOverflowX <= 1,
+    JSON.stringify(mermaidDark)
+  );
+  await snap('mermaid-wide-dark.png');
+
+  // 5. Narrow-screen mobile menu, modal TOC, focus handoff, and SEARCH_OPEN_EVENT
+  await driver.setViewport(390, 844);
+  await setStoredMode(driver, origin, 'dark');
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/code-and-diagrams/`);
+  const overlay1 = await driver.evalJSON(`
+    const menuBtn = document.getElementById('menuToggle');
+    const nav = document.getElementById('mainNav');
+    menuBtn.click();
+    const menuOpened = nav.classList.contains('menu-open') && menuBtn.getAttribute('aria-expanded') === 'true';
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const menuClosedEsc = !nav.classList.contains('menu-open');
+    const tocBtn = document.getElementById('tocToggle');
+    const toc = document.getElementById('tableOfContents');
+    const article = document.querySelector('article.post');
+    tocBtn.click();
+    const tocOpened = toc.classList.contains('toc-open') && toc.getAttribute('role') === 'dialog' && toc.getAttribute('aria-modal') === 'true' && article.inert === true;
+    return { menuOpened, menuClosedEsc, tocOpened };
+  `);
+  if (outDir) { await sleep(400); await snap('code-narrow-toc-open-dark.png'); }
+  const overlay2 = await driver.evalJSON(`
+    const tocBtn = document.getElementById('tocToggle');
+    const toc = document.getElementById('tableOfContents');
+    const article = document.querySelector('article.post');
+    toc.querySelector('a[href^="#"]')?.click();
+    const closedByLink = !toc.classList.contains('toc-open') && !toc.hasAttribute('role') && !toc.hasAttribute('aria-modal') && article.inert === false;
+    const didNotStealFocus = document.activeElement !== tocBtn;
+    tocBtn.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+    const searchDlg = document.getElementById('searchDialog');
+    const closedBySearch = !toc.classList.contains('toc-open') && article.inert === false;
+    const searchOpened = !!searchDlg?.open;
+    searchDlg?.close();
+    return { closedByLink, didNotStealFocus, closedBySearch, searchOpened };
+  `);
+  record(
+    'feature:narrow-menu-toc-search-handoff',
+    overlay1.menuOpened && overlay1.menuClosedEsc && overlay1.tocOpened && overlay2.closedByLink && overlay2.didNotStealFocus && overlay2.closedBySearch && overlay2.searchOpened && driver.errors.length === 0,
+    JSON.stringify({ ...overlay1, ...overlay2, errs: driver.errors })
+  );
+
+  // 6. Tabs sync & panel tabindex
+  await driver.setViewport(1440, 900);
+  await setStoredMode(driver, origin, 'light');
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/alerts-and-callouts/`);
+  const tabsRes = await driver.evalJSON(`
+    const groups = Array.from(document.querySelectorAll('.tabs'));
+    const codePanelWithTabindex = Array.from(document.querySelectorAll('.tab-panel:not([hidden])')).filter((p) => p.querySelector('.code-copy-btn') && p.hasAttribute('tabindex')).length;
+    const sig = (g) => Array.from(g.querySelectorAll(':scope > .tab-bar .tab-btn')).map((b) => b.textContent.trim()).sort().join('|');
+    let syncedOk = false;
+    for (let i = 0; i < groups.length; i++) {
+      const matchIdx = groups.findIndex((g, j) => j > i && sig(g) === sig(groups[i]));
+      if (matchIdx !== -1) {
+        const btnsA = groups[i].querySelectorAll(':scope > .tab-bar .tab-btn');
+        const btnsB = groups[matchIdx].querySelectorAll(':scope > .tab-bar .tab-btn');
+        btnsA[1].click();
+        const label = btnsA[1].textContent.trim();
+        const activeB = Array.from(btnsB).find((b) => b.getAttribute('aria-selected') === 'true');
+        syncedOk = btnsA[1].getAttribute('aria-selected') === 'true' && activeB?.textContent.trim() === label;
+        break;
+      }
+    }
+    return { groupCount: groups.length, codePanelWithTabindex, syncedOk };
+  `);
+  record('feature:tabs-sync-and-tabindex', tabsRes.groupCount >= 2 && tabsRes.codePanelWithTabindex === 0 && tabsRes.syncedOk && driver.errors.length === 0, JSON.stringify({ ...tabsRes, errs: driver.errors }));
+
+  // 7. Footnote popover
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/typography-specimen/`);
+  const popRes = await driver.evalJSON(`
+    const ref = document.querySelector('a.footnote-ref[href^="#"]');
+    ref.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await new Promise((r) => setTimeout(r, 150));
+    ref.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+    ref.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+    ref.click();
+    const pop = document.querySelector('.footnote-popover');
+    const opened = pop?.matches(':popover-open');
+    const r = pop?.getBoundingClientRect();
+    const inBounds = r ? (r.left >= -1 && r.right <= window.innerWidth + 1) : false;
+    ref.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+    pop?.hidePopover();
+    ref.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+    await new Promise((r) => setTimeout(r, 80));
+    ref.click();
+    return { opened, inBounds, closedAfterSecond: !pop?.matches(':popover-open') };
+  `);
+  record('feature:footnote-popover', popRes.opened && popRes.inBounds && popRes.closedAfterSecond && driver.errors.length === 0, JSON.stringify({ ...popRes, errs: driver.errors }));
+
+  // 8. Lightbox
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/specimen/`);
+  const lbRes = await driver.evalJSON(`
+    const a = document.querySelector('a[data-lightbox="true"]');
+    if (!a) return { found: false };
+    a.scrollIntoView({ block: 'center', behavior: 'instant' });
+    a.click();
+    await new Promise((r) => setTimeout(r, 200));
+    const dlg = document.querySelector('dialog.image-lightbox');
+    const open = !!dlg?.open;
+    dlg?.querySelector('button[command="close"], .image-lightbox-btn:last-child')?.click();
+    await new Promise((r) => setTimeout(r, 150));
+    return { found: true, open, closed: !dlg?.open };
+  `);
+  record('feature:lightbox', lbRes.found && lbRes.open && lbRes.closed && driver.errors.length === 0, JSON.stringify({ ...lbRes, errs: driver.errors }));
+
+  // 9. Vertical typesetting
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/vertical-typesetting/`);
+  await sleep(400);
+  const vertRes = await driver.evalJSON(`
+    await document.fonts.ready;
+    const sheets = Array.from(document.querySelectorAll('.vertical-stage > .vertical'));
+    const failures = [];
+    for (let i = 0; i < sheets.length; i++) {
+      const s = sheets[i];
+      if (s.scrollWidth > s.clientWidth + 1) failures.push(\`sheet \${i + 1} overflow\`);
+      const sr = s.getBoundingClientRect();
+      for (const el of s.querySelectorAll('.pangpi-text')) {
+        const nr = el.getBoundingClientRect();
+        if (nr.right > sr.right + 2 || nr.left < sr.left - 2) failures.push(\`sheet \${i + 1} note out of bounds\`);
+      }
+    }
+    return { count: sheets.length, failures };
+  `);
+  record('feature:vertical-typesetting', vertRes.count > 0 && vertRes.failures.length === 0 && driver.errors.length === 0, JSON.stringify({ ...vertRes, errs: driver.errors }));
+  if (outDir && driver.name !== 'safari') await driver.printToPDF(join(outDir, 'vertical-print.pdf'));
+
+  // 10. Print footnotes lifecycle & Chrome print-media styles from dark mode
+  await setStoredMode(driver, origin, 'dark');
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/typography-specimen/`);
+  await sleep(300);
+  const printRes = await driver.evalJSON(`
+    window.dispatchEvent(new Event('beforeprint'));
+    const refs = document.querySelectorAll('.print-note-ref').length;
+    const list = document.querySelectorAll('#print-references li').length;
+    window.dispatchEvent(new Event('afterprint'));
+    return { refs, list, restored: document.querySelectorAll('.print-note-ref').length === 0 };
+  `);
+  record('feature:print-footnotes-lifecycle', printRes.refs > 0 && printRes.list > 0 && printRes.restored && driver.errors.length === 0, JSON.stringify({ ...printRes, errs: driver.errors }));
+
+  if (driver.name === 'chrome') {
+    await driver.setMedia({ media: 'print', colorScheme: 'dark' });
+    await sleep(250);
+    const ps = await driver.evalJSON(`
+      const lum = (s) => {
+        const m = (s || '').match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+        return m ? Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) : null;
+      };
+      const disp = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).display : 'missing'; };
+      const contain = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).contain : 'missing'; };
+      const cs = getComputedStyle(document.body);
+      return {
+        bodyBgLum: lum(cs.backgroundColor),
+        bodyFgLum: lum(cs.color),
+        nav: disp('.site-nav'),
+        toc: disp('.toc-wrapper'),
+        share: disp('.post-share'),
+        copyBtn: disp('.code-copy-btn'),
+        alertContain: contain('.alert'),
+      };
+    `);
+    const ok = ps.bodyBgLum > 220 && ps.bodyFgLum < 80
+      && ps.nav === 'none'
+      && (ps.toc === 'none' || ps.toc === 'missing')
+      && (ps.share === 'none' || ps.share === 'missing')
+      && (ps.copyBtn === 'none' || ps.copyBtn === 'missing')
+      && (ps.alertContain === 'none' || ps.alertContain === 'missing');
+    record('feature:print-media-styles-from-dark', ok, JSON.stringify(ps));
+    await snap('typography-print-media-chrome.png');
+    await driver.setMedia({ media: '', colorScheme: 'dark' });
+  }
+  if (outDir && driver.name !== 'safari') await driver.printToPDF(join(outDir, 'typography-print-from-dark.pdf'));
+
+  // 11. Full-page specimen audit (every section, wide dark/light & narrow light)
+  await driver.setViewport(1440, 900);
+  await setStoredMode(driver, origin, 'dark');
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/specimen/`);
+  await sleep(1000);
+  const specWide = await driver.evalJSON(`
+    await document.fonts.ready;
+    const issues = [];
+    // Wait for Mermaid SVG
+    const mDeadline = Date.now() + 5000;
+    while (Date.now() < mDeadline && document.querySelectorAll('pre.mermaid svg').length === 0 && document.querySelectorAll('pre.mermaid').length > 0) {
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    // Force all lazy images to load before inspecting
+    for (const img of document.querySelectorAll('img[loading="lazy"]')) {
+      img.loading = 'eager';
+    }
+    await Promise.all(Array.from(document.querySelectorAll('img')).map((img) => img.complete ? null : new Promise((r) => {
+      img.addEventListener('load', r, { once: true });
+      img.addEventListener('error', r, { once: true });
+      setTimeout(r, 3000);
+    })));
+    // #inline
+    for (const sel of ['kbd', 'abbr', 'cite', 'dfn', 'em.em-dot', '.color-swatch-chip', '.footnotes li']) {
+      if (!document.querySelector(sel)) issues.push(\`inline missing \${sel}\`);
+    }
+    // Horizontal ruby annotations must render non-zero <rt> height; vertical
+    // Bopomofo <rt> intentionally collapses to block-size: 0 to float off-axis.
+    const rts = Array.from(document.querySelectorAll('ruby > rt')).filter((rt) => !rt.closest('.vertical'));
+    if (!rts.length || rts.some((rt) => rt.getBoundingClientRect().height <= 0)) {
+      issues.push(\`inline ruby rt invalid (count=\${rts.length})\`);
+    }
+    // #lists
+    const topUl = document.querySelector('.post-body > ul');
+    if (!topUl || getComputedStyle(topUl).paddingLeft !== '0px') {
+      issues.push(\`lists desktop ul paddingLeft=\${topUl ? getComputedStyle(topUl).paddingLeft : 'missing'}\`);
+    }
+    if (document.querySelector('ul.cols input[type="checkbox"]')) {
+      issues.push('lists task list merged into ul.cols');
+    }
+    for (const cls of ['dl.dialogue', 'dl.bilingual']) {
+      const dl = document.querySelector(cls);
+      const dt = dl?.querySelector('dt');
+      const dd = dl?.querySelector('dd');
+      if (!dt || !dd || dd.getBoundingClientRect().left <= dt.getBoundingClientRect().left + 10) {
+        issues.push(\`lists \${cls} not 2-col on wide\`);
+      }
+    }
+    const mz = document.querySelector('.mizige-char');
+    if (!mz || mz.getBoundingClientRect().width <= 0 || mz.getBoundingClientRect().height <= 0) {
+      issues.push('lists missing visible .mizige-char');
+    }
+    // #callouts (7 alert types + overflow .tab-more popover)
+    for (const t of ['note', 'tip', 'important', 'warning', 'caution', 'historical', 'disclaimer']) {
+      if (!document.querySelector(\`.alert-\${t}\`)) issues.push(\`callouts missing .alert-\${t}\`);
+    }
+    const tabGroups = Array.from(document.querySelectorAll('.tabs'));
+    const overflowGroup = tabGroups.find((g) => g.querySelectorAll('.tab-btn').length >= 10);
+    const moreBtn = overflowGroup?.querySelector('.tab-more');
+    if (!moreBtn || moreBtn.hidden || getComputedStyle(moreBtn).display === 'none') {
+      issues.push('callouts 12-tab overflow .tab-more not visible');
+    } else {
+      moreBtn.click();
+      const menu = overflowGroup.querySelector('.tab-menu');
+      if (!menu?.matches(':popover-open')) issues.push('callouts .tab-more did not open .tab-menu popover');
+      else menu.hidePopover();
+    }
+    // #tables
+    const tableWraps = Array.from(document.querySelectorAll('.table-wrap'));
+    if (!tableWraps.length) issues.push('tables missing .table-wrap');
+    for (const w of tableWraps) {
+      if (w.getAttribute('role') !== 'region' || !w.getAttribute('aria-label') || w.getAttribute('tabindex') !== '0') {
+        issues.push('tables .table-wrap missing region/aria-label/tabindex');
+      }
+    }
+    if (!document.querySelector('table.fixed > caption')) {
+      issues.push('tables missing table.fixed > caption');
+    }
+    // #code (BOTH overflowing and non-overflowing <pre> branches!)
+    let overflowChecked = 0;
+    let nonOverflowChecked = 0;
+    for (const b of document.querySelectorAll('.highlight')) {
+      if (b.closest('[hidden]')) continue;
+      const pre = b.querySelector('.lntable .lntd:last-child pre') || b.querySelector('pre');
+      if (!pre) continue;
+      const overflows = pre.scrollWidth > pre.clientWidth;
+      const hasTi = pre.hasAttribute('tabindex');
+      const role = pre.getAttribute('role');
+      const label = pre.getAttribute('aria-label');
+      if (overflows) {
+        overflowChecked++;
+        if (!hasTi || role !== 'region' || !label) issues.push(\`code overflowing pre missing attrs (ti=\${hasTi}, role=\${role}, label=\${label})\`);
+      } else {
+        nonOverflowChecked++;
+        if (hasTi || role === 'region' || label) issues.push(\`code non-overflowing pre has orphan attrs (ti=\${hasTi}, role=\${role}, label=\${label})\`);
+      }
+    }
+    if (overflowChecked === 0) issues.push('code: zero overflowing <pre> blocks found to test region branch');
+    if (nonOverflowChecked === 0) issues.push('code: zero non-overflowing <pre> blocks found');
+    // Verify 2-column numbered blocks when present (e.g., codeWrap = false).
+    const lntable = Array.from(document.querySelectorAll('.highlight:not(.wrap) .lntable')).find((t) => {
+      if (t.closest('[hidden]') || t.getBoundingClientRect().height <= 0) return false;
+      const firstTd = t.querySelector('.lntd:first-child');
+      return firstTd && getComputedStyle(firstTd).display !== 'none';
+    });
+    if (lntable) {
+      const nums = lntable.querySelectorAll('.lntd:first-child .lnt');
+      const lines = lntable.querySelectorAll('.lntd:last-child > pre > code > .line');
+      if (nums.length && nums.length === lines.length) {
+        const dFirst = Math.abs(nums[0].getBoundingClientRect().top - lines[0].getBoundingClientRect().top);
+        const dLast = Math.abs(nums[nums.length - 1].getBoundingClientRect().top - lines[lines.length - 1].getBoundingClientRect().top);
+        if (dFirst > 4 || dLast > 4) issues.push(\`code lntable drift first=\${dFirst.toFixed(1)} last=\${dLast.toFixed(1)}\`);
+      }
+    }
+    // #math & #diagram
+    const kd = document.querySelector('.katex-display');
+    if (!kd || kd.getBoundingClientRect().height <= 0) issues.push('math missing rendered .katex-display');
+    const mSvg = document.querySelector('pre.mermaid svg');
+    if (!mSvg || mSvg.getBoundingClientRect().width <= 0) issues.push('diagram missing rendered mermaid svg');
+    // #image (broken check, dark svg-adapt vs #raw, 2-col gallery, 3-col .cols)
+    const brokenImgs = Array.from(document.querySelectorAll('img')).filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute('src'));
+    if (brokenImgs.length) issues.push(\`image broken: \${brokenImgs.join(', ')}\`);
+    const adaptSvg = document.querySelector('img.svg-adapt');
+    const rawSvg = Array.from(document.querySelectorAll('img[src$=".svg"]')).find((i) => !i.classList.contains('svg-adapt') && i.getAttribute('src')?.includes('xiantu'));
+    if (!adaptSvg || getComputedStyle(adaptSvg).filter === 'none') issues.push('image dark .svg-adapt missing invert filter');
+    if (rawSvg && getComputedStyle(rawSvg).filter !== 'none') issues.push('image dark #raw svg unexpectedly filtered');
+    const galleryP = Array.from(document.querySelectorAll('.post-body > p')).find((p) => !p.classList.contains('cols') && p.querySelectorAll('img').length >= 4);
+    if (galleryP) {
+      const gi = Array.from(galleryP.querySelectorAll('img'));
+      if (Math.abs(gi[0].getBoundingClientRect().top - gi[1].getBoundingClientRect().top) > 6) {
+        issues.push('image 2-col gallery not side-by-side on wide');
+      }
+    } else issues.push('image 2-col gallery paragraph not found');
+    const colsP = document.querySelector('.post-body > p.cols');
+    if (colsP) {
+      const ci = Array.from(colsP.querySelectorAll('img'));
+      if (ci.length < 3 || Math.abs(ci[0].getBoundingClientRect().top - ci[2].getBoundingClientRect().top) > 6) {
+        issues.push('image p.cols 3-col not side-by-side on wide');
+      }
+    } else issues.push('image p.cols paragraph not found');
+    // #embed & #vertical
+    if (!document.querySelector('.x-card')) issues.push('embed missing .x-card');
+    const vBlocks = Array.from(document.querySelectorAll('.vertical'));
+    if (!vBlocks.length) issues.push('vertical missing .vertical blocks');
+    for (let i = 0; i < vBlocks.length; i++) {
+      if (vBlocks[i].scrollWidth > vBlocks[i].clientWidth + 1) issues.push(\`vertical block \${i + 1} overflow\`);
+    }
+    return { overflowChecked, nonOverflowChecked, issues };
+  `);
+
+  if (outDir) {
+    if (driver.name === 'safari') {
+      for (const sec of ['lists', 'callouts', 'tables', 'code', 'image', 'vertical']) {
+        await driver.evalJSON(`document.getElementById(${JSON.stringify(sec)})?.scrollIntoView({ block: 'start', behavior: 'instant' }); return true;`);
+        await sleep(200);
+        await snap(`specimen-sec-${sec}-dark.png`);
+      }
+    } else {
+      await driver.evalJSON('window.scrollTo(0, 0); return true;');
+      await sleep(200);
+      await snap('specimen-full-wide-dark.png', { fullPage: true });
+    }
+  }
+
+  // Light full-page capture (Chrome & Firefox)
+  if (outDir && driver.name !== 'safari') {
+    await setStoredMode(driver, origin, 'light');
+    await driver.navigate(`${origin}/posts/specimen/`);
+    await sleep(900);
+    await driver.evalJSON(`for (const img of document.querySelectorAll('img[loading="lazy"]')) img.loading = 'eager'; await new Promise((r) => setTimeout(r, 300)); return true;`);
+    await snap('specimen-full-wide-light.png', { fullPage: true });
+  }
+
+  // Narrow (390x844) responsive layout checks on /posts/specimen/
+  driver.clearErrors();
+  await driver.setViewport(390, 844);
+  await setStoredMode(driver, origin, 'light');
+  await driver.navigate(`${origin}/posts/specimen/`);
+  await sleep(500);
+  const specNarrow = await driver.evalJSON(`
+    const issues = [];
+    if (document.documentElement.scrollWidth - window.innerWidth > 1) {
+      issues.push(\`narrow page overflow \${document.documentElement.scrollWidth}>\${window.innerWidth}\`);
+    }
+    const topUl = document.querySelector('.post-body > ul');
+    if (!topUl || parseFloat(getComputedStyle(topUl).paddingLeft) <= 0) {
+      issues.push(\`narrow ul paddingLeft=\${topUl ? getComputedStyle(topUl).paddingLeft : 'missing'}\`);
+    }
+    const bi = document.querySelector('dl.bilingual');
+    const biDt = bi?.querySelector('dt');
+    const biDd = bi?.querySelector('dd');
+    if (!biDt || !biDd || biDd.getBoundingClientRect().top < biDt.getBoundingClientRect().bottom - 2) {
+      issues.push('narrow dl.bilingual did not stack');
+    }
+    const galleryP = Array.from(document.querySelectorAll('.post-body > p')).find((p) => !p.classList.contains('cols') && p.querySelectorAll('img').length >= 4);
+    if (galleryP) {
+      const gi = Array.from(galleryP.querySelectorAll('img'));
+      if (gi[1].getBoundingClientRect().top < gi[0].getBoundingClientRect().bottom - 2) {
+        issues.push('narrow 2-col gallery did not stack');
+      }
+    }
+    return { issues };
+  `);
+  const allSpecIssues = [...specWide.issues, ...specNarrow.issues];
+  record(
+    'feature:specimen-full-audit',
+    allSpecIssues.length === 0 && driver.errors.length === 0,
+    JSON.stringify({ overflowChecked: specWide.overflowChecked, nonOverflowChecked: specWide.nonOverflowChecked, issues: allSpecIssues, errs: driver.errors })
+  );
+
+  return { browser: driver.name, checks, failures };
+}
+
+async function main() {
+  const opts = parseArgs(process.argv);
+  const chromeBin = findChrome(opts.chrome);
+  const firefoxBin = findFirefox(opts.firefox);
+  const hasSafari = existsSync(SAFARIDRIVER_STP);
+
+  const available = {
+    chrome: chromeBin,
+    firefox: firefoxBin,
+    safari: hasSafari ? SAFARIDRIVER_STP : null,
+  };
+  const targets = opts.browsers || Object.keys(available).filter((k) => Boolean(available[k]));
+  if (!targets.length) throw new Error('No supported browser found (chrome, firefox, safari TP)');
+
+  let tempSite = null;
+  let publicDir = opts.publicDir;
+  let serverPort = 0;
+
+  try {
+    if (!publicDir) {
+      serverPort = await getFreePort();
+      const baseURL = `http://127.0.0.1:${serverPort}/`;
+      tempSite = await mkdtemp(join(tmpdir(), 'chaos-example-'));
+      publicDir = tempSite;
+      console.log(`Building exampleSite into ${publicDir} (${baseURL})...`);
+      await runProcess('hugo', ['--source', EXAMPLE_SITE_DIR, '--destination', publicDir, '--baseURL', baseURL, '--gc', '--minify']);
+      await mkdir(join(publicDir, '_data', 'v1'), { recursive: true });
+      await runProcess('python3', [
+        BUILD_INDEX_SCRIPT,
+        '--content', join(EXAMPLE_SITE_DIR, 'content'),
+        '--output', join(publicDir, '_data', 'v1', 'search-index.json'),
+        '--base-url', baseURL,
+        '--hugo', 'hugo',
+        '--no-progress',
+      ], { cwd: EXAMPLE_SITE_DIR });
+    }
+
+    const srv = await startStaticServer(publicDir, serverPort);
+    console.log(`Serving exampleSite at ${srv.origin}`);
+    const summary = [];
+
+    try {
+      for (const name of targets) {
+        if (!available[name]) throw new Error(`Requested browser "${name}" is not installed/found`);
+        console.log(`\n=== ${name} ===`);
+        let driver;
+        try {
+          if (name === 'chrome') driver = await createChromeDriver(available.chrome);
+          else if (name === 'firefox') driver = await createFirefoxDriver(available.firefox);
+          else if (name === 'safari') driver = await createSafariDriver(available.safari);
+          else throw new Error(`Unknown browser: ${name}`);
+          summary.push(await runBrowserSuite(driver, srv.origin, opts.screenshots));
+        } finally {
+          if (driver) await driver.close();
+        }
+      }
+    } finally {
+      srv.server.close();
+    }
+
+    console.log('\n=== SUMMARY ===');
+    let totalFails = 0;
+    for (const s of summary) {
+      const passed = s.checks.filter((c) => c.ok).length;
+      console.log(`${s.browser}: ${passed}/${s.checks.length} passed, ${s.failures.length} failed`);
+      totalFails += s.failures.length;
+    }
+    process.exitCode = totalFails > 0 ? 1 : 0;
+  } finally {
+    if (tempSite) await rm(tempSite, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1190,8 +1190,8 @@ The theme is optimized for performance with modern best practices:
 
 The theme targets [Baseline Widely Available](https://web.dev/baseline): web
 platform features that have worked in every major engine for at least 30
-months. As of 2026 that is roughly **Chrome/Edge 122+, Firefox 124+ and
-Safari/iOS 17.4+**. The floor moves with the calendar, not with a pinned
+months. As of late 2026 that is roughly **Chrome/Edge 126+, Firefox 127+ and
+Safari/iOS 17.5+**. The floor moves with the calendar, not with a pinned
 browser list.
 
 - **Widely available features are used without fallbacks** when doing so buys
@@ -1421,9 +1421,24 @@ on a loopback port, and drives headless Chrome over the DevTools Protocol with
 Node's built-in WebSocket -- no npm packages. Chrome is found from `--chrome`,
 then `$CHROME_BIN`, then the usual macOS locations and names on `$PATH`.
 
+#### `test_browser.mjs`
+
+Runs a cross-browser regression suite against `exampleSite` (viewport ×
+light/dark matrix, XSLT feed/sitemap, search, `code_vars`, Mermaid dark
+re-render, narrow modal TOC focus handoff, tabs sync, footnote popovers,
+lightbox, vertical typesetting, and print styles) using Node's built-in
+`WebSocket` and `fetch` — no npm packages:
+
+```bash
+node themes/chaos/tools/test_browser.mjs [--browsers chrome,firefox,safari] [--screenshots dir]
+```
+
+Auto-detects installed browsers (using Safari Technology Preview's
+`safaridriver` on macOS and Firefox's built-in WebDriver BiDi).
+
 `search_harness.mjs`, `test_vertical.mjs` (a CDP vertical typesetting
-regression harness), and this script are the things here that need Node, and no
-site build should run any of them.
+regression harness), `test_browser.mjs`, and `take_screenshots.mjs` are the
+things here that need Node, and no site build should run any of them.
 
 ## Dependencies
 

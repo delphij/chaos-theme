@@ -192,7 +192,9 @@ README.md for the full list.
   `auxmark.py`, `generate_default_card.py`
 - **Diagnostics and maintenance**, never in a build: `search_harness.mjs`,
   `check_chroma.py` after a Hugo upgrade (see `assets/css/syntax-upgrade.md`),
-  `test_vertical.mjs` (CDP vertical typesetting regression harness), and
+  `test_vertical.mjs` (CDP vertical typesetting regression harness),
+  `test_browser.mjs` (zero-dep cross-browser regression harness for Chrome,
+  Firefox, and Safari Technology Preview), and
   `take_screenshots.mjs`, which retakes `images/*.png` from `exampleSite` after a
   visible change
 
@@ -210,7 +212,9 @@ The two added for this theme's own correctness:
   data API payloads (`/_data/v<N>/*.json`) conforming to
   `assets/chaos_api.json`, `unparsed-strong` / `unparsed-math` prose delimiter
   checks, `display-math-width` overflow checks, `vertical-invariants` /
-  `vertical-html`, `sitemap-robots` consistency, `schema-jsonld` validation,
+  `vertical-html`, `css-a11y-invariants` (`[hidden]` vs `display`, sidebar
+  scroller overflow/hanging-punctuation, and `sr-only` live-region attributes),
+  `sitemap-robots` consistency, `schema-jsonld` validation,
   and `link-wrapped-punct` / `link-hanging-punct` Markdown source checks (pass
   `--content` independently of `--public`, with `--diff` / `--fix` for safe
   automatic unwrapping).
@@ -220,8 +224,8 @@ The two added for this theme's own correctness:
   index in a stubbed DOM; `--compare <file>` checks a change against the
   version it replaces. Derives its queries from the index, so it carries no
   site's content. Pass `--body`, or most queries return a single result and
-  a ranking change cannot show. With `take_screenshots.mjs` and
-  `test_vertical.mjs`, the only things here that need Node
+  a ranking change cannot show. With `take_screenshots.mjs`, `test_browser.mjs`,
+  and `test_vertical.mjs`, the only things here that need Node
 
 Add a check to `check.py` when a mistake gets through that a build would not
 have caught -- that is what it is for, and every check in it was put there by
@@ -473,6 +477,8 @@ Reject changes that:
 ❌ **Formatting against `.editorconfig`**: 2 spaces, 4 in Python, tabs only in `tools/*.sh`
 ❌ **Inline styles/scripts**: Use external files
 ❌ **CSS containment on tables**: Only simple components
+❌ **Declaring `display:` on `[hidden]`-toggled elements without `&[hidden] { display: none; }`**: author `display` overrides the UA `[hidden]` rule
+❌ **Omitting `overflow-x: hidden` on vertical scrollers**: under `hanging-punctuation`, Safari computes `overflow-x: auto` and draws horizontal scrollbars in `.toc-content` / `.sidebar-card`
 
 ### Best Practices
 ✅ **Externalize all text** to i18n files
@@ -489,7 +495,7 @@ Reject changes that:
 
 ### Baseline Widely Available
 Target: [Baseline Widely Available](https://web.dev/baseline), a rolling floor.
-As of 2026: Chrome/Edge 122+, Firefox 124+, Safari/iOS 17.4+.
+As of late 2026: Chrome/Edge 126+, Firefox 127+, Safari/iOS 17.5+.
 
 **Rules:**
 - A widely available feature may be used without a fallback when that buys a
