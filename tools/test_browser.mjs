@@ -771,6 +771,23 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
       resetShownAfterEdit = resetBtn ? getComputedStyle(resetBtn).display !== 'none' : false;
       badgeShownAfterEdit = Array.from(document.querySelectorAll('.code-vars-badge')).some((b) => getComputedStyle(b).display !== 'none');
     }
+    const firstVar = document.querySelector('var.code-var');
+    const restingVars = Array.from(document.querySelectorAll('var.code-var'));
+    const restingEditableOk = restingVars.length > 0 && restingVars.every((v) =>
+      v.hasAttribute('data-editable') && !v.hasAttribute('contenteditable') && !v.hasAttribute('role'));
+    let clickActivates = false;
+    let blurDeactivates = false;
+    if (firstVar) {
+      firstVar.click();
+      clickActivates = firstVar.isContentEditable && firstVar.getAttribute('role') === 'textbox' && document.activeElement === firstVar;
+      firstVar.blur();
+      // Headless Chrome skips focusout on programmatic blur() when the window
+      // lacks focus, matching the synthetic FocusEvent used for firstInput above.
+      if (!document.hasFocus()) {
+        firstVar.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      }
+      blurDeactivates = !firstVar.hasAttribute('contenteditable') && !firstVar.hasAttribute('role');
+    }
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline && document.querySelectorAll('pre.mermaid svg').length === 0 && document.querySelectorAll('pre.mermaid').length > 0) {
       await new Promise((r) => setTimeout(r, 150));
@@ -779,7 +796,7 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
       const r = m.querySelector('svg')?.getBoundingClientRect();
       return { hasSvg: !!r, w: Math.round(r?.width || 0), h: Math.round(r?.height || 0), err: m.textContent.includes('Syntax error') };
     });
-    return { blocks: blocks.length, missingCopy, preIssues, panelVisible, resetHiddenInitially, badgeHiddenInitially, resetShownAfterEdit, badgeShownAfterEdit, varUpdated, queryUpdated, mermaids };
+    return { blocks: blocks.length, missingCopy, preIssues, panelVisible, resetHiddenInitially, badgeHiddenInitially, resetShownAfterEdit, badgeShownAfterEdit, varUpdated, queryUpdated, restingEditableOk, clickActivates, blurDeactivates, mermaids };
   `);
   record(
     'feature:code-vars-mermaid-light',
@@ -787,6 +804,7 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
       && codeLight.panelVisible && codeLight.resetHiddenInitially && codeLight.badgeHiddenInitially
       && codeLight.resetShownAfterEdit && codeLight.badgeShownAfterEdit
       && codeLight.varUpdated && codeLight.queryUpdated
+      && codeLight.restingEditableOk && codeLight.clickActivates && codeLight.blurDeactivates
       && codeLight.mermaids.every((m) => m.hasSvg && m.w > 0 && m.h > 0 && !m.err)
       && driver.errors.length === 0,
     JSON.stringify({ ...codeLight, errs: driver.errors })

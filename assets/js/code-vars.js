@@ -203,13 +203,13 @@ function decorateContainer(root, patterns, editableInPlace) {
     }
 
     if (editableInPlace) {
-      varEl.setAttribute('contenteditable', PLAINTEXT_EDITABLE);
+      // Activate contenteditable only on click so unfocused <var> elements stay
+      // plain inline nodes and never block native cross-boundary text selection.
+      varEl.dataset.editable = '';
       varEl.setAttribute('spellcheck', 'false');
       varEl.setAttribute('autocorrect', 'off');
       varEl.setAttribute('autocapitalize', 'off');
-      varEl.setAttribute('role', 'textbox');
       varEl.setAttribute('aria-label', def.desc);
-      varEl.setAttribute('tabindex', '-1');
     }
 
     varEl.textContent = match;
@@ -219,6 +219,18 @@ function decorateContainer(root, patterns, editableInPlace) {
   }
 
   return matches.length;
+}
+
+function caretAtPoint(x, y) {
+  if (document.caretPositionFromPoint) {
+    const pos = document.caretPositionFromPoint(x, y);
+    return pos ? { node: pos.offsetNode, offset: pos.offset } : null;
+  }
+  if (document.caretRangeFromPoint) {
+    const range = document.caretRangeFromPoint(x, y);
+    return range ? { node: range.startContainer, offset: range.startOffset } : null;
+  }
+  return null;
 }
 
 function toCanonical(rawText, transform) {
@@ -568,6 +580,22 @@ function initCodeVars() {
     commitUrlState();
   });
 
+  if (editableInPlace) {
+    article.addEventListener('click', (e) => {
+      const target = e.target.closest('var.code-var[data-editable]');
+      if (!target || target.isContentEditable) return;
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      const pos = e.detail > 0 ? caretAtPoint(e.clientX, e.clientY) : null;
+      target.setAttribute('contenteditable', PLAINTEXT_EDITABLE);
+      target.setAttribute('role', 'textbox');
+      target.focus({ preventScroll: true });
+      if (sel && pos && target.contains(pos.node)) {
+        sel.collapse(pos.node, pos.offset);
+      }
+    });
+  }
+
   // Hover tooltips on in-place <var class="code-var"> elements
   article.addEventListener('mouseover', (e) => {
     const target = e.target.closest('var.code-var');
@@ -599,11 +627,16 @@ function initCodeVars() {
     const target = getEditable(e.target);
     if (!target) return;
     const { el, isInput, def } = target;
+    if (!isInput && !el.isContentEditable) return;
     setHoverGroup(def.name, false);
 
     const committed = readEditable(el, isInput).trim() || def.defaultValue;
     writeEditable(el, isInput, committed);
-    if (!isInput) hideTooltip(el);
+    if (!isInput) {
+      hideTooltip(el);
+      el.removeAttribute('contenteditable');
+      el.removeAttribute('role');
+    }
     applyValue(def.name, committed, el);
     commitUrlState();
     valueBeforeFocus = null;
