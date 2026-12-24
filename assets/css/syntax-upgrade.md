@@ -1,6 +1,6 @@
 # Syntax highlighting and Hugo upgrades
 
-Last verified against Chroma v2.27.0 (Hugo v0.169.0).
+Last verified against Chroma v3.1.1 (Hugo v0.173.0).
 
 Chaos does not ship a generated Chroma stylesheet. The colours are roles
 (`--syntax-keyword`, `--syntax-string`, …) defined once per mode in
