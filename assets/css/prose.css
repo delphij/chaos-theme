@@ -1272,7 +1272,6 @@
      Warm paper-slip ground with a directional CSS arrow pointing at the
      clicked footnote marker, kept in place during exit transitions. */
   .footnote-popover {
-    --fn-border: color-mix(in srgb, var(--muted) 30%, transparent);
     position: fixed;
     inset: auto;
     margin: 0;
@@ -1281,10 +1280,11 @@
     max-width: min(36rem, calc(100dvw - 2rem));
     overflow: visible;
     padding: 0;
-    border: 1px solid var(--fn-border);
+    border: 1px solid var(--popover-border);
     border-radius: var(--radius-card);
     background: var(--ground);
     color: var(--text);
+    /* Uses drop-shadow rather than --shadow-popover so the shadow wraps the ::before arrow. */
     filter:
       drop-shadow(0 6px 16px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5)))
       drop-shadow(0 1px 4px light-dark(rgba(0, 0, 0, 0.06), transparent));
@@ -1310,20 +1310,16 @@
 
     &[data-placement="bottom"]::before {
       top: -6.5px;
-      border-top: 1px solid var(--fn-border);
-      border-left: 1px solid var(--fn-border);
+      border-top: 1px solid var(--popover-border);
+      border-left: 1px solid var(--popover-border);
       transform: translateX(-50%) rotate(45deg);
     }
 
     &[data-placement="top"]::before {
       bottom: -6.5px;
-      border-right: 1px solid var(--fn-border);
-      border-bottom: 1px solid var(--fn-border);
+      border-right: 1px solid var(--popover-border);
+      border-bottom: 1px solid var(--popover-border);
       transform: translateX(-50%) rotate(45deg);
-    }
-
-    @media (forced-colors: active) {
-      --fn-border: CanvasText;
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -3036,11 +3032,11 @@
   .tab-menu {
     margin: 4px 0 0;
     padding: 4px;
-    border: var(--border);
+    border: 1px solid var(--popover-border);
     border-radius: var(--radius-md);
     background: var(--ground);
     color: var(--text);
-    box-shadow: var(--shadow-dialog);
+    box-shadow: var(--shadow-popover);
     min-inline-size: 10rem;
     max-inline-size: min(18rem, calc(100dvw - 24px));
     max-block-size: min(20rem, 60dvh);

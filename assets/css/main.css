@@ -1782,10 +1782,10 @@
         line-height: 1.4;
         white-space: nowrap;
         color: var(--heading);
-        background: var(--surface);
-        border: var(--border);
+        background: var(--ground);
+        border: 1px solid var(--popover-border);
         border-radius: var(--radius-sm);
-        box-shadow: var(--shadow-dialog);
+        box-shadow: var(--shadow-popover);
         pointer-events: none;
         opacity: 0;
         visibility: hidden;
@@ -1824,10 +1824,10 @@
     left: 0;
     z-index: var(--z-overlay);         /* Above the TOC pill it may cover */
     padding: 4px;
-    background: var(--surface);
-    border: var(--border);
+    background: var(--ground);
+    border: 1px solid var(--popover-border);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-dialog);
+    box-shadow: var(--shadow-popover);
     /* Never wider than the screen: on a phone, nine 44px targets wrap to a
        second row instead (share.js keeps the same margin either side). */
     max-width: calc(100dvw - 16px);

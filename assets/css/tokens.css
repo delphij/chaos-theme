@@ -786,6 +786,7 @@
     --blockquote-bg: var(--ground);                        /* Blockquote ground */
     --border-color: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.08));
     --border: 1px solid var(--border-color);               /* Subtle border */
+    --popover-border: color-mix(in srgb, var(--muted) 30%, transparent); /* Edge for warm-ground floating popovers */
     --code-bg: light-dark(#F0F0F0, #1D1D1C);               /* Neutral code block ground (1.09 / 1.08:1) */
     --mark-bg: light-dark(rgba(248, 181, 0, 0.25), rgba(248, 181, 0, 0.16)); /* 山吹色 Yamabuki */
     --selection-bg: light-dark(
@@ -971,6 +972,9 @@
       0 16px 36px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.6)),
       0 4px 12px light-dark(rgba(0, 0, 0, 0.04), transparent),
       0 0 0 1px light-dark(transparent, rgba(255, 255, 255, 0.08));
+    --shadow-popover:
+      0 6px 16px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5)),
+      0 1px 4px light-dark(rgba(0, 0, 0, 0.06), transparent);
     --shadow-pill: 0 2px 10px light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.45));
 
     &:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -983,6 +987,7 @@
 
     @media (forced-colors: active) {
       --focus-outline: 2px solid Highlight;
+      --popover-border: CanvasText;
     }
   }
 
