@@ -1,0 +1,31 @@
+{{- /* Extracts light and dark RGB channel triplets from `assets/css/tokens.css`
+       for all `--<name>: light-dark(#RRGGBB, #RRGGBB)` declarations.
+
+       Returns a map `{ "light": { name: [r, g, b] }, "dark": { name: [r, g, b] } }`
+       so stylesheets like `remark42.css` can emit bare `r, g, b` triplets without
+       hardcoding hex colors. Call via `partialCached` with `site`.
+
+       @returns {map} Maps with `light` and `dark` token-to-RGB-slice entries. */ -}}
+{{- $hex := dict
+  "0" 0 "1" 1 "2" 2 "3" 3 "4" 4 "5" 5 "6" 6 "7" 7
+  "8" 8 "9" 9 "a" 10 "b" 11 "c" 12 "d" 13 "e" 14 "f" 15
+-}}
+{{- $light := dict -}}
+{{- $dark := dict -}}
+{{- with resources.Get "css/tokens.css" -}}
+  {{- $matches := findRESubmatch `--([a-z0-9-]+):\s*light-dark\(#([0-9a-fA-F]{6}),\s*#([0-9a-fA-F]{6})\)` .Content -}}
+  {{- range $matches -}}
+    {{- $name := index . 1 -}}
+    {{- $lh := lower (index . 2) -}}
+    {{- $dh := lower (index . 3) -}}
+    {{- $lr := add (mul (index $hex (substr $lh 0 1)) 16) (index $hex (substr $lh 1 1)) -}}
+    {{- $lg := add (mul (index $hex (substr $lh 2 1)) 16) (index $hex (substr $lh 3 1)) -}}
+    {{- $lb := add (mul (index $hex (substr $lh 4 1)) 16) (index $hex (substr $lh 5 1)) -}}
+    {{- $dr := add (mul (index $hex (substr $dh 0 1)) 16) (index $hex (substr $dh 1 1)) -}}
+    {{- $dg := add (mul (index $hex (substr $dh 2 1)) 16) (index $hex (substr $dh 3 1)) -}}
+    {{- $db := add (mul (index $hex (substr $dh 4 1)) 16) (index $hex (substr $dh 5 1)) -}}
+    {{- $light = merge $light (dict $name (slice $lr $lg $lb)) -}}
+    {{- $dark = merge $dark (dict $name (slice $dr $dg $db)) -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "light" $light "dark" $dark) -}}

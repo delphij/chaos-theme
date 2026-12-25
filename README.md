@@ -819,6 +819,75 @@ Configure `[params]` `remarkURL`, `remarkSiteId`, `remarkLocale`, and `remarkNoF
 - the Remark42 footer attribution and `<link rel="preconnect">` hint, and
 - the discussion invitation in the print footer QR caption.
 
+When `remarkURL` is set, Chaos also builds a minified, un-fingerprinted stylesheet at `/css/remark42.css` derived directly from `assets/css/tokens.css`, `assets/css/syntax.css`, `bodyFont`, and `[params.webfonts]`, ready to serve as Remark42's `/web/custom.css`. When `[params.webfonts]` is disabled, no `@font-face` or `url()` rules are emitted, so Remark42's default `font-src 'none'` CSP works unchanged. When `[params.webfonts]` is enabled, absolute `@font-face` URLs are included for the site's active fonts; allow the site origin in Remark42's `font-src` CSP header on `/web/iframe.html` and serve `.woff2` files with `Access-Control-Allow-Origin` pointing at the Remark42 origin (or `"*"`).
+
+Example nginx configuration when the blog and Remark42 share the same host (adjust paths, upstream address, and domains to match your setup):
+
+```nginx
+# In the remark.example.com server block
+location = /web/custom.css {
+    alias /var/www/blog.example.com/css/remark42.css;
+    default_type text/css;
+    etag on;
+    expires off;
+    add_header Cache-Control "public, max-age=0, must-revalidate" always;
+    add_header X-Content-Type-Options "nosniff" always;
+}
+
+# Only needed when [params.webfonts] is enabled.
+# Tighten img-src to 'self' if EXT_IMG_PROXY is enabled on Remark42.
+location = /web/iframe.html {
+    proxy_redirect          off;
+    proxy_set_header        X-Real-IP $remote_addr;
+    proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header        X-Forwarded-Proto $scheme;
+    proxy_set_header        Host $http_host;
+    proxy_pass              http://127.0.0.1:8080/web/iframe.html;
+
+    expires off;
+    proxy_hide_header Content-Security-Policy;
+    add_header Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; frame-src 'self' mailto:; img-src *; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' https://blog.example.com; object-src 'none'; frame-ancestors 'self' https://*.example.com;" always;
+}
+
+# Let Remark42's own no-cache + ETag headers handle revalidation (avoid expires max)
+location /web/ {
+    proxy_redirect          off;
+    proxy_set_header        X-Real-IP $remote_addr;
+    proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header        X-Forwarded-Proto $scheme;
+    proxy_set_header        Host $http_host;
+    proxy_pass              http://127.0.0.1:8080/web/;
+
+    expires off;
+}
+
+# In the blog.example.com server block
+# Hide the internal stylesheet on the blog origin (Remark42 reads it from disk via alias)
+location = /css/remark42.css {
+    return 404;
+}
+
+# Only needed when [params.webfonts] is enabled.
+# To restrict CORS to Remark42 only, replace "*" with "https://remark.example.com"
+# and add `add_header Vary "Origin" always;`.
+location ^~ /_fonts/ {
+    expires off;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+
+    location ~* \.woff2$ {
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+}
+
+location ~* ^/_3p/.*\.woff2$ {
+    expires off;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    add_header Access-Control-Allow-Origin "*" always;
+}
+```
+
+> **Note:** In nginx, defining `add_header` inside a `location` overrides inherited server-level headers (such as `Strict-Transport-Security`) unless `add_header_inherit merge;` is enabled or those headers are repeated inside the location block. If the blog and Remark42 run on different hosts, sync `css/remark42.css` to the Remark42 host (or proxy it from the blog origin) and omit the `return 404;` rule if proxying.
+
 ## Design System & Aesthetics
 
 Chaos draws inspiration from Japanese editorial minimalism and traditional papercraft (*Washi* / 和紙), blending Eastern understatement with the crisp typography demanded by in-depth systems engineering essays.

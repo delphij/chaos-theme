@@ -1,0 +1,7 @@
+{{- /* Builds and publishes the minified, un-fingerprinted Remark42 custom
+       stylesheet at `/css/remark42.css` when `site.Params.remarkURL` is set.
+       Called via `partialCached` with `site` so it runs once per build. */ -}}
+{{- with resources.Get "css/remark42.css" -}}
+  {{- $min := . | resources.ExecuteAsTemplate "css/remark42.src.css" site.Home | resources.Minify -}}
+  {{- (resources.FromString "css/remark42.css" $min.Content).Publish -}}
+{{- end -}}

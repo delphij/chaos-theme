@@ -1,0 +1,19 @@
+{{- /* Formats an RGB channel slice as `"R, G, B"`, optionally blending it
+       over a second RGB slice by an integer percentage weight (0..100).
+
+       @param {slice} a      Foreground RGB triplet `[r, g, b]`.
+       @param {slice} b      Optional background RGB triplet `[r, g, b]`.
+       @param {int}   weight Optional percentage of `a` (0..100, default 100).
+
+       @returns {string} Bare `"R, G, B"` channel triplet. */ -}}
+{{- $a := .a -}}
+{{- if or (not (isset . "b")) (eq .b nil) -}}
+  {{- return (printf "%d, %d, %d" (int (index $a 0)) (int (index $a 1)) (int (index $a 2))) -}}
+{{- end -}}
+{{- $b := .b -}}
+{{- $w := cond (isset . "weight") (int .weight) 100 -}}
+{{- $inv := sub 100 $w -}}
+{{- $r := div (add (mul (int (index $a 0)) $w) (mul (int (index $b 0)) $inv) 50) 100 -}}
+{{- $g := div (add (mul (int (index $a 1)) $w) (mul (int (index $b 1)) $inv) 50) 100 -}}
+{{- $bl := div (add (mul (int (index $a 2)) $w) (mul (int (index $b 2)) $inv) 50) 100 -}}
+{{- return (printf "%d, %d, %d" $r $g $bl) -}}

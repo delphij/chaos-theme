@@ -1,0 +1,163 @@
+{{- /* Remark42 custom stylesheet generated from Chaos design tokens, syntax
+       highlighting, bodyFont, and [params.webfonts] state.
+       Executed as a Hugo template via `_funcs/publish-remark-css.html` and
+       published minified without fingerprint at `/css/remark42.css`.
+
+       Cascade layer ordering puts `remark42` first so `chaos.tokens` and
+       `chaos.syntax` override Remark42's built-in styles, while the unlayered
+       rules below outrank every layer without `!important`. */ -}}
+{{- $rgb := partialCached "_funcs/extract-token-rgb.html" site -}}
+{{- $light := $rgb.light -}}
+{{- $dark := $rgb.dark -}}
+{{- $isSerif := eq (site.Params.bodyFont | default "sans") "serif" -}}
+{{- $useWebfonts := site.Params.webfonts.enable | default false -}}
+{{- $black := slice 0 0 0 -}}
+{{- $white := slice 255 255 255 -}}
+{{- $siteOrigin := strings.TrimSuffix "/" site.BaseURL -}}
+{{- $webfontDecls := slice -}}
+@layer remark42, chaos.reset, chaos.tokens, chaos.base, chaos.syntax, chaos.components;
+
+{{- if $useWebfonts }}
+  {{- $fontsRaw := (resources.Get "css/fonts.css" | resources.ExecuteAsTemplate "css/remark42-fonts.css" site.Home).Content -}}
+  {{- $fontsNoLayer := replaceRE `(?m)^@layer\s+[^;]+;\s*` "" $fontsRaw -}}
+  {{- $fontsAbs := replaceRE `url\("[^"]*(_3p/[^"]+)"\)` (printf `url("%s/$1")` $siteOrigin) $fontsNoLayer -}}
+{{ $fontsAbs | safeCSS }}
+  {{- with partialCached "_funcs/get-webfonts-manifest.html" site -}}
+    {{- $assetPrefix := strings.Trim (or .urlPrefix "_fonts") "/" -}}
+    {{- range .fonts -}}
+      {{- $include := false -}}
+      {{- if $isSerif -}}
+        {{- $include = in (slice "serif" "serif-bold" "kai") .role -}}
+      {{- else -}}
+        {{- $include = eq .role "kai" -}}
+      {{- end -}}
+      {{- if $include -}}
+        {{- if eq .role "serif" -}}
+          {{- $webfontDecls = $webfontDecls | append (printf `--webfont-serif: %q;` .family) (printf `--webfont-serif-em: "%s Em";` .family) -}}
+        {{- else if eq .role "kai" -}}
+          {{- $webfontDecls = $webfontDecls | append (printf `--webfont-kai: %q;` .family) (printf `--webfont-kai-em: "%s Em";` .family) -}}
+        {{- end -}}
+        {{- $fontBase := printf "%s/%s/%s/%s/" $siteOrigin $assetPrefix .slug .version -}}
+        {{- with resources.Get (printf "%s/%s/%s/font.css" $assetPrefix .slug .version) -}}
+          {{- $fontCSS := replaceRE `url\('([^':/][^':]*)'\)` (printf `url('%s$1')` $fontBase) .Content -}}
+          {{- $fontCSS = replaceRE `url\("([^":/][^":]*)"\)` (printf `url("%s$1")` $fontBase) $fontCSS -}}
+{{ $fontCSS | safeCSS }}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end }}
+
+{{ (resources.Get "css/tokens.css").Content | safeCSS }}
+{{ (resources.Get "css/syntax.css").Content | safeCSS }}
+
+:root {
+  color-scheme: light;
+  {{- if $isSerif }}
+  --font-family: var(--font-serif);
+  --font-mono: var(--font-mono-serif);
+  --font-em-latin: "STIX Two Text", "Chaos Serif Latin Fallback", "Chaos Serif Latin Fallback TNR", Georgia, serif;
+  {{- else }}
+  --font-family: var(--font-sans);
+  {{- end }}
+  {{- range $webfontDecls }}
+  {{ . | safeCSS }}
+  {{- end }}
+  --primary-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "primary")) }};
+  --primary-brighter-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "primary-hover")) }};
+  --link-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "accent")) }};
+  --link-hover-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "link-hover")) }};
+  --primary-text-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "text")) }};
+  --secondary-text-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "muted")) }};
+  --lighter-text-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "muted")) }};
+  --deactivated-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "muted") "b" (index $light "bg") "weight" 70) }};
+  --inverse-text-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "primary-fg")) }};
+  --primary-background-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "bg")) }};
+  --secondary-background-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "ground")) }};
+  --highlight-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "paper")) }};
+  --selection-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "accent") "b" (index $light "bg") "weight" 18) }};
+  --line-color: {{ partial "_funcs/blend-rgb.html" (dict "a" $black "b" (index $light "bg") "weight" 10) }};
+  --line-brighter-color: {{ partial "_funcs/blend-rgb.html" (dict "a" $black "b" (index $light "bg") "weight" 22) }};
+  --upvote-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "alert-tip-border")) }};
+  --downvote-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "primary")) }};
+  --verified-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "accent")) }};
+  --ghost-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "accent") "b" (index $light "bg") "weight" 40) }};
+  --error-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "primary")) }};
+  --error-background: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "alert-warning-bg")) }};
+  --pending-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "alert-important-border")) }};
+  --pending-background: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $light "alert-important-bg")) }};
+  --chroma-bg: var(--code-bg);
+  --chroma-base: var(--syntax-text);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --primary-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "primary")) }};
+  --primary-brighter-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "primary-hover")) }};
+  --link-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "accent")) }};
+  --link-hover-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "link-hover")) }};
+  --primary-text-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "text")) }};
+  --secondary-text-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "muted")) }};
+  --lighter-text-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "muted")) }};
+  --deactivated-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "muted") "b" (index $dark "bg") "weight" 70) }};
+  --inverse-text-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "primary-fg")) }};
+  --primary-background-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "bg")) }};
+  --secondary-background-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "ground")) }};
+  --highlight-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "paper")) }};
+  --selection-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "accent") "b" (index $dark "bg") "weight" 28) }};
+  --line-color: {{ partial "_funcs/blend-rgb.html" (dict "a" $white "b" (index $dark "bg") "weight" 8) }};
+  --line-brighter-color: {{ partial "_funcs/blend-rgb.html" (dict "a" $white "b" (index $dark "bg") "weight" 20) }};
+  --upvote-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "alert-tip-border")) }};
+  --downvote-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "primary")) }};
+  --verified-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "accent")) }};
+  --ghost-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "accent") "b" (index $dark "bg") "weight" 40) }};
+  --error-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "primary")) }};
+  --error-background: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "alert-warning-bg")) }};
+  --pending-color: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "alert-important-border")) }};
+  --pending-background: {{ partial "_funcs/blend-rgb.html" (dict "a" (index $dark "alert-important-bg")) }};
+  --chroma-bg: var(--code-bg);
+  --chroma-base: var(--syntax-text);
+}
+
+body {
+  text-autospace: normal;
+}
+
+.comment-text {
+  font-size: var(--text-lg);
+  line-height: var(--line-height);
+}
+
+.raw-content {
+  text-spacing-trim: normal;
+  font-feature-settings: "chws" 1;
+
+  & :is(em, i) {
+    font-family: var(--font-em);
+    font-synthesis-style: none;
+  }
+
+  & :is(em, i):lang(ko) {
+    font-synthesis-style: auto;
+  }
+
+  & :is(code, pre) {
+    font-family: var(--font-mono);
+  }
+
+  & blockquote {
+    background: var(--blockquote-bg);
+    border-inline-start-color: var(--primary);
+  }
+}
+
+.comment-form .comment-form-field,
+.comment-form .comment-form-preview {
+  background: var(--surface);
+}
+
+.comment-form,
+.comment-form-button,
+.form-button {
+  border-radius: var(--radius-sm);
+}
