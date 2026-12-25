@@ -1082,19 +1082,19 @@ def check_vertical_html(public):
     no unbound line-start-forbidden punctuation after atomic inlines, and no 1+1
     split on 2-character jiazhu notes."""
     vblock_re = re.compile(r'<blockquote\b[^>]*\bclass="[^"]*\bvertical\b[^"]*"[^>]*>[\s\S]*?</blockquote>')
-    unparsed_re = re.compile(r'\(\([^\n()]{1,80}\)\)|\]\{[o+-]\}')
+    unparsed_re = re.compile(r'\(\([^\n()]{1,80}\)\)|\]\{[o+-]\}|\]\{\(\(')
     bound_re = re.compile(
         r'<span class=(?:"(?:v-bind|ruby-bpmf-bind)"|v-bind|ruby-bpmf-bind)>'
-        r'(?:<span class=(?:"(?:jiazhu|pangpi)"|jiazhu|pangpi)>(?:[^<]|</?span[^>]*>)*</span>'
+        r'(?:<span class=(?:"(?:jiazhu|pangpi)"|jiazhu|pangpi)(?:\s[^>]*)?>(?:[^<]|</?span[^>]*>)*</span>'
         r'|<ruby>(?:[^<]|</?(?:rp|rt|span)[^>]*>)*</ruby>|[^<])*</span>'
     )
     unbound_punct_re = re.compile(
-        r'(?:<span class=(?:"(?:jiazhu|pangpi)"|jiazhu|pangpi)>(?:[^<]|</?span[^>]*>)*</span>'
+        r'(?:<span class=(?:"(?:jiazhu|pangpi)"|jiazhu|pangpi)(?:\s[^>]*)?>(?:[^<]|</?span[^>]*>)*</span>'
         r'|<ruby>(?:[^<]|</?(?:rp|rt|span)[^>]*>)*</ruby>)'
         r'[）」』》”’，。、；：！？]'
     )
     jiazhu_re = re.compile(
-        r'<span class=(?:"jiazhu"|jiazhu)>(?:<span class=(?:"jiazhu-rp"|jiazhu-rp)>[^<]*</span>)?'
+        r'<span class=(?:"jiazhu"|jiazhu)(?:\s[^>]*)?>(?:<span class=(?:"jiazhu-rp"|jiazhu-rp)>[^<]*</span>)?'
         r'<span class=(?:"jiazhu-col"|jiazhu-col)>([^<]*)</span>'
         r'<span class=(?:"jiazhu-col"|jiazhu-col)>([^<]*)</span>'
     )

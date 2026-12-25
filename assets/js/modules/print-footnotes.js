@@ -89,7 +89,7 @@ function urlLink(link) {
 // it followed by its URL in brackets.
 function footnoteBody(item, pageUrl) {
   const copy = item.cloneNode(true);
-  copy.querySelectorAll('.footnote-backref').forEach(back => {
+  copy.querySelectorAll('.footnote-backrefs, .footnote-backref').forEach(back => {
     const before = back.previousSibling;
     if (before?.nodeType === Node.TEXT_NODE) {
       before.textContent = before.textContent.replace(/[\s\u00A0]+$/, '');

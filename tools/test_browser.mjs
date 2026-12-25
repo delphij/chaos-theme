@@ -900,28 +900,484 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
   `);
   record('feature:tabs-sync-and-tabindex', tabsRes.groupCount >= 2 && tabsRes.codePanelWithTabindex === 0 && tabsRes.syncedOk && driver.errors.length === 0, JSON.stringify({ ...tabsRes, errs: driver.errors }));
 
-  // 7. Footnote popover
+  // 7. Footnote popover (top preference, hover preview + click-to-pin, direct toggle)
   driver.clearErrors();
   await driver.navigate(`${origin}/posts/typography-specimen/`);
   const popRes = await driver.evalJSON(`
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const ref = document.querySelector('a.footnote-ref[href^="#"]');
     ref.scrollIntoView({ block: 'center', behavior: 'instant' });
-    await new Promise((r) => setTimeout(r, 150));
+    await wait(150);
+    const pop = document.querySelector('.footnote-popover');
+    const activeBefore = document.activeElement;
+
+    // 1. Hover preview opens unpinned, prefers top, keeps focus, auto-closes on leave
+    ref.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await wait(450);
+    const hoverOpened = pop?.matches(':popover-open') || false;
+    const hoverUnpinned = hoverOpened && !pop.classList.contains('is-pinned');
+    const hoverPlacement = pop?.dataset.placement || '';
+    const hoverFocusKept = document.activeElement === activeBefore;
+    ref.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget: document.body }));
+    await wait(340);
+    const hoverClosed = !pop?.matches(':popover-open');
+
+    // 2. Hover preview -> click same marker upgrades to pinned (survives pointerout)
+    ref.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await wait(450);
+    ref.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0 }));
+    ref.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse', button: 0 }));
+    ref.click();
+    await wait(60);
+    const pinnedAfterHover = (pop?.matches(':popover-open') && pop.classList.contains('is-pinned') && ref.classList.contains('is-footnote-pinned')) || false;
+    ref.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget: document.body }));
+    await wait(340);
+    const pinnedSurvivedLeave = (pop?.matches(':popover-open') && pop.classList.contains('is-pinned')) || false;
+    // Close pinned card
+    ref.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0 }));
+    pop?.hidePopover();
+    ref.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse', button: 0 }));
+    await wait(80);
+    ref.click();
+    const closedAfterPinnedSecond = !pop?.matches(':popover-open');
+
+    // 3. Direct click opens pinned, inBounds, second click closes
     ref.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
     ref.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
     ref.click();
-    const pop = document.querySelector('.footnote-popover');
-    const opened = pop?.matches(':popover-open');
+    const opened = pop?.matches(':popover-open') || false;
+    const directPinned = opened && pop.classList.contains('is-pinned');
     const r = pop?.getBoundingClientRect();
     const inBounds = r ? (r.left >= -1 && r.right <= window.innerWidth + 1) : false;
     ref.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
     pop?.hidePopover();
     ref.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
-    await new Promise((r) => setTimeout(r, 80));
+    await wait(80);
     ref.click();
-    return { opened, inBounds, closedAfterSecond: !pop?.matches(':popover-open') };
+    const closedAfterSecond = !pop?.matches(':popover-open');
+
+    // 4. Single-reference backref (↑) and multi-reference numbered backrefs (↑ 8.1 8.2) + hover context preview
+    const singleBack = document.querySelectorAll('.footnotes li[id="fn:1"] a.footnote-backref');
+    const singleOk = singleBack.length === 1 && singleBack[0].textContent === '↑' && !document.querySelector('.footnotes li[id="fn:1"] .footnote-backrefs');
+    const multiGroup = document.querySelector('.footnotes li[id="fn:8"] .footnote-backrefs');
+    const multiArrow = multiGroup?.querySelector('[aria-hidden]')?.textContent || '';
+    const multiLinks = multiGroup ? Array.from(multiGroup.querySelectorAll('a.footnote-backref.is-numbered')) : [];
+    const multiLabels = multiLinks.map((a) => a.textContent);
+    let ctx1Ok = false;
+    let ctx2Ok = false;
+    let ctxPlacement = '';
+    let ctxFocusKept = false;
+    let ctxClosed = false;
+    let ctxJumpHref = '';
+    let ctxJumpClosed = false;
+    let ctxJumpFocused = false;
+    let ctxJumpInView = false;
+    if (multiLinks.length === 2) {
+      multiLinks[0].scrollIntoView({ block: 'center', behavior: 'instant' });
+      await wait(120);
+      const actBefore = document.activeElement;
+      multiLinks[0].dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+      await wait(450);
+      const b1 = pop?.querySelector('.footnote-popover-body');
+      const jump1 = b1?.querySelector('a.footnote-ref[aria-current]');
+      ctx1Ok = Boolean(pop?.matches(':popover-open') && b1 && b1.textContent.includes('角标') && jump1);
+      ctxJumpHref = jump1?.getAttribute('href') || '';
+      ctxPlacement = pop?.dataset.placement || '';
+      ctxFocusKept = document.activeElement === actBefore;
+      multiLinks[1].dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+      await wait(60);
+      const b2 = pop?.querySelector('.footnote-popover-body');
+      ctx2Ok = Boolean(pop?.matches(':popover-open') && b2 && b2.textContent.includes('见脚注'));
+      multiLinks[1].dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget: document.body }));
+      await wait(340);
+      ctxClosed = !pop?.matches(':popover-open');
+
+      // Re-open 8.1 context preview and click the citation number link inside it
+      multiLinks[0].dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+      for (let i = 0; i < 15 && !pop?.querySelector('a.footnote-ref[href="#fnref:8"]'); i++) await wait(100);
+      const jumpAgain = pop?.querySelector('a.footnote-ref[href="#fnref:8"]');
+      if (jumpAgain) {
+        jumpAgain.focus();
+        jumpAgain.click();
+        let lastY = window.scrollY;
+        for (let i = 0; i < 18; i++) {
+          await wait(120);
+          const targetRef = document.getElementById('fnref:8')?.querySelector('a.footnote-ref');
+          const tr = targetRef?.getBoundingClientRect();
+          if (Math.abs(window.scrollY - lastY) < 1 && tr && tr.top > 80) break;
+          lastY = window.scrollY;
+        }
+        const targetRef = document.getElementById('fnref:8')?.querySelector('a.footnote-ref');
+        const tr = targetRef?.getBoundingClientRect();
+        ctxJumpClosed = !pop?.matches(':popover-open');
+        ctxJumpFocused = Boolean(targetRef && document.activeElement === targetRef);
+        ctxJumpInView = Boolean(tr && tr.top > 80 && tr.top < window.innerHeight - 40);
+      }
+    }
+
+    return {
+      hoverOpened, hoverUnpinned, hoverPlacement, hoverFocusKept, hoverClosed,
+      pinnedAfterHover, pinnedSurvivedLeave, closedAfterPinnedSecond,
+      opened, directPinned, inBounds, closedAfterSecond,
+      singleOk, multiArrow, multiLabels, ctx1Ok, ctx2Ok, ctxPlacement, ctxFocusKept, ctxClosed,
+      ctxJumpHref, ctxJumpClosed, ctxJumpFocused, ctxJumpInView,
+    };
   `);
-  record('feature:footnote-popover', popRes.opened && popRes.inBounds && popRes.closedAfterSecond && driver.errors.length === 0, JSON.stringify({ ...popRes, errs: driver.errors }));
+  record(
+    'feature:footnote-popover',
+    popRes.hoverOpened && popRes.hoverUnpinned && popRes.hoverPlacement === 'top' && popRes.hoverFocusKept && popRes.hoverClosed &&
+      popRes.pinnedAfterHover && popRes.pinnedSurvivedLeave && popRes.closedAfterPinnedSecond &&
+      popRes.opened && popRes.directPinned && popRes.inBounds && popRes.closedAfterSecond &&
+      popRes.singleOk && popRes.multiArrow === '↑' && popRes.multiLabels.join(',') === '8.1,8.2' &&
+      popRes.ctx1Ok && popRes.ctx2Ok && popRes.ctxPlacement === 'top' && popRes.ctxFocusKept && popRes.ctxClosed &&
+      popRes.ctxJumpHref === '#fnref:8' && popRes.ctxJumpClosed && popRes.ctxJumpFocused && popRes.ctxJumpInView &&
+      driver.errors.length === 0,
+    JSON.stringify({ ...popRes, errs: driver.errors })
+  );
+
+  // 7b. Ruby Loupe popover (horizontal, wide gloss, Escape, mizige exclusion, vertical mirror, touch tap)
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/specimen/`);
+  const loupeRes = await driver.evalJSON(`
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const pop = document.querySelector('.ruby-loupe');
+    if (!pop) return { found: false };
+    const inView = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.left >= -1 && r.right <= window.innerWidth + 1 && r.top >= -1 && r.bottom <= window.innerHeight + 1;
+    };
+    const rtInsideBody = (body) => {
+      const br = body.getBoundingClientRect();
+      const range = document.createRange();
+      const overflows = [];
+      for (const rt of body.querySelectorAll('rt')) {
+        range.selectNodeContents(rt);
+        const rr = range.getBoundingClientRect();
+        if (rr.width === 0 && rr.height === 0) continue;
+        if (rr.left < br.left - 1 || rr.right > br.right + 1 || rr.top < br.top - 1 || rr.bottom > br.bottom + 1) {
+          overflows.push({
+            text: rt.textContent,
+            dxL: Math.round((br.left - rr.left) * 10) / 10,
+            dxR: Math.round((rr.right - br.right) * 10) / 10,
+            dyT: Math.round((br.top - rr.top) * 10) / 10,
+            dyB: Math.round((rr.bottom - br.bottom) * 10) / 10,
+          });
+        }
+      }
+      return overflows;
+    };
+    const findRubyByText = (substr, filter = () => true) =>
+      Array.from(document.querySelectorAll('article.post ruby')).find(
+        (r) => r.textContent.includes(substr) && filter(r)
+      );
+
+    // 1. Horizontal consecutive Bopomofo hover
+    const bpmfRuby = findRubyByText('山', (r) => !r.closest('.vertical, .mizige') && r.querySelector('rt.rt-bopomofo'));
+    if (!bpmfRuby) return { found: true, missing: 'bpmfRuby' };
+    bpmfRuby.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await wait(120);
+    const activeBefore = document.activeElement;
+    bpmfRuby.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await wait(450);
+    const hBody = pop.querySelector('.ruby-loupe-body');
+    const hOpened = pop.matches(':popover-open');
+    const hCount = hBody?.querySelectorAll('ruby').length || 0;
+    const hVertical = pop.classList.contains('is-vertical');
+    const hInBounds = hOpened && inView(pop);
+    const hFocusKept = document.activeElement === activeBefore;
+
+    // 2. Instant switch to wide gloss while already open
+    const wideRuby = findRubyByText('方案', (r) => !r.closest('.vertical, .mizige'));
+    if (!wideRuby) return { found: true, missing: 'wideRuby' };
+    wideRuby.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await wait(60);
+    wideRuby.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await wait(40);
+    const wOpened = pop.matches(':popover-open');
+    const wBody = pop.querySelector('.ruby-loupe-body');
+    const wHasWide = wBody?.textContent?.includes('方案') || false;
+    const wOverflows = wBody ? rtInsideBody(wBody) : ['no-body'];
+
+    // 3. Escape dismiss
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wait(60);
+    const escClosed = !pop.matches(':popover-open');
+
+    // 4. .mizige-unit exclusion
+    const mizigeRuby = document.querySelector('article.post ruby.mizige-unit');
+    let mizigeBlocked = true;
+    if (mizigeRuby) {
+      mizigeRuby.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await wait(60);
+      mizigeRuby.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+      await wait(450);
+      mizigeBlocked = !pop.matches(':popover-open');
+    }
+
+    // 5. Vertical mirroring (prefers right / block-start and clears painted <rt>)
+    const vRuby = findRubyByText('春', (r) => Boolean(r.closest('.vertical')) && Boolean(r.querySelector('rt')));
+    if (!vRuby) return { found: true, missing: 'vRuby' };
+    vRuby.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await wait(120);
+    vRuby.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await wait(450);
+    const vBody = pop.querySelector('.ruby-loupe-body');
+    const vOpened = pop.matches(':popover-open');
+    const vClass = pop.classList.contains('is-vertical');
+    const vPlacement = pop.dataset.placement || '';
+    const vMode = vBody ? getComputedStyle(vBody).writingMode : '';
+    const vCount = vBody?.querySelectorAll('ruby').length || 0;
+    const vInBounds = vOpened && inView(pop);
+    const vOverflows = vBody ? rtInsideBody(vBody) : ['no-body'];
+    const vRange = document.createRange();
+    let vRtRight = vRuby.getBoundingClientRect().right;
+    let vFirstRt = null;
+    for (const rt of document.querySelectorAll('article.post .vertical ruby rt')) {
+      if (!vRuby.contains(rt)) continue;
+      if (!vFirstRt) vFirstRt = rt;
+      vRange.selectNodeContents(rt);
+      vRtRight = Math.max(vRtRight, vRange.getBoundingClientRect().right);
+    }
+    const vPopRect = pop.getBoundingClientRect();
+    const vNoOverlapRt = vPlacement === 'right'
+      ? vPopRect.left >= vRtRight - 1
+      : vPlacement === 'left'
+        ? vPopRect.right <= vRuby.getBoundingClientRect().left + 1
+        : false;
+    pop.hidePopover();
+    await wait(60);
+
+    // 5b. Hit-testing directly on vertical Bopomofo <rt> hits <ruby> and opens loupe
+    let vRtHitRuby = false;
+    let vRtHoverOpened = false;
+    if (vFirstRt) {
+      vRange.selectNodeContents(vFirstRt);
+      const rr = vRange.getBoundingClientRect();
+      const hit = document.elementFromPoint(rr.left + rr.width / 2, rr.top + rr.height / 2);
+      vRtHitRuby = Boolean(hit?.closest('ruby') === vRuby);
+      vFirstRt.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+      await wait(450);
+      vRtHoverOpened = pop.matches(':popover-open') && pop.classList.contains('is-vertical');
+      pop.hidePopover();
+      await wait(60);
+    }
+
+    // 6. Touch tap open & close on non-link horizontal ruby
+    wideRuby.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await wait(100);
+    wideRuby.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', button: 0 }));
+    wideRuby.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', button: 0 }));
+    wideRuby.click();
+    await wait(40);
+    const tOpened = pop.matches(':popover-open');
+    wideRuby.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', button: 0 }));
+    pop.hidePopover();
+    wideRuby.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', button: 0 }));
+    await wait(40);
+    wideRuby.click();
+    const tClosed = !pop.matches(':popover-open');
+
+    // 7. Horizontal non-Bopomofo rt sits above base text without collapsing
+    const inlineRt = Array.from(document.querySelectorAll('article.post p ruby > rt'))
+      .find((rt) => !rt.closest('.vertical, .mizige') && !rt.classList.contains('rt-bopomofo'));
+    let rtCheck = { ok: false };
+    if (inlineRt) {
+      const rr = inlineRt.getBoundingClientRect();
+      const baseRange = document.createRange();
+      baseRange.setStart(inlineRt.parentElement, 0);
+      baseRange.setEndBefore(inlineRt.parentElement.querySelector('rp, rt'));
+      const br = baseRange.getBoundingClientRect();
+      const rtCy = rr.top + rr.height / 2;
+      const baseCy = br.top + br.height / 2;
+      rtCheck = {
+        ok: rr.height > 0 && rtCy < baseCy,
+        rtH: Math.round(rr.height * 10) / 10,
+        gap: Math.round((br.top - rr.bottom) * 10) / 10,
+      };
+    }
+
+    return {
+      found: true,
+      hOpened, hCount, hVertical, hInBounds, hFocusKept,
+      wOpened, wHasWide, wOverflows,
+      escClosed, mizigeBlocked,
+      vOpened, vClass, vPlacement, vNoOverlapRt, vRtHitRuby, vRtHoverOpened, vMode, vCount, vInBounds, vOverflows,
+      tOpened, tClosed,
+      rtCheck,
+    };
+  `);
+  record(
+    'feature:ruby-loupe',
+    loupeRes.found && !loupeRes.missing &&
+      loupeRes.hOpened && loupeRes.hCount === 4 && !loupeRes.hVertical && loupeRes.hInBounds && loupeRes.hFocusKept &&
+      loupeRes.wOpened && loupeRes.wHasWide && loupeRes.wOverflows.length === 0 &&
+      loupeRes.escClosed && loupeRes.mizigeBlocked &&
+      loupeRes.vOpened && loupeRes.vClass && loupeRes.vPlacement === 'right' && loupeRes.vNoOverlapRt && loupeRes.vRtHitRuby && loupeRes.vRtHoverOpened && loupeRes.vMode === 'vertical-rl' && loupeRes.vCount === 5 && loupeRes.vInBounds && loupeRes.vOverflows.length === 0 &&
+      loupeRes.tOpened && loupeRes.tClosed &&
+      loupeRes.rtCheck.ok &&
+      driver.errors.length === 0,
+    JSON.stringify({ ...loupeRes, errs: driver.errors })
+  );
+
+  // 7c. Vertical .jiazhu & .pangpi-text loupe (and disabled in horizontal toggle view)
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/vertical-typesetting/`);
+  const vjLoupeRes = await driver.evalJSON(`
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const pop = document.querySelector('.ruby-loupe');
+    if (!pop) return { found: false };
+    const inView = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.left >= -1 && r.right <= window.innerWidth + 1 && r.top >= -1 && r.bottom <= window.innerHeight + 1;
+    };
+    const clearsSource = (src, placement) => {
+      const sr = src.getBoundingClientRect();
+      const pr = pop.getBoundingClientRect();
+      if (placement === 'right') return pr.left >= sr.right - 1;
+      if (placement === 'left') return pr.right <= sr.left + 1;
+      if (placement === 'top') return pr.bottom <= sr.top + 1;
+      return pr.top >= sr.bottom - 1;
+    };
+
+    const pangpi = document.querySelector('article.post .vertical .pangpi-text');
+    const jiazhu = document.querySelector('article.post .vertical .jiazhu');
+    if (!pangpi || !jiazhu) return { found: true, missing: !pangpi ? 'pangpi' : 'jiazhu' };
+
+    // 1. Hover targeted .pangpi-text in vertical mode
+    pangpi.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await wait(120);
+    const pTarget = document.querySelector('article.post .vertical .v-note-target[data-note-id="n1"]');
+    const pTargetTop = pTarget ? pTarget.getBoundingClientRect().top : 0;
+    const pAlignedToTarget = pTarget ? Math.abs(pangpi.getBoundingClientRect().top - pTargetTop) <= 12 : false;
+    pangpi.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await wait(450);
+    const pOpened = pop.matches(':popover-open');
+    const pClasses = pop.classList.contains('is-vertical') && pop.classList.contains('is-pangpi') && pop.classList.contains('has-note-target');
+    const pPlacement = pop.dataset.placement || '';
+    const pBody = pop.querySelector('.ruby-loupe-body');
+    const pMode = pBody ? getComputedStyle(pBody).writingMode : '';
+    const pClone = pBody?.querySelector('.pangpi-text');
+    const pCloneTarget = pBody?.querySelector('.v-note-target');
+    const pTransformCleared = pClone ? !pClone.hasAttribute('style') : false;
+    const pTargetHighlighted = pTarget ? pTarget.classList.contains('is-ruby-loupe-active') : false;
+    const pOrderOk = Boolean(pClone && pCloneTarget && pClone.getBoundingClientRect().left >= pCloneTarget.getBoundingClientRect().right - 1);
+    const pInBounds = pOpened && inView(pop);
+    const pNoOverlap = pOpened && clearsSource(pangpi, pPlacement);
+
+    // 2. Hover targeted .jiazhu in vertical mode (scrolling away closes pangpi's popover, so allow hover-open delay)
+    const jScrollR = jiazhu.getBoundingClientRect();
+    window.scrollBy({ top: jScrollR.top - window.innerHeight / 2, behavior: 'instant' });
+    await wait(120);
+    jiazhu.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await wait(450);
+    const jOpened = pop.matches(':popover-open');
+    const jClasses = pop.classList.contains('is-vertical') && pop.classList.contains('is-jiazhu') && pop.classList.contains('has-note-target');
+    const jPlacement = pop.dataset.placement || '';
+    const jBody = pop.querySelector('.ruby-loupe-body');
+    const jMode = jBody ? getComputedStyle(jBody).writingMode : '';
+    const jHasTarget = Boolean(jBody?.querySelector('.v-note-target')?.textContent?.includes('臧否'));
+    const jRpHidden = jBody ? Array.from(jBody.querySelectorAll('.jiazhu-rp')).every((el) => getComputedStyle(el).display === 'none') : false;
+    const jInBounds = jOpened && inView(pop);
+    const jNoOverlap = jOpened && clearsSource(jiazhu, jPlacement);
+
+    // 3. Vertical Pinyin spacing & hit-testing on 咨诹
+    const zizou = Array.from(document.querySelectorAll('article.post .vertical ruby'))
+      .find((r) => r.textContent.includes('咨诹'));
+    let zizouCheck = { found: false };
+    if (zizou) {
+      const zPre = zizou.getBoundingClientRect();
+      window.scrollBy({ top: zPre.top - window.innerHeight / 2, behavior: 'instant' });
+      await wait(100);
+      const rubyRect = zizou.getBoundingClientRect();
+      const rt = zizou.querySelector('rt');
+      const range = document.createRange();
+      range.selectNodeContents(rt);
+      const rtRect = range.getBoundingClientRect();
+      const hit = document.elementFromPoint(rtRect.left + rtRect.width / 2, rtRect.top + rtRect.height / 2);
+      zizouCheck = {
+        found: true,
+        gapPx: Math.round((rtRect.left - rubyRect.right) * 10) / 10,
+        rtHitRuby: Boolean(hit?.closest('ruby') === zizou),
+      };
+    }
+
+    // 4. Vertical footnote popover prefers right without overlapping marker, and backref scrolls visibly below nav
+    const vFnRef = document.querySelector('article.post .vertical a.footnote-ref[href^="#"]');
+    let vFnCheck = { found: false };
+    if (vFnRef) {
+      const preR = vFnRef.getBoundingClientRect();
+      window.scrollBy({ top: preR.top - window.innerHeight / 2, behavior: 'instant' });
+      await wait(120);
+      vFnRef.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      vFnRef.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+      vFnRef.click();
+      await wait(60);
+      const fnPop = document.querySelector('.footnote-popover');
+      const fnOpened = fnPop?.matches(':popover-open') || false;
+      const fnPlacement = fnPop?.dataset.placement || '';
+      const fnR = fnPop?.getBoundingClientRect();
+      const refR = vFnRef.getBoundingClientRect();
+      const fnInBounds = fnR ? inView(fnPop) : false;
+      const fnNoOverlap = fnR
+        ? (fnPlacement === 'right' ? fnR.left >= refR.right - 1 : fnPlacement === 'left' ? fnR.right <= refR.left + 1 : false)
+        : false;
+      fnPop?.hidePopover();
+      await wait(40);
+
+      // Test backref scroll centering keeps vertical ref below sticky nav
+      const backref = document.querySelector('article.post .footnotes a.footnote-backref[href="#fnref:1"]');
+      let backrefTop = -1;
+      if (backref) {
+        const bR = backref.getBoundingClientRect();
+        window.scrollBy({ top: bR.top - window.innerHeight / 2, behavior: 'instant' });
+        await wait(60);
+        backref.click();
+        let lastY = window.scrollY;
+        for (let i = 0; i < 18; i++) {
+          await wait(120);
+          if (Math.abs(window.scrollY - lastY) < 1 && vFnRef.getBoundingClientRect().top > 80) break;
+          lastY = window.scrollY;
+        }
+        backrefTop = Math.round(vFnRef.getBoundingClientRect().top);
+      }
+      vFnCheck = { found: true, fnOpened, fnPlacement, fnInBounds, fnNoOverlap, backrefTop };
+    }
+
+    // 5. Switch the first vertical book to horizontal and ensure loupe stays closed
+    const toggle = pangpi.closest('.vertical-book')?.querySelector('.vertical-mode-toggle');
+    let hDisabled = false;
+    if (toggle) {
+      toggle.click();
+      await wait(120);
+      const hPangpi = document.querySelector('article.post blockquote.vertical-as-quote .pangpi-text');
+      if (hPangpi) {
+        hPangpi.scrollIntoView({ block: 'center', behavior: 'instant' });
+        await wait(60);
+        hPangpi.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+        await wait(450);
+        hDisabled = !pop.matches(':popover-open');
+      }
+    }
+
+    return {
+      found: true,
+      pOpened, pClasses, pAlignedToTarget, pTargetHighlighted, pOrderOk, pPlacement, pMode, pTransformCleared, pInBounds, pNoOverlap,
+      jOpened, jClasses, jHasTarget, jPlacement, jMode, jRpHidden, jInBounds, jNoOverlap,
+      zizouCheck, vFnCheck,
+      hDisabled,
+    };
+  `);
+  record(
+    'feature:vertical-notes-loupe',
+    vjLoupeRes.found && !vjLoupeRes.missing &&
+      vjLoupeRes.pOpened && vjLoupeRes.pClasses && vjLoupeRes.pAlignedToTarget && vjLoupeRes.pTargetHighlighted && vjLoupeRes.pOrderOk && vjLoupeRes.pMode === 'vertical-rl' && vjLoupeRes.pTransformCleared && vjLoupeRes.pInBounds && vjLoupeRes.pNoOverlap &&
+      vjLoupeRes.jOpened && vjLoupeRes.jClasses && vjLoupeRes.jHasTarget && vjLoupeRes.jMode === 'vertical-rl' && vjLoupeRes.jRpHidden && vjLoupeRes.jInBounds && vjLoupeRes.jNoOverlap &&
+      vjLoupeRes.zizouCheck.found && vjLoupeRes.zizouCheck.gapPx >= 0 && vjLoupeRes.zizouCheck.rtHitRuby &&
+      vjLoupeRes.vFnCheck.found && vjLoupeRes.vFnCheck.fnOpened && vjLoupeRes.vFnCheck.fnPlacement === 'right' && vjLoupeRes.vFnCheck.fnInBounds && vjLoupeRes.vFnCheck.fnNoOverlap && vjLoupeRes.vFnCheck.backrefTop > 80 &&
+      vjLoupeRes.hDisabled &&
+      driver.errors.length === 0,
+    JSON.stringify({ ...vjLoupeRes, errs: driver.errors })
+  );
 
   // 8. Lightbox & multi-image thumbnail strip
   driver.clearErrors();

@@ -630,4 +630,120 @@
       display: none;
     }
   }
+
+  /* ==========================================================================
+     RUBY LOUPE
+     Screen-only magnified copy of a ruby run, warichu note or side comment
+     (ruby-loupe.js). Card chrome, arrow and motion are shared with the
+     footnote card (prose/cjk.css); vertical ruby geometry with .vertical
+     (prose/vertical.css), so the copy keeps the page's right-hand track.
+     ========================================================================== */
+
+  :is(ruby, .jiazhu, .pangpi-text, .v-note-target).is-ruby-loupe-active {
+    background: color-mix(in srgb, var(--mark-bg) 65%, transparent);
+    border-radius: var(--radius-sm);
+
+    @media print {
+      background: transparent;
+    }
+  }
+
+  .ruby-loupe {
+    max-width: min(28rem, calc(100dvw - 1.5rem));
+
+    rt {
+      color: var(--text);
+    }
+
+    .ruby-loupe-body {
+      font-size: 1.75rem;
+      line-height: 1.85;
+      padding: 1.15rem 0.95rem 0.6rem;
+      text-align: center;
+      overflow-wrap: break-word;
+    }
+
+    &.is-vertical {
+      max-height: min(32rem, calc(100dvh - 5rem));
+
+      .ruby-loupe-body {
+        writing-mode: vertical-rl;
+        font-size: 2rem;
+        line-height: 1;
+        letter-spacing: 0.1em;
+        text-align: start;
+        padding: 1rem 3.4rem 1rem 0.85rem; /* Room on the right for the <rt> track */
+      }
+
+      /* Notes carry no ruby track; long ones scroll. */
+      &:is(.is-jiazhu, .is-pangpi) .ruby-loupe-body {
+        padding: 0.9rem 0.95rem;
+        max-height: min(30rem, calc(100dvh - 5rem));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        letter-spacing: 0.04em;
+      }
+
+      &.is-jiazhu {
+        .ruby-loupe-body {
+          font-size: 1.125rem;
+          line-height: 1.25;
+        }
+
+        .jiazhu {
+          display: inline-grid;
+          grid-template-rows: auto auto;
+          row-gap: 0.16em;
+        }
+
+        .jiazhu-pangpi {
+          color: var(--primary);
+        }
+
+        .jiazhu-rp {
+          display: none;
+        }
+      }
+
+      &.is-pangpi {
+        .ruby-loupe-body {
+          font-size: 1.2rem;
+          line-height: 1.4;
+        }
+
+        .pangpi-text {
+          color: var(--primary);
+          font-family: var(--font-em);
+          font-style: italic;
+          font-synthesis-style: none;
+        }
+      }
+
+      /* The phrase a targeted note annotates, shown with it. */
+      .v-note-target {
+        font-size: 1.45rem;
+        letter-spacing: 0.08em;
+      }
+
+      &.is-jiazhu .v-note-target {
+        line-height: 1;
+        margin-inline-end: 0.25em;
+      }
+
+      &.is-pangpi.has-note-target {
+        .ruby-loupe-body {
+          display: flex;
+          flex-direction: column;      /* Right to left in vertical-rl */
+          gap: 0.65rem;
+          align-items: flex-start;
+        }
+
+        .v-note-target {
+          line-height: 1.15;
+          border-right: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+          padding-right: 0.65rem;
+        }
+      }
+    }
+  }
 }

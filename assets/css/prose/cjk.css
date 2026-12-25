@@ -66,9 +66,9 @@
     line-height: 1;
     margin-bottom: 0;
     transform: translateY(-0.18em);
-    color: color-mix(in srgb, var(--text) 78%, var(--muted));
+    color: color-mix(in srgb, var(--text) 92%, var(--muted));
     font-weight: normal;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
     padding: 0;
     text-emphasis: none;               /* Never draw emphasis marks on ruby glosses */
 
@@ -146,7 +146,7 @@
      declares it as --leading and repeats this under &:has(ruby), since its
      layer outranks this one (p.stage, dl.bilingual dd). A list item counts
      only its own text, not a nested list's. */
-  :is(p, dt, dd):has(ruby),
+  :is(p, dt, dd, td, th, figcaption):has(ruby),
   li:has(> ruby, > :not(ul, ol) ruby) {
     line-height: calc(var(--leading, var(--line-height)) + var(--ruby-leading));
   }
@@ -221,8 +221,12 @@
       text-decoration: underline;
     }
 
-    &[aria-expanded="true"] {
+    &:is([aria-expanded="true"], [aria-current]) {
       background: color-mix(in srgb, var(--mark-bg) 55%, transparent);
+    }
+
+    &.is-footnote-pinned {
+      background: var(--mark-bg);
     }
 
     &:focus-visible,
@@ -399,35 +403,60 @@
       }
     }
 
+    .footnote-backrefs {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.35em;
+      margin-inline-start: 0.4em;
+      font-family: var(--font-sans);
+      font-size: 0.92em;
+      color: var(--muted);
+      white-space: nowrap;
+
+      > span {
+        opacity: 0.7;
+      }
+    }
+
     a.footnote-backref {
       font-family: var(--font-sans);
+      font-size: 0.92em;
       color: var(--muted);
       text-decoration: none;
-      margin-inline-start: 0.2em;
+      margin-inline-start: 0.35em;
       opacity: 0.7;
       transition: color var(--transition-fast), opacity var(--transition-fast);
+
+      &.is-numbered {
+        margin-inline-start: 0;
+        font-size: 0.92em;              /* ~0.85em of li inside 0.92em group */
+        font-variant-numeric: tabular-nums;
+      }
 
       &:hover,
       &:focus-visible {
         color: var(--link-hover);
         opacity: 1;
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
       }
     }
   }
 
-  /* In-place footnote popover card (footnote-popover.js, native Popover API).
-     Warm paper-slip ground with a directional CSS arrow pointing at the
-     clicked footnote marker, kept in place during exit transitions. */
-  .footnote-popover {
+  /* Floating cards in the top layer: footnote notes (footnote-popover.js)
+     and the ruby loupe (ruby-loupe.js). Warm paper-slip ground with a CSS
+     arrow on the side facing the anchor ([data-placement], --arrow-pos, set
+     by anchored-popover.js), kept in place during exit transitions. */
+  :is(.footnote-popover, .ruby-loupe) {
+    --_pop-border: var(--popover-border);
+    --_pop-shift: translateY(-4px);
     position: fixed;
     inset: auto;
     margin: 0;
     width: max-content;
-    min-width: min(14rem, calc(100dvw - 2rem));
-    max-width: min(36rem, calc(100dvw - 2rem));
     overflow: visible;
     padding: 0;
-    border: 1px solid var(--popover-border);
+    border: 1px solid var(--_pop-border);
     border-radius: var(--radius-card);
     background: var(--ground);
     color: var(--text);
@@ -435,45 +464,77 @@
     filter:
       drop-shadow(0 6px 16px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5)))
       drop-shadow(0 1px 4px light-dark(rgba(0, 0, 0, 0.06), transparent));
-    font-size: var(--small-size);
-    --leading: 1.65;
-    line-height: var(--leading);
-    text-align: start;                 /* Narrow floating popover; avoid justify rivers */
     opacity: 0;
     transition-property: opacity, transform, display, overlay;
     transition-duration: 0.16s;
     transition-timing-function: ease-out;
     transition-behavior: allow-discrete;
 
+    &[data-placement="top"] {
+      --_pop-shift: translateY(4px);
+    }
+
+    &[data-placement="left"] {
+      --_pop-shift: translateX(4px);
+    }
+
+    &[data-placement="right"] {
+      --_pop-shift: translateX(-4px);
+    }
+
+    /* One bordered corner, turned to face the anchor. */
     &::before {
       content: "";
       position: absolute;
-      left: var(--arrow-x, 50%);
       width: 12px;
       height: 12px;
       background: var(--ground);
+      border-right: 1px solid var(--_pop-border);
+      border-bottom: 1px solid var(--_pop-border);
       pointer-events: none;
     }
 
-    &[data-placement="bottom"]::before {
-      top: -6.5px;
-      border-top: 1px solid var(--popover-border);
-      border-left: 1px solid var(--popover-border);
-      transform: translateX(-50%) rotate(45deg);
-    }
-
     &[data-placement="top"]::before {
+      left: var(--arrow-pos, 50%);
       bottom: -6.5px;
-      border-right: 1px solid var(--popover-border);
-      border-bottom: 1px solid var(--popover-border);
       transform: translateX(-50%) rotate(45deg);
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-      transform: translateY(-4px);
+    &[data-placement="bottom"]::before {
+      left: var(--arrow-pos, 50%);
+      top: -6.5px;
+      transform: translateX(-50%) rotate(-135deg);
+    }
 
-      &[data-placement="top"] {
-        transform: translateY(4px);
+    &[data-placement="left"]::before {
+      top: var(--arrow-pos, 50%);
+      right: -6.5px;
+      transform: translateY(-50%) rotate(-45deg);
+    }
+
+    &[data-placement="right"]::before {
+      top: var(--arrow-pos, 50%);
+      left: -6.5px;
+      transform: translateY(-50%) rotate(135deg);
+    }
+
+    &:popover-open {
+      opacity: 1;
+      transform: none;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    /* Ease in from the anchor's side. */
+    @media (prefers-reduced-motion: no-preference) {
+      transform: var(--_pop-shift);
+
+      &:popover-open {
+        @starting-style {
+          transform: var(--_pop-shift);
+        }
       }
     }
 
@@ -481,30 +542,25 @@
       transition-duration: 0.08s;
     }
 
-    &:focus:not(:focus-visible) {
-      outline: none;
+    @media print {
+      display: none !important;
+    }
+  }
+
+  .footnote-popover {
+    min-width: min(14rem, calc(100dvw - 2rem));
+    max-width: min(36rem, calc(100dvw - 2rem));
+    font-size: var(--small-size);
+    --leading: 1.65;
+    line-height: var(--leading);
+    text-align: start;                 /* Narrow floating popover; avoid justify rivers */
+
+    &.is-pinned {
+      --_pop-border: color-mix(in srgb, var(--accent) 42%, var(--popover-border));
     }
 
-    &:popover-open {
-      opacity: 1;
-
-      @starting-style {
-        opacity: 0;
-      }
-
-      @media (prefers-reduced-motion: no-preference) {
-        transform: translateY(0);
-
-        @starting-style {
-          transform: translateY(-4px);
-        }
-
-        &[data-placement="top"] {
-          @starting-style {
-            transform: translateY(4px);
-          }
-        }
-      }
+    &:focus:not(:focus-visible) {
+      outline: none;
     }
 
     .footnote-popover-body {
@@ -540,10 +596,6 @@
         color: var(--link-hover);
         opacity: 1;
       }
-    }
-
-    @media print {
-      display: none !important;
     }
   }
 

@@ -382,8 +382,14 @@
       font-weight: 600;
     }
 
-    a.footnote-backref {
+    a.footnote-backref,
+    .footnote-backrefs {
       display: none;
+    }
+
+    /* Small ruby glosses print in solid black ink rather than screened gray. */
+    rt {
+      color: var(--text);
     }
 
     /* Print references section; an article with no notes prints none */

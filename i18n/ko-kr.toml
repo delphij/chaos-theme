@@ -199,6 +199,7 @@ verticalToVertical = '세로쓰기로 전환'
 tabsLabel = '옵션'
 tabsMore = '더 많은 탭'
 jumpToFootnote = '문말 주석으로 이동'
+backToCitation = '본문 인용 위치로 돌아가기'
 pinnedPost = '고정'
 
 # Self-hosted webfonts directory & license index

@@ -199,6 +199,7 @@ verticalToVertical = '切換為直排閱讀'
 tabsLabel = '選項'
 tabsMore = '更多選項'
 jumpToFootnote = '跳至文末註釋'
+backToCitation = '返回正文引用處'
 pinnedPost = '置頂'
 
 # Self-hosted webfonts directory & license index

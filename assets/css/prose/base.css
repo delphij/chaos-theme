@@ -638,7 +638,8 @@
     font-size: var(--small-size);
     color: var(--muted);
     text-align: center;
-    line-height: 1.5;
+    --leading: 1.5;
+    line-height: var(--leading);
     letter-spacing: 0.02em;
     text-wrap: balance;
   }

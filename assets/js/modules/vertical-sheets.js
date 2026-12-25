@@ -292,8 +292,14 @@ function splitParagraph(p, sheet, makeNextSheet, maxW) {
         target.appendChild(clone);
         if (overflows(curSheet, maxW)) {
           // Split overflowing <em> (e.g. long `.em-circle` / `.em-dot` runs)
-          // across sheets instead of kicking the entire phrase to the next sheet.
-          if (!wrapperTemplate && node.nodeType === Node.ELEMENT_NODE && node.nodeName === 'EM' && node.childNodes.length > 0) {
+          // or targeted `.v-note-target` spans across sheets instead of kicking
+          // the entire phrase to the next sheet.
+          if (
+            !wrapperTemplate &&
+            node.nodeType === Node.ELEMENT_NODE &&
+            (node.nodeName === 'EM' || node.classList.contains('v-note-target')) &&
+            node.childNodes.length > 0
+          ) {
             target.removeChild(clone);
             flowNodes(Array.from(node.childNodes), node);
             target = curP;
@@ -473,7 +479,7 @@ function placeSideNotes(sheet) {
   // side note should step outward past only when their vertical spans overlap.
   const rightTracks = Array.from(sheet.querySelectorAll('ruby, .em-circle, .em-dot'))
     .map((el) => el.getBoundingClientRect());
-  const stepOutPx = Math.round(fontSize * 0.34);
+  const stepOutPx = Math.round(fontSize * 0.46);
 
   const gap = 6;
   const availH = Math.max(0, maxBot - minTop);
@@ -498,13 +504,24 @@ function placeSideNotes(sheet) {
         overflowIds.push(longest.id);
       }
     }
-    // Align the top of the note with the top of its preceding annotated
-    // character (at most 1em upward from the post-glyph anchor) so short
-    // collation notes stay visually anchored to their exact target glyph.
-    const placed = col.items.map((it) => ({
-      ...it,
-      y: Math.max(minTop, Math.min(it.top - Math.min(fontSize, it.height), maxBot - it.height)),
-    }));
+    // A targeted note (`[target]{((note))}`) starts level with its phrase in
+    // this column; any other pulls up at most 1em above the glyph it follows.
+    const phraseTop = (it) => {
+      const id = it.el.parentElement?.dataset.noteFor;
+      let top = Infinity;
+      if (!id) return top;
+      for (const phrase of sheet.querySelectorAll(`.v-note-target[data-note-id="${CSS.escape(id)}"]`)) {
+        for (const r of phrase.getClientRects()) {
+          if (Math.abs((r.left + r.right) / 2 - col.cx) < colW * 0.65) top = Math.min(top, r.top);
+        }
+      }
+      return top;
+    };
+    const placed = col.items.map((it) => {
+      const top = phraseTop(it);
+      const anchor = Number.isFinite(top) ? top : it.top - Math.min(fontSize, it.height);
+      return { ...it, y: Math.max(minTop, Math.min(anchor, maxBot - it.height)) };
+    });
     // Forward pass: push down if colliding with the previous note.
     for (let i = 1; i < placed.length; i++) {
       const prevBot = placed[i - 1].y + placed[i - 1].height + gap;

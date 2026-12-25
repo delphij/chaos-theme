@@ -444,60 +444,13 @@
       }
     }
 
-    /* WebKit/Safari forces <rt> to position: static in Style::Adjuster even
-       with !important, so absolute positioning on <rt> is ignored there.
-       Instead, make <ruby> a 1em-wide column inline-flex (whose baseline comes
-       from its FIRST item -- the base text -- unlike inline-block which uses
-       the LAST line box and shifts the base right in Blink/Chrome), collapse
-       <rt> to zero block-size and zero inline-size (so long glosses neither
-       widen the column nor stretch base character spacing), center its content
-       symmetrically along the inline axis, and shift it into the right-hand
-       gutter via translateX(). */
-    ruby {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0;
-      margin-inline-end: 0;
-      white-space: nowrap;
-      line-height: 1;
-    }
-
-    rt {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      block-size: 0;
-      inline-size: 0;
-      margin: 0;
-      transform: translateX(2.9em);
-      font-size: 0.48em;
-      line-height: 1;
-      letter-spacing: 0;
-      white-space: nowrap;
-      pointer-events: none;
-
-      /* Traditional vertical Bopomofo (CLREQ 3.3.3.2): keep letters and tone
-         marks upright (UAX #50 classifies U+02C7/02CA/02CB/02D9 as R, which
-         would otherwise rotate ˊ into ˋ and ˋ into ˊ under mixed orientation),
-         place 2nd/3rd/4th tone marks to the right of the final symbol, and keep
-         neutral tone (˙) upright above the first symbol. */
-      &.rt-bopomofo {
-        transform: translateX(3.95em);
-        width: auto;
-        font-size: 0.36em;
-        padding: 0;
-        text-orientation: upright;
-      }
-    }
-
     /* Keep ruby consistently on the right side even inside circle/dot emphasis:
        shift <rt> just outside the emphasis mark so they never overlap. */
     :is(.em-circle, .em-dot) rt {
-      transform: translateX(3.55em);
+      transform: translateX(3.95em);
 
       &.rt-bopomofo {
-        transform: translateX(4.5em);
+        transform: translateX(4.65em);
       }
     }
 
@@ -654,6 +607,7 @@
 
     .pangpi-text {
       position: absolute;
+      z-index: 1;
       inset-inline-start: 0;
       /* 0.98em at 0.62em font-size = ~0.61 parent em from centerline (~0.11em
          clear of the 1em base glyph), using --font-em KaiTi as the commentator's
@@ -669,6 +623,56 @@
       letter-spacing: 0.02em;
       white-space: nowrap;
       text-emphasis: none;
+    }
+  }
+
+  /* Vertical ruby, for .vertical blocks and the vertical ruby loupe alike
+     (ruby-loupe.js; :where() keeps the specificity of .vertical rules).
+     WebKit/Safari forces <rt> to position: static in Style::Adjuster even
+     with !important, so absolute positioning on <rt> is ignored there.
+     Instead, make <ruby> a 1em-wide column inline-flex (whose baseline comes
+     from its FIRST item -- the base text -- unlike inline-block which uses
+     the LAST line box and shifts the base right in Blink/Chrome), collapse
+     <rt> to zero block-size and zero inline-size (so long glosses neither
+     widen the column nor stretch base character spacing), center its content
+     symmetrically along the inline axis, and shift it into the right-hand
+     gutter via translateX(). */
+  :is(.vertical, :where(.ruby-loupe.is-vertical)) {
+    ruby {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      margin-inline-end: 0;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    rt {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      block-size: 0;
+      inline-size: 0;
+      margin: 0;
+      padding: 0;
+      transform: translateX(3.55em);
+      font-size: 0.48em;
+      line-height: 1;
+      letter-spacing: 0;
+      white-space: nowrap;
+
+      /* Traditional vertical Bopomofo (CLREQ 3.3.3.2): keep letters and tone
+         marks upright (UAX #50 classifies U+02C7/02CA/02CB/02D9 as R, which
+         would otherwise rotate ˊ into ˋ and ˋ into ˊ under mixed orientation),
+         place 2nd/3rd/4th tone marks to the right of the final symbol, and keep
+         neutral tone (˙) upright above the first symbol. */
+      &.rt-bopomofo {
+        transform: translateX(4.1em);
+        width: auto;
+        font-size: 0.36em;
+        text-orientation: upright;
+      }
     }
   }
 

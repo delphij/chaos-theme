@@ -17,29 +17,35 @@ ideographic spaces (U+3000, used for 挪抬) are preserved. Supports:
      splits into two balanced sub-columns (`<span class="jiazhu">`), keeping
      closing punctuation attached to the first sub-column; `((:批注))` (or
      any `((...))` inside `.side-notes`) renders as right-gutter interlinear
-     commentary (`<span class="pangpi">`). Both emit hidden `.jiazhu-rp`
-     parentheses so feeds without CSS degrade cleanly to `（注釈）`.
+     commentary (`<span class="pangpi">`). Wrapping the annotated phrase as
+     `[对象]{((注釈))}` or `[对象]{((:批注))}` marks it with `.v-note-target`
+     (`data-note-id` / `data-note-for`) so side notes align with the phrase's
+     start and the loupe shows phrase and note together. Both emit hidden
+     `.jiazhu-rp` parentheses so feeds without CSS degrade cleanly to `（注釈）`.
 
 @param {string} . Rendered HTML of a single `.vertical` block.
 @returns {string} Transformed HTML.
 */ -}}
 {{- $html := . -}}
 
-{{- /* Protect vertical-only closing markers (`]{o}`, `]{+}`, `]{-}`) before
-     delegating to typeset-content.html so inner `[base]{rt}` ruby expands
-     normally without the outer `[...]{o}` being misread as `<rt>o</rt>`. */ -}}
+{{- /* Protect vertical-only closing markers (`]{o}`, `]{+}`, `]{-}`, `]{((`)
+     before delegating to typeset-content.html so inner `[base]{rt}` ruby
+     expands normally without outer markers being misread as `<rt>`. */ -}}
 {{- $hasCircle := in $html "]{o}" -}}
 {{- $hasLarge := in $html "]{+}" -}}
 {{- $hasSmall := in $html "]{-}" -}}
+{{- $hasNoteTarget := in $html "]{((" -}}
 {{- if $hasCircle }}{{- $html = replace $html "]{o}" "\x00\x06o\x00" -}}{{- end -}}
 {{- if $hasLarge }}{{- $html = replace $html "]{+}" "\x00\x06+\x00" -}}{{- end -}}
 {{- if $hasSmall }}{{- $html = replace $html "]{-}" "\x00\x06-\x00" -}}{{- end -}}
+{{- if $hasNoteTarget }}{{- $html = replace $html "]{((" "\x00\x06((" -}}{{- end -}}
 
 {{- $html = partial "_funcs/typeset-content.html" (dict "content" $html "keepSpace" true) -}}
 
 {{- if $hasCircle }}{{- $html = replace $html "\x00\x06o\x00" "]{o}" -}}{{- end -}}
 {{- if $hasLarge }}{{- $html = replace $html "\x00\x06+\x00" "]{+}" -}}{{- end -}}
 {{- if $hasSmall }}{{- $html = replace $html "\x00\x06-\x00" "]{-}" -}}{{- end -}}
+{{- if $hasNoteTarget }}{{- $html = replace $html "\x00\x06((" "]{((" -}}{{- end -}}
 
 {{- /* Hollow circle marks and inline size shifts (尊称大字 / 谦称小字).
      Allow nested <ruby>, inline tags, and `((...))` notes (each counted as
@@ -74,21 +80,34 @@ ideographic spaces (U+3000, used for 挪抬) are preserved. Supports:
 {{- if in $html "((" -}}
   {{- $isSideNotes := gt (len (findRE `^<(?:blockquote|p)\b[^>]*\bclass="[^"]*\bside-notes\b` $html)) 0 -}}
   {{- $noLeadPunct := `^[，。、；：！？）》」』】〉》.,;:!?)]` -}}
-  {{- range $m := findRE `\(\(([^()\n<]{1,80})\)\)` $html -}}
-    {{- $inner := strings.TrimPrefix "((" (strings.TrimSuffix "))" $m) -}}
+  {{- /* Targeted commentary `[target]{((note))}` / `[target]{((:note))}`:
+       wrap the phrase in `.v-note-target` and tag its note with the same id
+       (a \x00-fenced prefix), so the pass below renders the note as usual
+       and only adds `data-note-for`. Side notes then align to the phrase's
+       first character, and the loupe shows phrase and note together. */ -}}
+  {{- if $hasNoteTarget -}}
+    {{- $targetAtom := `(?:<ruby>(?:[^<\n]|</?(?:rp|rt|span)\b[^>]*>)*</ruby>|<(?:a|strong|em|del|mark|span)\b[^>]*>[^\[\]<\n]*</(?:a|strong|em|del|mark|span)>|[^\[\]<\n])` -}}
+    {{- range $i, $m := findRESubmatch (printf `\[(%s{1,48})\]\{(\(\([^()\n<]{1,80}\)\))\}` $targetAtom) $html -}}
+      {{- $id := printf "n%d" (add $i 1) -}}
+      {{- $html = replace $html (index $m 0) (printf "<span class=\"v-note-target\" data-note-id=\"%s\">%s</span>\x00%s\x00%s" $id (index $m 1) $id (index $m 2)) 1 -}}
+    {{- end -}}
+  {{- end -}}
+  {{- range $m := findRESubmatch `(?:\x00(n[0-9]+)\x00)?\(\(([^()\n<]{1,80})\)\)` $html -}}
+    {{- $attr := cond (ne (index $m 1) "") (printf ` data-note-for="%s"` (index $m 1)) "" -}}
+    {{- $inner := index $m 2 -}}
     {{- $isPangpi := or $isSideNotes (hasPrefix $inner ":") -}}
     {{- if hasPrefix $inner ":" -}}
       {{- $inner = strings.TrimPrefix ":" $inner -}}
     {{- end -}}
     {{- if $isPangpi -}}
-      {{- $rep := printf `<span class="pangpi"><span class="jiazhu-rp">（</span><span class="pangpi-text">%s</span><span class="jiazhu-rp">）</span></span>` $inner -}}
-      {{- $html = replace $html $m $rep 1 -}}
+      {{- $rep := printf `<span class="pangpi"%s><span class="jiazhu-rp">（</span><span class="pangpi-text">%s</span><span class="jiazhu-rp">）</span></span>` $attr $inner -}}
+      {{- $html = replace $html (index $m 0) $rep 1 -}}
     {{- else -}}
       {{- $chars := split $inner "" -}}
       {{- $n := len $chars -}}
       {{- if le $n 2 -}}
-        {{- $rep := printf `<span class="jiazhu"><span class="jiazhu-rp">（</span><span class="jiazhu-col">%s</span><span class="jiazhu-rp">）</span></span>` $inner -}}
-        {{- $html = replace $html $m $rep 1 -}}
+        {{- $rep := printf `<span class="jiazhu"%s><span class="jiazhu-rp">（</span><span class="jiazhu-col">%s</span><span class="jiazhu-rp">）</span></span>` $attr $inner -}}
+        {{- $html = replace $html (index $m 0) $rep 1 -}}
       {{- else -}}
         {{- $half := div (add $n 1) 2 -}}
         {{- $right := delimit (first $half $chars) "" -}}
@@ -102,8 +121,8 @@ ideographic spaces (U+3000, used for 挪抬) are preserved. Supports:
             {{- $left = delimit (after $half $chars) "" -}}
           {{- end -}}
         {{- end -}}
-        {{- $rep := printf `<span class="jiazhu"><span class="jiazhu-rp">（</span><span class="jiazhu-col">%s</span><span class="jiazhu-col">%s</span><span class="jiazhu-rp">）</span></span>` $right $left -}}
-        {{- $html = replace $html $m $rep 1 -}}
+        {{- $rep := printf `<span class="jiazhu"%s><span class="jiazhu-rp">（</span><span class="jiazhu-col">%s</span><span class="jiazhu-col">%s</span><span class="jiazhu-rp">）</span></span>` $attr $right $left -}}
+        {{- $html = replace $html (index $m 0) $rep 1 -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
@@ -114,7 +133,7 @@ ideographic spaces (U+3000, used for 挪抬) are preserved. Supports:
      following line-start-forbidden CJK punctuation even across U+2060.
      Wrap them in a nowrap `.v-bind` span so closing marks never orphan
      at the top of the next column or sheet (行首禁则). */ -}}
-{{- $vAtomic := `(?:<span class="(?:jiazhu|pangpi)">(?:[^<]|</?span[^>]*>)*</span>|<ruby>(?:[^<]|</?(?:rp|rt|span)[^>]*>)*</ruby>)` -}}
+{{- $vAtomic := `(?:<span class="(?:jiazhu|pangpi)"(?:\s[^>]*)?>(?:[^<]|</?span[^>]*>)*</span>|<ruby>(?:[^<]|</?(?:rp|rt|span)[^>]*>)*</ruby>)` -}}
 {{- $html = $html | replaceRE (printf `(%s[）」』》”’，。、；：！？]+)` $vAtomic) `<span class="v-bind">$1</span>` -}}
 
 {{- return $html -}}
