@@ -7,16 +7,21 @@ import { addLightDismissFallback } from './dialog-dismiss.js';
 /**
  * Progressive-enhancement lightbox for article images (`a[data-lightbox]`).
  * Left-clicking an image opens a native `<dialog>` overlay supporting gallery
- * navigation (prev/next buttons, ArrowLeft/ArrowRight/Home/End, touch swipe
- * when unzoomed, adjacent preloading), wheel / pinch zoom anchored at the
- * pointer, drag-to-pan when zoomed, double-click zoom toggle, keyboard zoom
- * (+ / - / 0), Esc / backdrop dismiss, and a direct original-file link.
+ * navigation (prev/next buttons, ArrowLeft/ArrowRight/Home/End, Shift+Arrow
+ * and PageUp/PageDown fast stepping, touch swipe when unzoomed, adjacent
+ * preloading), a clothesline-style desktop thumbnail filmstrip for galleries
+ * with 5+ images, wheel / pinch zoom anchored at the pointer, drag-to-pan when
+ * zoomed, double-click zoom toggle, keyboard zoom (+ / - / 0), Esc / backdrop
+ * dismiss, and a direct original-file link.
  * Middle-click, modifier-click, and no-JS environments retain the plain `<a href>`.
  */
 export function initLightbox() {
   const MIN_SCALE = 1;
   const MAX_SCALE = 8;
   const MAX_AUTO_UPSCALE = 3;
+  const STRIP_MIN_ITEMS = 5;
+  const STRIP_PAGE_STEP = 10;
+  const THUMB_TALL_RATIO = 52 / 44; // 3.25rem clip height / 2.75rem portrait width
   const ds = document.body.dataset;
   const labels = {
     preview: ds.lightboxPreview || 'Image preview',
@@ -27,11 +32,15 @@ export function initLightbox() {
     prev: ds.lightboxPrev || 'Previous image',
     next: ds.lightboxNext || 'Next image',
     close: ds.lightboxClose || 'Close',
+    thumbnails: ds.lightboxThumbnails || 'Image thumbnails',
   };
 
   let dialog = null;
   let stage = null;
   let imgEl = null;
+  let stripEl = null;
+  let thumbButtons = [];
+  let activeThumbIndex = -1;
   let counterEl = null;
   let captionEl = null;
   let liveEl = null;
@@ -261,8 +270,117 @@ export function initLightbox() {
     stage?.classList.remove('is-swiping');
   };
 
-  const showAt = (index, { announce = true } = {}) => {
-    if (index < 0 || index >= items.length) return;
+  const getThumbSrc = (thumb) => {
+    const srcset = thumb.getAttribute('srcset');
+    if (srcset) {
+      let bestUrl = '';
+      let bestW = Infinity;
+      for (const entry of srcset.split(',')) {
+        const parts = entry.trim().split(/\s+/);
+        if (parts.length >= 2) {
+          const match = /^(\d+)w$/i.exec(parts[parts.length - 1]);
+          if (match) {
+            const w = Number(match[1]);
+            if (w > 0 && w < bestW) {
+              bestW = w;
+              bestUrl = parts.slice(0, -1).join(' ');
+            }
+          }
+        }
+      }
+      if (bestUrl) return bestUrl;
+    }
+    return thumb.currentSrc || thumb.src;
+  };
+
+  const updateThumbShape = (btn, img, sourceThumb) => {
+    const w = img.naturalWidth || Number(sourceThumb.getAttribute('width')) || sourceThumb.naturalWidth || 0;
+    const h = img.naturalHeight || Number(sourceThumb.getAttribute('height')) || sourceThumb.naturalHeight || 0;
+    const known = w > 0 && h > 0;
+    btn.classList.toggle('is-tall', known && h / w > THUMB_TALL_RATIO);
+    return known;
+  };
+
+  const clearStrip = () => {
+    if (!stripEl) return;
+    stripEl.hidden = true;
+    stripEl.replaceChildren();
+    thumbButtons = [];
+    activeThumbIndex = -1;
+  };
+
+  const buildStrip = () => {
+    if (!stripEl) return;
+    if (items.length < STRIP_MIN_ITEMS) {
+      clearStrip();
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    thumbButtons = items.map((link, i) => {
+      const thumb = link.querySelector('img');
+      const alt = thumb?.alt || '';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'image-lightbox-thumb';
+      btn.dataset.index = String(i);
+      btn.tabIndex = -1;
+      btn.title = alt || `${i + 1} / ${items.length}`;
+      btn.setAttribute('aria-label', `${i + 1} / ${items.length}${alt ? `: ${alt}` : ''}`);
+
+      const clip = document.createElement('span');
+      clip.className = 'image-lightbox-thumb-clip';
+
+      const thumbImg = document.createElement('img');
+      thumbImg.className = 'image-lightbox-thumb-img';
+      thumbImg.alt = '';
+      thumbImg.loading = 'lazy';
+      thumbImg.decoding = 'async';
+      if (thumb) {
+        if (thumb.classList.contains('svg-adapt')) {
+          thumbImg.classList.add('svg-adapt');
+        }
+        thumbImg.src = getThumbSrc(thumb);
+        if (!updateThumbShape(btn, thumbImg, thumb)) {
+          thumbImg.addEventListener('load', () => updateThumbShape(btn, thumbImg, thumb), { once: true });
+        }
+      }
+
+      clip.append(thumbImg);
+      btn.append(clip);
+      frag.append(btn);
+      return btn;
+    });
+    stripEl.replaceChildren(frag);
+    stripEl.hidden = false;
+    activeThumbIndex = -1;
+  };
+
+  const syncStrip = (index, { instant = false } = {}) => {
+    if (!stripEl || !thumbButtons.length) return;
+    const stripFocused = stripEl.contains(document.activeElement);
+    const prevBtnEl = thumbButtons[activeThumbIndex];
+    if (prevBtnEl && activeThumbIndex !== index) {
+      prevBtnEl.removeAttribute('aria-current');
+      prevBtnEl.tabIndex = -1;
+    }
+    const activeBtn = thumbButtons[index];
+    if (!activeBtn) return;
+    activeBtn.setAttribute('aria-current', 'true');
+    activeBtn.tabIndex = 0;
+    activeThumbIndex = index;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    activeBtn.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: instant || reduced ? 'instant' : 'smooth',
+    });
+    if (stripFocused) {
+      activeBtn.focus({ preventScroll: true });
+    }
+  };
+
+  const showAt = (index, { announce = true, instantStrip = false } = {}) => {
+    if (index < 0 || index >= items.length || index === currentIndex) return;
     const link = items[index];
     const thumb = link?.querySelector('img');
     if (!thumb) return;
@@ -284,6 +402,7 @@ export function initLightbox() {
 
     resetZoom();
     updateNavControls();
+    syncStrip(index, { instant: instantStrip });
 
     if (items.length > 1) {
       preloadUrl(items[index - 1]?.href);
@@ -358,18 +477,41 @@ export function initLightbox() {
     });
     stage.append(prevBtn, imgEl, nextBtn);
 
+    stripEl = document.createElement('nav');
+    stripEl.className = 'image-lightbox-strip';
+    stripEl.setAttribute('aria-label', labels.thumbnails);
+    stripEl.hidden = true;
+    stripEl.addEventListener('click', (e) => {
+      const btn = e.target instanceof Element ? e.target.closest('.image-lightbox-thumb') : null;
+      if (!btn || !stripEl.contains(btn)) return;
+      const idx = Number(btn.dataset.index);
+      if (Number.isInteger(idx)) showAt(idx);
+    });
+
     liveEl = document.createElement('div');
     liveEl.className = 'sr-only';
     liveEl.setAttribute('role', 'status');
     liveEl.setAttribute('aria-live', 'polite');
     liveEl.setAttribute('aria-atomic', 'true');
 
-    dialog.append(toolbar, stage, liveEl);
+    dialog.append(toolbar, stage, stripEl, liveEl);
 
-    // Wheel / trackpad pinch zoom anchored at the cursor.
+    // Wheel / trackpad pinch zoom anchored at the cursor; route wheel inside
+    // the thumbnail strip to horizontal scrolling instead of zooming.
     dialog.addEventListener(
       'wheel',
       (e) => {
+        if (e.target instanceof Element && e.target.closest('.image-lightbox-strip')) {
+          if (e.ctrlKey) {
+            e.preventDefault();
+          } else if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            if (stripEl.scrollWidth > stripEl.clientWidth) {
+              stripEl.scrollLeft += e.deltaY;
+            }
+          }
+          return;
+        }
         e.preventDefault();
         const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025));
         zoomTo(scale * factor, e.clientX, e.clientY);
@@ -570,10 +712,16 @@ export function initLightbox() {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'ArrowLeft' && items.length > 1) {
         e.preventDefault();
-        showAt(currentIndex - 1);
+        showAt(Math.max(0, currentIndex - (e.shiftKey ? STRIP_PAGE_STEP : 1)));
       } else if (e.key === 'ArrowRight' && items.length > 1) {
         e.preventDefault();
-        showAt(currentIndex + 1);
+        showAt(Math.min(items.length - 1, currentIndex + (e.shiftKey ? STRIP_PAGE_STEP : 1)));
+      } else if (e.key === 'PageUp' && items.length > 1) {
+        e.preventDefault();
+        showAt(Math.max(0, currentIndex - STRIP_PAGE_STEP));
+      } else if (e.key === 'PageDown' && items.length > 1) {
+        e.preventDefault();
+        showAt(Math.min(items.length - 1, currentIndex + STRIP_PAGE_STEP));
       } else if (e.key === 'Home' && items.length > 1) {
         e.preventDefault();
         showAt(0);
@@ -608,6 +756,7 @@ export function initLightbox() {
     dialog.addEventListener('close', () => {
       const returnLink = items[currentIndex];
       const navigated = currentIndex !== openedIndex;
+      currentIndex = -1;
       activePointers.clear();
       pinching = false;
       dragging = false;
@@ -616,6 +765,7 @@ export function initLightbox() {
       lastTapTime = 0;
       stage.classList.remove('is-dragging');
       imgEl.removeAttribute('src');
+      clearStrip();
       if (liveEl) liveEl.textContent = '';
       resetZoom();
       if (navigated && returnLink) {
@@ -644,7 +794,8 @@ export function initLightbox() {
     const dlg = ensureDialog();
     items = collectItems(link);
     openedIndex = Math.max(0, items.indexOf(link));
+    buildStrip();
     dlg.showModal();
-    showAt(openedIndex, { announce: false });
+    showAt(openedIndex, { announce: false, instantStrip: true });
   });
 }

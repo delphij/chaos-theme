@@ -923,7 +923,7 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
   `);
   record('feature:footnote-popover', popRes.opened && popRes.inBounds && popRes.closedAfterSecond && driver.errors.length === 0, JSON.stringify({ ...popRes, errs: driver.errors }));
 
-  // 8. Lightbox
+  // 8. Lightbox & multi-image thumbnail strip
   driver.clearErrors();
   await driver.navigate(`${origin}/posts/specimen/`);
   const lbRes = await driver.evalJSON(`
@@ -934,11 +934,90 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
     await new Promise((r) => setTimeout(r, 200));
     const dlg = document.querySelector('dialog.image-lightbox');
     const open = !!dlg?.open;
-    dlg?.querySelector('button[command="close"], .image-lightbox-btn:last-child')?.click();
+    const strip = dlg?.querySelector('.image-lightbox-strip');
+    const thumbs = Array.from(strip?.querySelectorAll('.image-lightbox-thumb') || []);
+    const stripVisible = !!strip && !strip.hidden && getComputedStyle(strip).display !== 'none';
+    const tabStops = thumbs.filter((b) => b.tabIndex === 0).length;
+    const initialCurrent = thumbs.findIndex((b) => b.getAttribute('aria-current') === 'true');
+    const firstImgSrc = thumbs[0]?.querySelector('img')?.getAttribute('src') || '';
+    const firstLinkHref = a.getAttribute('href') || '';
+    const firstSrcset = a.querySelector('img')?.getAttribute('srcset') || '';
+    const smallestSrc = firstSrcset ? firstSrcset.split(',')[0].trim().split(/\\s+/)[0] : '';
+    const usesSmallestSrcset = !smallestSrc || firstImgSrc === smallestSrc;
+    const svgAdaptCopied = thumbs.some((b) => b.querySelector('img.svg-adapt'));
+
+    // Click thumbnail 2 directly
+    thumbs[2]?.click();
+    await new Promise((r) => setTimeout(r, 80));
+    const clickedCurrent = thumbs.findIndex((b) => b.getAttribute('aria-current') === 'true');
+    const clickedTabStop = thumbs[2]?.tabIndex === 0 && thumbs[0]?.tabIndex === -1;
+
+    // Wheel inside strip must not zoom the main image
+    const zoomBtn = dlg?.querySelector('.image-lightbox-zoom');
+    const zoomBeforeWheel = zoomBtn?.textContent || '';
+    strip?.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }));
+    await new Promise((r) => setTimeout(r, 50));
+    const zoomAfterWheel = zoomBtn?.textContent || '';
+
+    // Zooming in keeps strip visible; clicking the already-active thumb keeps zoom
+    const zoomInBtn = Array.from(dlg?.querySelectorAll('.image-lightbox-step') || [])[1];
+    zoomInBtn?.click();
+    await new Promise((r) => setTimeout(r, 50));
+    const stripVisibleWhenZoomed = !!strip && !strip.hidden && getComputedStyle(strip).display !== 'none';
+    thumbs[2]?.click();
+    await new Promise((r) => setTimeout(r, 40));
+    const activeClickKeptZoom = !!dlg?.querySelector('.image-lightbox-stage')?.classList.contains('is-zoomed');
+
+    // PageDown jumps ahead cleanly (from index 2 by 10 -> clamped to last)
+    dlg?.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
+    await new Promise((r) => setTimeout(r, 50));
+    const pageDownCurrent = thumbs.findIndex((b) => b.getAttribute('aria-current') === 'true');
+
+    // Close cleans up strip
+    dlg?.querySelector('.image-lightbox-actions button:last-child')?.click();
     await new Promise((r) => setTimeout(r, 150));
-    return { found: true, open, closed: !dlg?.open };
+    const cleaned = !!strip?.hidden && strip.children.length === 0;
+    return {
+      found: true,
+      open,
+      closed: !dlg?.open,
+      thumbCount: thumbs.length,
+      stripVisible,
+      tabStops,
+      initialCurrent,
+      usesSmallestSrcset,
+      firstDifferentFromFull: !smallestSrc || firstImgSrc !== firstLinkHref,
+      svgAdaptCopied,
+      clickedCurrent,
+      clickedTabStop,
+      wheelDidNotZoom: zoomBeforeWheel === zoomAfterWheel,
+      stripVisibleWhenZoomed,
+      activeClickKeptZoom,
+      pageDownCurrent,
+      cleaned,
+    };
   `);
-  record('feature:lightbox', lbRes.found && lbRes.open && lbRes.closed && driver.errors.length === 0, JSON.stringify({ ...lbRes, errs: driver.errors }));
+  record(
+    'feature:lightbox',
+    lbRes.found &&
+      lbRes.open &&
+      lbRes.closed &&
+      lbRes.thumbCount >= 5 &&
+      lbRes.stripVisible &&
+      lbRes.tabStops === 1 &&
+      lbRes.initialCurrent === 0 &&
+      lbRes.usesSmallestSrcset &&
+      lbRes.svgAdaptCopied &&
+      lbRes.clickedCurrent === 2 &&
+      lbRes.clickedTabStop &&
+      lbRes.wheelDidNotZoom &&
+      lbRes.stripVisibleWhenZoomed &&
+      lbRes.activeClickKeptZoom &&
+      lbRes.pageDownCurrent === lbRes.thumbCount - 1 &&
+      lbRes.cleaned &&
+      driver.errors.length === 0,
+    JSON.stringify({ ...lbRes, errs: driver.errors })
+  );
 
   // 9. Vertical typesetting
   driver.clearErrors();

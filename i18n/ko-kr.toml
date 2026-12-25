@@ -188,6 +188,7 @@ lightboxOpenOriginal = '원본 열기'
 lightboxPrev = '이전 이미지'
 lightboxNext = '다음 이미지'
 lightboxClose = '닫기'
+lightboxThumbnails = '이미지 썸네일'
 
 
 # Vertical typesetting toggle

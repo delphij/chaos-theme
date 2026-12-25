@@ -188,6 +188,7 @@ lightboxOpenOriginal = 'Open original'
 lightboxPrev = 'Previous image'
 lightboxNext = 'Next image'
 lightboxClose = 'Close'
+lightboxThumbnails = 'Image thumbnails'
 
 
 # Vertical typesetting toggle

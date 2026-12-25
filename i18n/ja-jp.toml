@@ -188,6 +188,7 @@ lightboxOpenOriginal = '元の画像を開く'
 lightboxPrev = '前の画像'
 lightboxNext = '次の画像'
 lightboxClose = '閉じる'
+lightboxThumbnails = '画像サムネイル'
 
 
 # Vertical typesetting toggle

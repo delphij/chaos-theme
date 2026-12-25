@@ -1006,6 +1006,7 @@ def check_css_a11y_invariants(theme):
         ('components/code-ui.css', code_ui_css, '.code-vars-badge', r'(?m)^\s*\.code-vars-badge\s*\{'),
         ('components/code-ui.css', code_ui_css, '.code-var-tooltip', r'(?m)^\s*\.code-var-tooltip\s*\{'),
         ('components/overlays.css', overlays_css, '.image-lightbox-nav', r'(?m)^\s*\.image-lightbox-nav\s*\{'),
+        ('components/overlays.css', overlays_css, '.image-lightbox-strip', r'(?m)^\s*\.image-lightbox-strip\s*\{'),
         ('prose/blocks.css', blocks_css, '> .tab-more', r'(?m)^\s*>\s*\.tab-more\s*\{'),
     ]
     for fname, css, label, pat in hidden_checks:

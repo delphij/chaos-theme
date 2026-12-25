@@ -188,6 +188,7 @@ lightboxOpenOriginal = '開啟原圖'
 lightboxPrev = '上一張圖片'
 lightboxNext = '下一張圖片'
 lightboxClose = '關閉'
+lightboxThumbnails = '圖片縮圖'
 
 
 # Vertical typesetting toggle

@@ -422,6 +422,155 @@
     transition: none;
   }
 
+  /* Clothesline thumbnail filmstrip for multi-image desktop galleries (>= 5 items).
+     Items hang from the top edge at their natural aspect ratio; overly tall
+     portrait images clip with a bottom alpha fade inside .image-lightbox-thumb-clip
+     while keeping the outer button's active frame crisp. */
+  .image-lightbox-strip {
+    --scrollbar-thumb: var(--muted);
+    --scrollbar-track: var(--ground);
+
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    flex: 0 0 auto;
+    padding: 0.5rem 0.75rem 0.625rem;
+    border-top: var(--border);
+    background-color: var(--ground);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 1.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+    &[hidden] {
+      display: none;
+    }
+
+    @media (prefers-contrast: more) {
+      --scrollbar-thumb: var(--heading);
+      --scrollbar-track: var(--bg);
+    }
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .image-lightbox-strip {
+      scrollbar-width: auto;
+    }
+
+    .image-lightbox-strip::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .image-lightbox-strip::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 999px;
+    }
+
+    .image-lightbox-strip::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+  }
+
+  .image-lightbox-thumb {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 3.125rem;
+    height: 3.875rem;
+    padding: 3px 3px 6px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+
+    &:first-child {
+      margin-inline-start: auto;
+    }
+
+    &:last-child {
+      margin-inline-end: auto;
+    }
+
+    &:hover {
+      opacity: 0.92;
+      border-color: var(--popover-border);
+      background-color: var(--paper);
+    }
+
+    &:focus-visible {
+      opacity: 1;
+      outline: var(--focus-outline);
+      outline-offset: 2px;
+    }
+
+    &[aria-current="true"] {
+      opacity: 1;
+      border-color: var(--link);
+      background-color: var(--surface);
+      box-shadow: inset 0 -2px 0 var(--link);
+    }
+
+    @media (forced-colors: active) {
+      &[aria-current="true"] {
+        border-color: Highlight;
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+        box-shadow: none;
+      }
+    }
+
+    &.is-tall .image-lightbox-thumb-clip {
+      height: 3.25rem;
+      -webkit-mask-image: linear-gradient(to bottom, #000 56%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 56%, transparent 100%);
+    }
+
+    &.is-tall .image-lightbox-thumb-img {
+      width: 2.75rem;
+      max-width: 2.75rem;
+      height: auto;
+      max-height: none;
+    }
+  }
+
+  .image-lightbox-thumb-clip {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    max-height: 3.25rem;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: var(--bg);
+  }
+
+  .image-lightbox-thumb-img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 6rem;
+    max-height: 3.25rem;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+
+    &.svg-adapt {
+      padding: 2px;
+      box-sizing: border-box;
+    }
+  }
+
+  @media screen and (max-width: 768px), screen and (max-height: 539px) {
+    .image-lightbox-strip {
+      display: none;
+    }
+  }
+
   /* Mobile / touch lightbox: full-viewport canvas with 44px touch targets;
      pinch-to-zoom and double-tap replace the desktop +/- step buttons. */
   @media screen and (max-width: 768px) {
