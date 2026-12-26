@@ -28,6 +28,22 @@ here.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-25
+
+Adds opt-in privacy-preserving article and text-selection sharing, per-page
+comment opt-out (`comments = false`), permalink-keyed Remark42 threads, and
+generated `/css/remark42.css` theming; introduces the screen-only ruby loupe,
+targeted vertical commentary, unified hover/pin footnote popovers with
+citation-context back-links, a desktop lightbox thumbnail filmstrip,
+central-axis bilingual layout (`{.bilingual .axis}`), and unison dialogue
+brackets (`dl.dialogue`); splits stylesheets into modular `@layer` files,
+raises the Baseline floor to late 2026 (`es2024`), and optimizes LCP,
+webfonts, and script priorities; adds `tools/test_browser.mjs` and
+`css-a11y-invariants`; upgrades vendored `polyxslt` to `1.1.2`; splits
+`README.md` into `docs/` with a concise `README.zh-CN.md`; and lands
+accessibility, `code-vars`, dialogue, and print fixes. Requires Hugo 0.158.0
+or later, as before.
+
 ### Added
 
 - **Share bar (`[params.share] enable = true`)**: an opt-in single-Tab-stop
@@ -137,6 +153,12 @@ here.
   `letter-spacing: 0`, extended `--ruby-leading` to `td`, `th`, and
   `figcaption`, widened vertical `<rt>` clearance, and verified all 85
   Chroma v3.1.1 (Hugo v0.173.0) token classes.
+- **Split README and added Chinese quick-start guide**: Extracted deep-dive
+  reference sections from `README.md` into `docs/` (`configuration.md`,
+  `typography-and-syntax.md`, `integrations.md`, `development-and-tools.md`),
+  added a concise `README.zh-CN.md` indexing the live Chinese example site,
+  refreshed measured asset sizes in `AGENTS.md` and `on-minimalism.md`, and
+  retook `images/{screenshot,screenshot-dark,tn}.png`.
 
 ### Fixed
 
@@ -1134,7 +1156,8 @@ First stable release. Requires Hugo 0.158.0 or later, standard edition.
 - `tools/check.py` no longer reports the feeds' own indentation as leaked
   template whitespace when the site is built without `--minify`.
 
-[Unreleased]: https://github.com/delphij/chaos-theme/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/delphij/chaos-theme/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/delphij/chaos-theme/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/delphij/chaos-theme/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/delphij/chaos-theme/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/delphij/chaos-theme/compare/v1.5.0...v1.6.0

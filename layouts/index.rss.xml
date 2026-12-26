@@ -8,7 +8,7 @@
   xmlns:content="http://purl.org/rss/1.0/modules/content/"
   xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
-    {{- /* polyxslt renders the feed in a browser without XSLT; see README.md,
+    {{- /* polyxslt renders the feed in a browser without XSLT; see docs/configuration.md,
            "Readable XML in a Post-XSLT Browser". */}}
     <script xmlns="http://www.w3.org/1999/xhtml" src="{{ "_3p/polyxslt/1.1.2/xslt-polyfill.min.js" | relURL }}"></script>
     <title>{{ if eq .Title site.Title }}{{ site.Title }}{{ else }}{{ with .Title }}{{.}} on {{ end }}{{ site.Title }}{{ end }}</title>

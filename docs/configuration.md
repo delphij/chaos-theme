@@ -186,6 +186,13 @@ build = { list = 'never' }             # Hugo built-in: publish the page but kee
 # Comments & Sharing (optional)
 # comments = false                     # Hide the Remark42 thread (and links to it) on this page
 # share = false                        # Hide the share bar and selection popover on this page
+
+# Presentation & Listing overrides (optional)
+pinned = false                         # Pin the post to the top of list pages with a [Pinned] badge
+# bodyFont = 'serif'                   # Override site bodyFont ("sans" or "serif") on this page
+# codeWrap = true                      # Override site codeWrap soft wrapping on this page
+# taskListChecked = 'muted'            # Override site taskListChecked ("none", "muted", or "strikethrough")
+# svgAdapt = false                     # Disable dark-mode SVG luminance adaptation on this page
 +++
 ```
 

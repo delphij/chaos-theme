@@ -1,6 +1,6 @@
 # Chaos
 
-English | [简体中文](README.zh-CN.md) | [Live Demo & Chinese Guides](https://delphij.github.io/chaos-theme/)
+English | [简体中文](README.zh-CN.md) | [Live Demo](https://delphij.github.io/chaos-theme/)
 
 A minimalist Hugo theme for personal blogs, wikis, and knowledge bases — designed for clarity, performance, and excellent CJK typography support.
 
@@ -88,7 +88,7 @@ than guides: the first sets every component the theme renders in a fixed order
 on one page, and the second sets full-length mixed CJK/Latin technical prose to
 check justification, punctuation trimming, optical KaiTi weight, `<wbr>` break
 points and list alignment in both colour modes. Every push to `main`
-publishes the example site to [GitHub Pages](https://delphij.github.io/chaos-theme/), where the [component specimen](https://delphij.github.io/chaos-theme/posts/specimen/), [typography specimen](https://delphij.github.io/chaos-theme/posts/typography-specimen/), and 15+ Chinese guides can be explored live or compared with a local build.
+publishes the example site to [GitHub Pages](https://delphij.github.io/chaos-theme/), where the [component specimen](https://delphij.github.io/chaos-theme/posts/specimen/), [typography specimen](https://delphij.github.io/chaos-theme/posts/typography-specimen/), and feature demos (written in Chinese) can be explored live or compared with a local build.
 
 ## Quick Start
 
@@ -147,7 +147,8 @@ hasCJKLanguage = true
 | [Typography & Markdown Extensions](docs/typography-and-syntax.md) | KaTeX, ruby/loupe & emphasis dots, swatches/markers, alerts, code/Mermaid/`code_vars`, vertical CJK, dialogue, bilingual/axis, mizige, tables/footnotes, print, TOC |
 | [Search, Sharing, Comments & Embeds](docs/integrations.md) | Two-tier offline full-text search, opt-in share bar & selection popover, Remark42 + `/css/remark42.css` + nginx CSP, YouTube & cached X embeds |
 | [Design System, Architecture & Tooling](docs/development-and-tools.md) | *Wairo* color palette, performance, WCAG 2.1 AA accessibility, project structure, `tools/` (`check.py`, `check_chroma.py`, `search_harness.mjs`, `test_browser.mjs`, `take_screenshots.mjs`), contributing |
-| [简体中文快速指南](README.zh-CN.md) & [在线示范站点](https://delphij.github.io/chaos-theme/) | Chinese quick-start guide and 15+ live-rendered Chinese feature guides & specimens |
+
+A concise Chinese quick-start guide is also available in [README.zh-CN.md](README.zh-CN.md).
 
 ## Browser Support
 
