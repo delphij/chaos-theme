@@ -376,20 +376,30 @@
        typography.
      - `.bilingual.wide-ref`: `38%` cap (`~1 : 1.63`) when `<dt>` holds short
        glosses against long `<dd>` source passages.
+     - `.bilingual.axis`: invisible central gutter with flush-right `<dt>` and
+       flush-left `<dd>` at fixed column ratios (sharing the same `44%` /
+       `.even` `50%` / `.wide-ref` `38%` ratio ladder so consecutive lists share
+       one spine); collapses to a stacked flush-left definition list on narrow
+       screens.
      ========================================================================== */
 
   dl.bilingual:not(.dialogue) {
-    --bilingual-cols: fit-content(44%) minmax(0, 1fr);
+    --bilingual-col1: 44%;
+    --bilingual-cols: fit-content(var(--bilingual-col1)) minmax(0, 1fr);
+    --bilingual-row-gap: 1rem;
+    --bilingual-dd-gap: 0.5rem;
+    --bilingual-dt-mobile-gap: 1.1rem;
+    --bilingual-dd-mobile-gap: 0.35rem;
     display: grid;
     grid-template-columns: var(--bilingual-cols);
     column-gap: 2rem;
 
     &.even {
-      --bilingual-cols: fit-content(50%) minmax(0, 1fr);
+      --bilingual-col1: 50%;
     }
 
     &.wide-ref {
-      --bilingual-cols: fit-content(38%) minmax(0, 1fr);
+      --bilingual-col1: 38%;
     }
 
     & + & {
@@ -403,33 +413,9 @@
     /* Poetic / lyric stanza mode ({.bilingual .verse}): tighten intra-stanza
        line spacing so quatrains cohere visually against the 2rem stanza break. */
     &.verse {
-      dt,
-      dd {
-        margin-top: 0.4rem;
-      }
-
-      dt:first-child,
-      dt:first-child + dd {
-        margin-top: 0;
-      }
-
-      @media screen and (max-width: 768px) {
-        dt {
-          margin-top: 0.7rem;
-
-          &:first-child {
-            margin-top: 0;
-          }
-        }
-
-        dd {
-          margin-top: 0.15rem;
-
-          dt:first-child + & {
-            margin-top: 0.15rem;
-          }
-        }
-      }
+      --bilingual-row-gap: 0.4rem;
+      --bilingual-dt-mobile-gap: 0.7rem;
+      --bilingual-dd-mobile-gap: 0.15rem;
 
       @media print {
         break-inside: avoid;
@@ -455,7 +441,7 @@
     dd {
       align-self: start;
       min-width: 0;
-      margin-top: 1rem;
+      margin-top: var(--bilingual-row-gap);
       overflow-wrap: break-word;
     }
 
@@ -469,7 +455,7 @@
       }
 
       @media screen and (max-width: 768px) {
-        margin-top: 1.1rem;
+        margin-top: var(--bilingual-dt-mobile-gap);
 
         &:first-child {
           margin-top: 0;
@@ -502,7 +488,7 @@
       }
 
       dd + & {
-        margin-top: 0.5rem;
+        margin-top: var(--bilingual-dd-gap);
       }
 
       p {
@@ -514,23 +500,63 @@
       }
 
       @media screen and (max-width: 768px) {
-        margin-top: 0.35rem;
+        margin-top: var(--bilingual-dd-mobile-gap);
 
         dt:first-child + & {
-          margin-top: 0.35rem;
+          margin-top: var(--bilingual-dd-mobile-gap);
         }
 
         dd + & {
-          margin-top: 0.5rem;
+          margin-top: var(--bilingual-dd-gap);
         }
       }
     }
 
-    &.even dd,
-    &.wide-ref dd {
+    &:is(.even, .wide-ref, .axis) dd {
       color: inherit;
       font-size: inherit;
       --leading: var(--line-height);
+    }
+
+    /* Central-axis glossary / parallel phrase layout ({.bilingual .axis}):
+       an invisible vertical gutter separates flush-right `<dt>` entries from
+       flush-left `<dd>` glosses. Uses fixed column ratios so multiple lists
+       on one page share a single continuous spine, and degrades to a stacked
+       flush-left definition list on narrow screens (`<= 768px`). */
+    &.axis {
+      --bilingual-cols: minmax(0, var(--bilingual-col1)) minmax(0, 1fr);
+      --bilingual-row-gap: 0.7rem;
+      --bilingual-dd-gap: 0.35rem;
+      --bilingual-dt-mobile-gap: 0.9rem;
+      --bilingual-dd-mobile-gap: 0.2rem;
+
+      /* True 50/50 split after subtracting column-gap */
+      &.even {
+        --bilingual-cols: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      dt,
+      dd {
+        align-self: baseline;
+      }
+
+      dt {
+        color: var(--heading);
+        font-weight: 600;
+        text-align: end;
+        text-wrap: balance;
+
+        @media screen and (max-width: 768px) {
+          text-align: start;
+          text-wrap: wrap;
+        }
+      }
+
+      dd {
+        @media screen and (max-width: 768px) {
+          padding-left: 1em;
+        }
+      }
     }
 
     &[data-select-col="dt"] dd,

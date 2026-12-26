@@ -1,7 +1,7 @@
 ---
 title: "双语对照：两栏平行文本排版"
 date: 2026-11-16
-description: "介绍Chaos主题如何使用Markdown定义列表与{.bilingual}（及.even、.wide-ref修饰类）排印双语对照文章，并兼顾单栏选区复制与窄屏体验。"
+description: "介绍Chaos主题如何使用Markdown定义列表与{.bilingual}（及.even、.wide-ref、.axis修饰类）排印双语对照文章，并兼顾单栏选区复制与窄屏体验。"
 categories: ["指南"]
 tags: ["Markdown", "中文排版", "双语"]
 series: "Chaos 主题指南"
@@ -165,6 +165,43 @@ Markdown源码如下：
   independent, trust, non-self-governing or under any other
   limitation of sovereignty.
 {.bilingual .wide-ref}
+
+## 中轴对照示例（`{.bilingual .axis}`） {#axis}
+
+对于短词条、术语表或中英短句对照，附加`.axis`会在两栏之间形成一条不画出来的隐形中轴：
+左栏`<dt>`靠右贴紧中轴、右栏`<dd>`靠左贴紧中轴并首行基线对齐，
+栏宽沿用与普通双语对照一致的固定比例阶梯（默认`44%`、`.even`严格居中`50%`、`.wide-ref`偏左`38%`），
+可保证同页多个分组共享同一条中轴；在窄屏（`<= 768px`）下则自动退化为左对齐的上下堆叠定义列表。Markdown源码如下：
+
+```markdown
+KISS
+: 保持简单直接（Keep It Simple, Stupid），避免为假想需求引入多余抽象
+
+DRY
+: 不要重复自己（Don't Repeat Yourself），同一份事实或样式规则只保留单一来源
+
+Occam's razor
+: 如无必要，勿增实体
+
+Bikeshedding
+: 琐碎法则：在微不足道的细节上耗费不成比例的讨论时间
+{.bilingual .axis .wide-ref}
+```
+
+实际排印效果：
+
+KISS
+: 保持简单直接（Keep It Simple, Stupid），避免为假想需求引入多余抽象
+
+DRY
+: 不要重复自己（Don't Repeat Yourself），同一份事实或样式规则只保留单一来源
+
+Occam's razor
+: 如无必要，勿增实体
+
+Bikeshedding
+: 琐碎法则：在微不足道的细节上耗费不成比例的讨论时间
+{.bilingual .axis .wide-ref}
 
 ## 诗节与副歌（`{.bilingual .even .verse}` / `{.chorus}`） {#verse}
 

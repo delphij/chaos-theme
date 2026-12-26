@@ -120,6 +120,18 @@ p2
   their just powers from the consent of the governed.
 {.bilingual}
 
+短词条或短句对照可附加`{.axis}`沿隐形中轴左右对齐（沿用默认`44%` / `.even` `50%` / `.wide-ref` `38%`比例，窄屏自动退化为左对齐堆叠）：
+
+KISS
+: 保持简单直接，避免不必要的复杂度
+
+Occam's razor
+: 如无必要，勿增实体
+
+Bikeshedding
+: 在琐碎细节上耗费不成比例的讨论时间
+{.bilingual .axis}
+
 诗词、歌词中刻意手打的节奏停顿空格，或需跳过CJK空格清理的区块，可附加`{.keep-space}`：
 
 明月 几时有  把酒 问青天
