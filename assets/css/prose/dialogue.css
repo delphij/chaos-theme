@@ -288,7 +288,7 @@
   }
 
   /* Parenthesised or tortoise-shell bracketed stage directions (`*（…）*`,
-     `*〔…〕*`), tagged by `typeset-content.html`. Inline cues (`em.stage`) and
+     `*〔…〕*` / `*〔…*`), tagged by `typeset-content.html`. Inline cues (`em.stage`) and
      short standalone stage paragraphs (`p.stage`) step back into smaller muted
      ink, with tighter vertical rhythm when bridging `.script` blocks while
      non-script metadata headers (`:not(.script)`) keep 1.5rem breathing room

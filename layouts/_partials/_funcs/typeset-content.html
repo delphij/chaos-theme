@@ -318,7 +318,7 @@ the match can then run to the next "]...{...}" anywhere in the feed.
              elements inside <em>; allow Goldmark footnote markers (<sup><a>…</a></sup>)
              inside stage cues so annotated directions keep .stage styling. */ -}}
         {{- $stageInner := `(?:[^<]|<sup\b[^>]*><a\b[^>]*>[^<]*</a></sup>)+` -}}
-        {{- $prose = $prose | replaceRE (printf `<em>(（%s）|〔%s〕)</em>` $stageInner $stageInner) `<em class="stage">$1</em>` -}}
+        {{- $prose = $prose | replaceRE (printf `<em>(（%s）|〔%s)</em>` $stageInner $stageInner) `<em class="stage">$1</em>` -}}
         {{- /* A paragraph holding nothing but a stage direction is marked
              itself: CSS cannot tell it from one that also has speech, since
              :only-child ignores text nodes. Long scene-setting paragraphs
