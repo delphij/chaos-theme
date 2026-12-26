@@ -10,10 +10,10 @@ From 1.0.0 on, a change that makes an existing site build differently without
 the site asking for it -- or stop building -- needs a new major version. What a
 site can rely on:
 
-- **Configuration**: the `[params]` keys documented in README.md, and the
-  output format names a site lists under `[outputs]` (`ATOM`, `feedxsl`,
-  `sitemapxsl`, `REDIR`, `SECURITY`, `LLMS`).
-- **Front matter**: the page variables documented in README.md.
+- **Configuration**: the `[params]` keys documented in README.md and docs/,
+  and the output format names a site lists under `[outputs]` (`ATOM`,
+  `feedxsl`, `sitemapxsl`, `REDIR`, `SECURITY`, `LLMS`).
+- **Front matter**: the page variables documented in README.md and docs/.
 - **Shortcodes**: `x` and `x_simple`, with their arguments.
 - **Overrides**: the i18n keys, and the CSS custom properties in
   `assets/css/tokens.css`, which a site may redefine.
@@ -64,6 +64,37 @@ here.
   "join the discussion" link on list pages, the RSS `<comments>` element,
   the footer attribution, the preconnect hint, and the print caption's
   invitation to discuss.
+- **Desktop lightbox thumbnail filmstrip**: Shows a clothesline-style bottom
+  thumbnail strip on desktop viewports (`>= 769px` wide and `>= 540px` tall)
+  for posts with 5+ lightbox images, reusing 360w WebP `srcset` derivatives
+  with lazy loading, horizontal wheel scrolling, roving tabindex,
+  `Shift+Arrow`/`PageUp`/`PageDown` stepping, and 5-locale
+  `lightboxThumbnails` labels.
+- **Ruby loupe, targeted vertical commentary, and unified footnote UX**:
+  Added a screen-only top-layer magnifying loupe (`modules/ruby-loupe.js`) over
+  adjacent `<ruby>` runs (excluding `.mizige`) and vertical
+  `.jiazhu`/`.pangpi-text` notes in the source writing mode; added targeted
+  vertical notes (`[target]{((note))}` / `[target]{((:note))}`); and unified
+  hover-preview and click-to-pin block-start footnote popovers
+  (`anchored-popover.js`) with editorial back-links (`↑` / `↑ N.1 N.2`),
+  citation-context hover previews, and 5-locale `backToCitation` labels.
+- **Generated Remark42 theme stylesheet (`/css/remark42.css`)**: When
+  `site.Params.remarkURL` is set, builds a minified, un-fingerprinted
+  stylesheet from `tokens.css` (extracting light/dark RGB triplets in pure
+  Hugo templates) and `syntax.css` ordered after `@layer remark42`, honoring
+  `[params.webfonts]` and `bodyFont` while staying compatible with Remark42's
+  default `font-src 'none'` CSP when webfonts are disabled.
+- **Central-axis bilingual layout (`{.bilingual .axis}`)**: Adds an invisible
+  central vertical gutter with flush-right `<dt>` and flush-left `<dd>`
+  aligned on baseline, sharing `dl.bilingual`'s column ratio ladder (`44%`
+  default, `.even` `50%`, `.wide-ref` `38%`) via `--bilingual-col1` and
+  `--bilingual-*-gap` tokens, collapsing to a stacked flush-left definition
+  list on mobile (`<= 768px`).
+- **Cross-browser regression harness and CSS/a11y checks**: Added
+  zero-dependency `tools/test_browser.mjs` driving Chrome (CDP), Firefox
+  (WebDriver BiDi), and Safari Technology Preview (`safaridriver`), plus
+  `css-a11y-invariants` in `tools/check.py` guarding `[hidden]` vs `display`,
+  vertical sidebar/TOC scrollers, and `sr-only` live regions.
 
 ### Changed
 
@@ -80,6 +111,32 @@ here.
   regex backtracking) and fixes stalls on external `<script>` elements
   with whitespace-only `type` or trailing-whitespace `language`
   attributes.
+- **Modular CSS architecture and shared XSLT chrome**: Split monolithic
+  `tokens.css`, `prose.css`, and `main.css` into focused `@layer` modules
+  (`fonts.css`, static `tokens.css`, `prose/*.css`, `chrome.css`,
+  `components/*.css`, `print.css`) concatenated into the same single
+  production `bundle.css`, allowing `sitemap.xsl` to inline only
+  `prose/base.css` and `chrome.css` (~46% smaller).
+- **Raised Baseline Widely Available floor to late 2026**: Targeted `es2024`
+  in `foot/script.html` (`Chrome/Edge 126+`, `Firefox 127+`,
+  `Safari/iOS 17.5+`), dropped obsolete runtime guards (Popover API,
+  `HTMLDialogElement`, `ResizeObserver`, `IntersectionObserver`,
+  `document.fonts`, `matchMedia`, IE SVG `focusable`), and modernized XSL
+  inline scripts and `print-footnotes.js`.
+- **LCP, webfont, and script loading optimizations**: Promoted the first
+  above-the-fold summary image to `fetchpriority="high"` on page 1 of home
+  and list views, switched self-hosted CJK webfont sheets to non-blocking
+  `media="print"` + `data-async-css` loading, and marked optional scripts
+  (`search.js`, `load-more.js`, `mermaid.js`) `fetchpriority="low"`.
+- **Unified floating popover and modal styling**: Aligned `.selection-share`,
+  copy toasts, `.footnote-popover`, `.tab-menu`, and `.code-var-tooltip` on
+  `--ground` / `--popover-border` / `--shadow-popover`, and deduplicated
+  shared `<dialog>` frame rules.
+- **Static ruby legibility and Chroma v3.1.1 verification**: Raised `<rt>`
+  contrast to 92% `--text` (solid `--text` in print) with
+  `letter-spacing: 0`, extended `--ruby-leading` to `td`, `th`, and
+  `figcaption`, widened vertical `<rt>` clearance, and verified all 85
+  Chroma v3.1.1 (Hugo v0.173.0) token classes.
 
 ### Fixed
 
@@ -99,6 +156,24 @@ here.
   elements when `remarkURL` is unset (previously pointing to a non-existent
   `#comments` anchor), and excluded `/_fonts/` webfonts compliance pages
   from Remark42 preconnect hints and footer attribution.
+- **Accessibility and focus hardening**: Added 5-locale ARIA labels for code
+  copy buttons, scrollable code regions, and data tables; hardened
+  narrow-screen modal TOC (`inert`, `checkVisibility()` Tab trap,
+  `SEARCH_OPEN_EVENT` handoff); centralized forced-colors focus outlines
+  (`--focus-outline`); guarded `[hidden]` on
+  `.code-vars-reset`/`.code-vars-badge`; and fixed Safari horizontal
+  scrollbars in `.toc-content`/`.sidebar-card` as well as `<br>`-separated
+  2-column gallery `:has()` selectors.
+- **Lazy `contenteditable` activation in `code-vars`**: Kept unfocused
+  `<var class="code-var">` elements as plain inline nodes (`data-editable`)
+  and activated `contenteditable` only on non-drag clicks (restoring caret
+  position and stripping on `focusout`), preventing broken drag selections
+  around variables.
+- **Solid print list bullets and vectorized print icons**: Switched filled
+  unordered list markers to `background` with `print-color-adjust: exact`
+  (and `CanvasText` in forced-colors) to eliminate hollow centers in print,
+  and replaced masked `.mizige-char::before` and `.x-logo` print backgrounds
+  with direct vector SVGs.
 
 ## [1.8.0] - 2026-12-19
 

@@ -6,7 +6,7 @@ This document provides essential context for AI models and human contributors co
 
 ### Design Principles
 * **Minimalism**: Add features only when necessary; prefer simplicity over complexity
-* **Performance First**: Every byte counts - keep core JavaScript lean (~16KB gzipped / ~15KB brotli, before any on-demand Mermaid, KaTeX, or `load-more.js`), efficient CSS
+* **Performance First**: Every byte counts - keep core JavaScript lean (~20–22KB gzipped / ~18–20KB brotli (without/with share enabled), before any on-demand `search.js`, `code-vars.js`, Mermaid, KaTeX, or `load-more.js`), efficient CSS
 * **Visual language**: Use `--radius-card` for content cards and panels, small
   radii for controls, and square neutral backgrounds for code blocks. Keep
   prose lists open and unboxed. Use the shared light/dark palette in
@@ -186,7 +186,7 @@ chore: maintenance
 ### `tools/`
 
 Not all one kind, and the difference decides whether a build calls it. See
-README.md for the full list.
+docs/development-and-tools.md for the full list.
 
 - **Build steps**, run by a site's build script: `build_search_index.py`,
   `post_build.sh` (which runs `strip_xsl_space.sh` and
@@ -213,7 +213,7 @@ The two added for this theme's own correctness:
   that no longer parses as XML, a menu whose active entry is not the page's
   own, a search result linking a page that was not published, published static
   data API payloads (`/_data/v<N>/*.json`) conforming to
-  `assets/chaos_api.json`, `unparsed-strong` / `unparsed-math` prose delimiter
+  `assets/chaos_api.json`, `unparsed-strong` / `nested-strong` / `unparsed-math` prose delimiter
   checks, `display-math-width` overflow checks, `vertical-invariants` /
   `vertical-html`, `css-a11y-invariants` (`[hidden]` vs `display`, sidebar
   scroller overflow/hanging-punctuation, and `sr-only` live-region attributes),
