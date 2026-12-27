@@ -332,7 +332,9 @@
     margin-left: calc(var(--dialogue-col) + var(--dialogue-gap) - min(var(--dialogue-col) + var(--dialogue-gap), var(--dialogue-avail)));
 
     @media print {
-      margin-left: calc((1 - var(--prose-outdent, 1)) * (var(--dialogue-col) + var(--dialogue-gap)));
+      & {
+        margin-left: calc((1 - var(--prose-outdent, 1)) * (var(--dialogue-col) + var(--dialogue-gap)));
+      }
     }
 
     @media screen and (max-width: 768px) {
