@@ -222,6 +222,14 @@ expandAllDetails = '全部展开'
 collapseAllDetails = '全部收起'
 printCollapsedHint = '（打印时已收起，详见在线版）'
 printCollapsedTooltip = '打印时默认收起，展开后可一并打印'
+taskListLabel = '本地勾选进度'
+taskListSavedAt = '上次记录于{{ .Date }}'
+taskListRevertSession = '恢复打开前'
+taskListReset = '重置'
+taskListUndo = '撤销'
+taskListResetDone = '已重置为默认状态'
+taskListRevertedAnnounce = '已恢复本次打开前的勾选状态'
+taskListUndoneAnnounce = '已撤销重置'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

@@ -1755,6 +1755,169 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
     JSON.stringify({ overflowChecked: specWide.overflowChecked, nonOverflowChecked: specWide.nonOverflowChecked, issues: allSpecIssues, errs: driver.errors })
   );
 
+  // 12. Task list localStorage persistence, opt-out, revert session, reset/undo & stale date
+  await driver.setViewport(1440, 900);
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/lists/`);
+  await sleep(300);
+  await driver.evalJSON(`
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith('chaos:task:')) localStorage.removeItem(k);
+    }
+    return true;
+  `);
+  await driver.navigate(`${origin}/posts/lists/`);
+  await sleep(400);
+  const taskStep1 = await driver.evalJSON(`
+    const issues = [];
+    const taskKey = 'chaos:task:/posts/lists/';
+    const article = document.querySelector('article.post');
+    const inlineBar = document.querySelector('.task-bar');
+    const tocCard = document.querySelector('.toc-task-card');
+    if (!article || article.dataset.taskKey !== '/posts/lists/') issues.push('missing data-task-key');
+    if (Object.keys(localStorage).some((k) => k.startsWith('chaos:task:'))) issues.push('unexpected task key on initial load');
+    if (!inlineBar || !inlineBar.hidden || getComputedStyle(inlineBar).display !== 'none') issues.push('inline .task-bar should be hidden initially');
+    if (tocCard && (!tocCard.hidden || getComputedStyle(tocCard).display !== 'none')) issues.push('.toc-task-card should be hidden initially');
+
+    // Step 2: .task-nopersist stays in-session and writes nothing
+    const staticCb = document.querySelector('ul.task-nopersist input[type="checkbox"]');
+    if (!staticCb) issues.push('missing .task-nopersist checkbox');
+    else {
+      const before = staticCb.checked;
+      staticCb.click();
+      if (staticCb.checked === before) issues.push('.task-nopersist checkbox did not toggle');
+      if (localStorage.getItem(taskKey) !== null) issues.push('.task-nopersist wrote localStorage');
+      if (!inlineBar.hidden) issues.push('.task-nopersist revealed .task-bar');
+      if (staticCb.closest('li')?.hasAttribute('data-task-modified')) issues.push('.task-nopersist got data-task-modified');
+      staticCb.click();
+    }
+
+    // Step 3: toggle a persistable checkbox
+    const persistCbs = Array.from(document.querySelectorAll('article.post li > input[type="checkbox"], article.post li > p:first-child > input[type="checkbox"]'))
+      .filter((cb) => !cb.closest('.task-nopersist'));
+    if (persistCbs.length < 2) issues.push('fewer than 2 persistable checkboxes');
+    const cb0 = persistCbs[0];
+    const orig0 = cb0.checked;
+    const orig1 = persistCbs[1].checked;
+    cb0.click();
+    const raw = localStorage.getItem(taskKey);
+    if (!raw) issues.push('persistable click did not write localStorage');
+    else {
+      const parsed = JSON.parse(raw);
+      if (parsed.v !== 1 || typeof parsed.u !== 'number' || Object.keys(parsed.d).length !== 1) {
+        issues.push('unexpected stored delta: ' + raw);
+      }
+    }
+    if (inlineBar.hidden || getComputedStyle(inlineBar).display === 'none') issues.push('.task-bar stayed hidden after click');
+    if (tocCard && (tocCard.hidden || getComputedStyle(tocCard).display === 'none')) issues.push('.toc-task-card stayed hidden after click');
+    const li0 = cb0.closest('li');
+    if (!li0?.hasAttribute('data-task-modified')) issues.push('li0 missing data-task-modified');
+    if (!li0?.hasAttribute('data-task-session-modified')) issues.push('li0 missing data-task-session-modified');
+    const btns = Array.from(inlineBar.querySelectorAll('.task-action-btn'));
+    const revertBtn = btns[0];
+    const resetBtn = btns[1];
+    if (resetBtn.hidden) issues.push('resetBtn hidden after modification');
+    if (!revertBtn.hidden) issues.push('revertBtn should be hidden when page had no prior saved state');
+    const badgeText = inlineBar.querySelector('.task-bar-count')?.textContent || '';
+    if (!/^\\d+\\/\\d+$/.test(badgeText)) issues.push('invalid count badge: ' + badgeText);
+    return { issues, orig0, orig1, hasTocCard: Boolean(tocCard), storedKey: raw ? Object.keys(JSON.parse(raw).d)[0] : '' };
+  `);
+
+  // Step 4: reload and verify persistence
+  await driver.navigate(`${origin}/posts/lists/`);
+  await sleep(400);
+  const taskStep2 = await driver.evalJSON(`
+    const issues = [];
+    const taskKey = 'chaos:task:/posts/lists/';
+    const article = document.querySelector('article.post');
+    const inlineBar = document.querySelector('.task-bar');
+    const persistCbs = Array.from(document.querySelectorAll('article.post li > input[type="checkbox"], article.post li > p:first-child > input[type="checkbox"]'))
+      .filter((cb) => !cb.closest('.task-nopersist'));
+    const cb0 = persistCbs[0];
+    const cb1 = persistCbs[1];
+    if (cb0.checked === ${JSON.stringify(taskStep1.orig0)}) issues.push('cb0 did not persist across reload');
+    if (!inlineBar || inlineBar.hidden) issues.push('.task-bar not visible after reload with saved state');
+    const [revertBtn, resetBtn, undoBtn] = Array.from(inlineBar.querySelectorAll('.task-action-btn'));
+    if (!revertBtn.hidden) issues.push('revertBtn should be hidden immediately after reload');
+
+    // Step 5: modify second item, preview session & modified, revert session
+    cb1.click();
+    if (revertBtn.hidden) issues.push('revertBtn did not appear after session edit on saved page');
+    revertBtn.dispatchEvent(new Event('pointerenter'));
+    if (article.dataset.taskPreview !== 'session') issues.push('hover revertBtn did not set preview=session');
+    revertBtn.dispatchEvent(new Event('pointerleave'));
+    if (article.dataset.taskPreview) issues.push('pointerleave revertBtn did not clear preview');
+    resetBtn.focus();
+    if (!document.hasFocus()) resetBtn.dispatchEvent(new FocusEvent('focus'));
+    if (article.dataset.taskPreview !== 'modified') issues.push('focus resetBtn did not set preview=modified');
+    resetBtn.blur();
+    if (!document.hasFocus()) resetBtn.dispatchEvent(new FocusEvent('blur'));
+    if (article.dataset.taskPreview) issues.push('blur resetBtn did not clear preview');
+    revertBtn.click();
+    if (cb1.checked !== ${JSON.stringify(taskStep1.orig1)}) issues.push('revertBtn did not revert cb1');
+    if (cb0.checked === ${JSON.stringify(taskStep1.orig0)}) issues.push('revertBtn wrongly reverted pre-reload cb0');
+    if (!revertBtn.hidden) issues.push('revertBtn should hide after reverting session');
+
+    // Step 6: Reset -> Undo
+    resetBtn.click();
+    if (cb0.checked !== ${JSON.stringify(taskStep1.orig0)}) issues.push('resetBtn did not restore cb0 default');
+    if (localStorage.getItem(taskKey) !== null) issues.push('resetBtn did not remove localStorage key');
+    if (undoBtn.hidden) issues.push('undoBtn did not appear after reset');
+    if (document.activeElement !== undoBtn) issues.push('undoBtn did not receive focus after reset');
+    if (inlineBar.hidden) issues.push('.task-bar hid prematurely during undo');
+    undoBtn.click();
+    if (cb0.checked === ${JSON.stringify(taskStep1.orig0)}) issues.push('undoBtn did not restore cb0');
+    if (localStorage.getItem(taskKey) === null) issues.push('undoBtn did not re-write localStorage key');
+
+    // Step 7: toggle back to default removes storage & hides bars
+    cb0.click();
+    if (localStorage.getItem(taskKey) !== null) issues.push('returning to default did not remove localStorage key');
+    if (!inlineBar.hidden) issues.push('.task-bar did not hide when all items returned to default');
+    const tocCard = document.querySelector('.toc-task-card');
+    if (tocCard && !tocCard.hidden) issues.push('.toc-task-card did not hide when all items returned to default');
+
+    // Step 7b: synthetic cross-tab storage sync updates UI and refreshes session baseline
+    const extVal = ${JSON.stringify(taskStep1.orig0)} ? 0 : 1;
+    const extPayload = JSON.stringify({ v: 1, u: Date.now(), d: { [${JSON.stringify(taskStep1.storedKey)}]: extVal } });
+    window.dispatchEvent(new StorageEvent('storage', { key: taskKey, newValue: extPayload, storageArea: localStorage }));
+    if (cb0.checked === ${JSON.stringify(taskStep1.orig0)}) issues.push('storage event did not update cb0');
+    if (inlineBar.hidden || resetBtn.hidden) issues.push('storage event did not reveal .task-bar/resetBtn');
+    if (!revertBtn.hidden) issues.push('storage event should refresh initialChecked and keep revertBtn hidden');
+    window.dispatchEvent(new StorageEvent('storage', { key: taskKey, newValue: null, storageArea: localStorage }));
+    if (cb0.checked !== ${JSON.stringify(taskStep1.orig0)}) issues.push('clear storage event did not reset cb0');
+    if (!inlineBar.hidden) issues.push('clear storage event did not hide .task-bar');
+
+    // Prepare Step 8: inject >30-day-old timestamp
+    const staleTs = Date.now() - 45 * 24 * 60 * 60 * 1000;
+    const d = new Date(staleTs);
+    const expectedDate = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const itemVal = ${JSON.stringify(taskStep1.orig0)} ? 0 : 1;
+    localStorage.setItem(taskKey, JSON.stringify({ v: 1, u: staleTs, d: { [${JSON.stringify(taskStep1.storedKey)}]: itemVal } }));
+    return { issues, expectedDate };
+  `);
+
+  // Step 8: stale date notice & cleanup
+  await driver.navigate(`${origin}/posts/lists/`);
+  await sleep(400);
+  const taskStep3 = await driver.evalJSON(`
+    const issues = [];
+    const saved = document.querySelector('.task-bar .task-bar-saved');
+    if (!saved || saved.hidden) issues.push('stale .task-bar-saved did not appear');
+    else if (!saved.textContent.includes(${JSON.stringify(taskStep2.expectedDate)})) {
+      issues.push('stale date mismatch: ' + saved.textContent + ' vs ' + ${JSON.stringify(taskStep2.expectedDate)});
+    }
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith('chaos:task:')) localStorage.removeItem(k);
+    }
+    return { issues };
+  `);
+  const allTaskIssues = [...taskStep1.issues, ...taskStep2.issues, ...taskStep3.issues];
+  record(
+    'feature:task-list-persist',
+    allTaskIssues.length === 0 && driver.errors.length === 0,
+    JSON.stringify({ hasTocCard: taskStep1.hasTocCard, issues: allTaskIssues, errs: driver.errors })
+  );
+
   return { browser: driver.name, checks, failures };
 }
 

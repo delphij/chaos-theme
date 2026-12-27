@@ -223,6 +223,14 @@ expandAllDetails = '全部展開'
 collapseAllDetails = '全部收合'
 printCollapsedHint = '（列印時已收合，詳見線上版）'
 printCollapsedTooltip = '列印時預設收合，展開後可一併列印'
+taskListLabel = '本機勾選進度'
+taskListSavedAt = '上次記錄於{{ .Date }}'
+taskListRevertSession = '恢復開啟前'
+taskListReset = '重設'
+taskListUndo = '復原'
+taskListResetDone = '已重設為預設狀態'
+taskListRevertedAnnounce = '已恢復本次開啟前的勾選狀態'
+taskListUndoneAnnounce = '已復原重設'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

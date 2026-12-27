@@ -72,8 +72,9 @@
   # Code block soft wrapping (optional, disabled by default)
   # codeWrap = true                      # Soft-wrap fenced code blocks by default (override per page with `codeWrap`, or per fence with `{.wrap}` / `{.nowrap}`)
 
-  # Checked task list item styling (optional; default: "none")
+  # Checked task list item styling & local persistence (optional)
   # taskListChecked = "none"             # "none" (checkbox only), "muted", or "strikethrough" (override per page with `taskListChecked`, or per list with `{.task-plain}` / `{.task-muted}` / `{.task-strike}`)
+  # taskListPersist = true               # Persist task-list deltas locally in localStorage on article pages (default: true; never cookies or URLs; override per page with `taskListPersist`, or per list with `{.task-nopersist}` / `{.task-persist}`)
 
   # Site typography style (optional; default: "sans")
   # bodyFont = "sans"                    # "sans" (default) or "serif" (STIX Two Text + Source Han Serif SC site-wide, paired with IBM Plex Mono for code/dates while ruby, footnote refs and micro buttons stay sans-serif; overridable per page in front matter)
@@ -192,6 +193,7 @@ pinned = false                         # Pin the post to the top of list pages w
 # bodyFont = 'serif'                   # Override site bodyFont ("sans" or "serif") on this page
 # codeWrap = true                      # Override site codeWrap soft wrapping on this page
 # taskListChecked = 'muted'            # Override site taskListChecked ("none", "muted", or "strikethrough")
+# taskListPersist = false              # Override site taskListPersist (default: true; per-list `{.task-nopersist}` / `{.task-persist}`)
 # svgAdapt = false                     # Disable dark-mode SVG luminance adaptation on this page
 +++
 ```

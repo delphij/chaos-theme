@@ -75,6 +75,8 @@
     .selection-share,
     .details-bar,
     .toc-details-card,
+    .task-bar,
+    .toc-task-card,
     button {
       display: none !important;
     }

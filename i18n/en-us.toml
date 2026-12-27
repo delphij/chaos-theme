@@ -223,6 +223,14 @@ expandAllDetails = 'Expand all'
 collapseAllDetails = 'Collapse all'
 printCollapsedHint = ' (collapsed in print; see online version)'
 printCollapsedTooltip = 'Collapsed in print by default; expand to include when printing'
+taskListLabel = 'Saved locally'
+taskListSavedAt = 'Saved {{ .Date }}'
+taskListRevertSession = 'Revert session'
+taskListReset = 'Reset'
+taskListUndo = 'Undo'
+taskListResetDone = 'Checklist reset to defaults'
+taskListRevertedAnnounce = 'Reverted changes from this session'
+taskListUndoneAnnounce = 'Reset undone'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

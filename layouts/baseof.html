@@ -26,10 +26,13 @@
     {{ partial "header.html" . }}
   </header>
   {{- $taskChecked := .Params.taskListChecked | default site.Params.taskListChecked | default "none" -}}
+  {{- $taskPersist := true -}}
+  {{- if isset site.Params "tasklistpersist" -}}{{- $taskPersist = site.Params.taskListPersist -}}{{- end -}}
+  {{- if isset .Params "tasklistpersist" -}}{{- $taskPersist = .Params.taskListPersist -}}{{- end -}}
   <main id="main-content" class="container"{{ if in (slice "muted" "strikethrough") $taskChecked }} data-task-checked="{{ $taskChecked }}"{{ end }}>
     <div class="content-layout">
       {{- if .IsPage }}
-      <article class="post">
+      <article class="post" data-task-key="{{ .RelPermalink }}"{{ if not $taskPersist }} data-task-persist="false"{{ end }} data-task-label="{{ T "taskListLabel" }}" data-task-saved-at="{{ T "taskListSavedAt" (dict "Date" "{date}") }}" data-task-revert="{{ T "taskListRevertSession" }}" data-task-reset="{{ T "taskListReset" }}" data-task-undo="{{ T "taskListUndo" }}" data-task-reset-done="{{ T "taskListResetDone" }}" data-task-reverted-announce="{{ T "taskListRevertedAnnounce" }}" data-task-undone-announce="{{ T "taskListUndoneAnnounce" }}">
         {{ block "main" . }}{{ end }}
       </article>
       {{- else }}

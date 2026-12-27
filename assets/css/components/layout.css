@@ -362,6 +362,144 @@
     }
   }
 
+  /* Task list persistence bar (modules/task-list.js): mirrors .details-bar /
+     .toc-details-card and stays hidden until at least one item diverges from
+     its Markdown default or awaits undo after reset. */
+  .task-bar,
+  .toc-task-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    font-size: var(--small-size);
+    line-height: 1.4;
+    background: var(--ground);
+    border-radius: var(--radius-card);
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .task-bar {
+    margin-block: 0 1em;
+    padding-block: 6px;
+    padding-inline: 14px;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .toc-task-card {
+    margin-block-start: 12px;
+    padding-block: 8px;
+    padding-inline: 14px;
+    flex-shrink: 0;
+
+    &[hidden] {
+      display: none;
+    }
+
+    @media (max-width: 1359px) {
+      display: none;
+    }
+  }
+
+  .task-bar-label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 0.5em;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .task-bar-count {
+    font-size: 0.88em;
+    font-variant-numeric: tabular-nums;
+    padding: 0 0.45em;
+    border-radius: var(--radius-sm);
+    background: var(--ground-head);
+    color: var(--muted);
+
+    &[hidden] {
+      display: none;
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .task-bar-saved {
+    font-size: 0.88em;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .task-bar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+
+  .task-bar-sep {
+    color: var(--border-color);
+    -webkit-user-select: none;
+    user-select: none;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .task-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    padding: 0 4px;
+    font: inherit;
+    font-weight: 500;
+    color: var(--text);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: color var(--transition-fast);
+
+    &[hidden] {
+      display: none;
+    }
+
+    @media (pointer: coarse) {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+      padding: 0 8px;
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: var(--primary);
+    }
+
+    &:active {
+      color: var(--primary-hover);
+    }
+
+    @media (forced-colors: active) {
+      color: ButtonText;
+    }
+  }
+
   .cat-sep {
     margin-right: 4px;
   }

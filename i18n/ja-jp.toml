@@ -223,6 +223,14 @@ expandAllDetails = 'すべて展開'
 collapseAllDetails = 'すべて折りたたむ'
 printCollapsedHint = '（印刷時は折りたたみ・オンライン版を参照）'
 printCollapsedTooltip = '印刷時は既定で折りたたまれます。開くと印刷に含まれます'
+taskListLabel = 'ローカル保存中'
+taskListSavedAt = '{{ .Date }} に保存'
+taskListRevertSession = '開く前に戻す'
+taskListReset = 'リセット'
+taskListUndo = '元に戻す'
+taskListResetDone = '既定の状態にリセットしました'
+taskListRevertedAnnounce = '今回の変更を元に戻しました'
+taskListUndoneAnnounce = 'リセットを取り消しました'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

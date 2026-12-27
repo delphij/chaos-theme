@@ -420,7 +420,7 @@
     border: 1.5px solid color-mix(in srgb, var(--muted) 65%, transparent);
     border-radius: 3px;
     cursor: pointer;
-    transition: border-color var(--transition-fast), background-color var(--transition-fast);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 
     &::after {
       content: "";
@@ -456,6 +456,25 @@
       opacity: 0.7;
     }
 
+    /* Expand invisible hit target across the checkbox gutter (~26-27px on
+       desktop, ~32px on touch) without altering visual size or intruding onto
+       the first character or inline links. ::after draws the checkmark. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: -0.35em;
+      inset-inline-start: -0.4em;
+      inset-inline-end: -0.35em;
+    }
+
+    @media (pointer: coarse) {
+      &::before {
+        inset-block: -0.5em;
+        inset-inline-start: -0.55em;
+        inset-inline-end: -0.35em;
+      }
+    }
+
     /* Print: never rely on filled backgrounds (browsers strip background
        graphics by default), so render an ink-outlined square and a dark
        border-drawn checkmark that stays crisp on paper. */
@@ -478,6 +497,7 @@
     @media (forced-colors: active) {
       appearance: auto;
 
+      &::before,
       &::after {
         content: none;
       }
@@ -503,6 +523,30 @@
   ul.task-plain > li:has(> input[type="checkbox"]:checked, > p:first-child > input[type="checkbox"]:checked) {
     color: inherit;
     text-decoration: none;
+  }
+
+  /* Hover/focus preview when pointing at Reset ("modified") or Revert session
+     ("session") in .task-bar / .toc-task-card. Never persistent and never printed. */
+  @media screen {
+    article[data-task-preview="modified"] li[data-task-modified],
+    article[data-task-preview="session"] li[data-task-session-modified] {
+      > input[type="checkbox"],
+      > p:first-child > input[type="checkbox"] {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent);
+
+        @media (forced-colors: active) {
+          outline: 2px solid Highlight;
+          outline-offset: 2px;
+        }
+      }
+
+      &:not(:has(> ul, > ol)),
+      &:has(> ul, > ol) > p:first-child {
+        background: color-mix(in srgb, var(--primary) 8%, transparent);
+        border-radius: var(--radius-sm);
+      }
+    }
   }
 
   /* Auto-fitting multi-column lists ({.cols} block attribute).

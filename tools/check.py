@@ -1029,13 +1029,15 @@ def check_css_a11y_invariants(theme):
     code_ui_path = theme / 'assets' / 'css' / 'components' / 'code-ui.css'
     overlays_path = theme / 'assets' / 'css' / 'components' / 'overlays.css'
     sidebar_path = theme / 'assets' / 'css' / 'components' / 'sidebar.css'
+    layout_path = theme / 'assets' / 'css' / 'components' / 'layout.css'
     blocks_path = theme / 'assets' / 'css' / 'prose' / 'blocks.css'
-    if not all(p.exists() for p in (code_ui_path, overlays_path, sidebar_path, blocks_path)):
+    if not all(p.exists() for p in (code_ui_path, overlays_path, sidebar_path, layout_path, blocks_path)):
         return
 
     code_ui_css = strip_comments(code_ui_path.read_text(encoding='utf-8'), '.css')
     overlays_css = strip_comments(overlays_path.read_text(encoding='utf-8'), '.css')
     sidebar_css = strip_comments(sidebar_path.read_text(encoding='utf-8'), '.css')
+    layout_css = strip_comments(layout_path.read_text(encoding='utf-8'), '.css')
     blocks_css = strip_comments(blocks_path.read_text(encoding='utf-8'), '.css')
 
     ok = True
@@ -1046,6 +1048,9 @@ def check_css_a11y_invariants(theme):
         ('components/overlays.css', overlays_css, '.image-lightbox-nav', r'(?m)^\s*\.image-lightbox-nav\s*\{'),
         ('components/overlays.css', overlays_css, '.image-lightbox-strip', r'(?m)^\s*\.image-lightbox-strip\s*\{'),
         ('prose/blocks.css', blocks_css, '> .tab-more', r'(?m)^\s*>\s*\.tab-more\s*\{'),
+        ('components/layout.css', layout_css, '.task-bar', r'(?m)^\s*\.task-bar\s*\{'),
+        ('components/layout.css', layout_css, '.toc-task-card', r'(?m)^\s*\.toc-task-card\s*\{'),
+        ('components/layout.css', layout_css, '.task-action-btn', r'(?m)^\s*\.task-action-btn\s*\{'),
     ]
     for fname, css, label, pat in hidden_checks:
         bodies = _extract_css_bodies(css, pat)
