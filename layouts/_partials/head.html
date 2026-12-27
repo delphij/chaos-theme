@@ -101,3 +101,4 @@
   document.head.appendChild(script);
 }` ("_3p/instantpage/5.2.0/instantpage.min.js" | relURL) -}}
 <script type="module">{{ (resources.FromString "js/instantpage-fallback.js" $fallback | resources.Minify).Content | safeJS }}</script>
+{{- partial "head/extend.html" . }}

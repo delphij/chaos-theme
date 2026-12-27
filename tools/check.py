@@ -793,6 +793,32 @@ def _check_display_math_width_page(f, text, public, max_em):
     return total, wide
 
 
+_META_KEYS = {
+    'description', 'og:description', 'twitter:description',
+    'og:title', 'twitter:title', 'og:site_name', 'article:tag',
+}
+_DOUBLE_ESCAPED_ENTITY_RE = re.compile(
+    r'&amp;(?:#\d+|#x[0-9a-fA-F]+|quot|apos|rsquo|lsquo|rdquo|ldquo|nbsp|mdash|ndash);'
+)
+
+
+def _check_meta_entities_page(where, text):
+    """Detect double-escaped HTML entities inside <meta content=...> attributes."""
+    if '<meta' not in text or '&amp;' not in text:
+        return []
+    hits = []
+    for tag in re.findall(r'<meta\s[^>]*>', text, re.I):
+        attrs = _nav_attrs(tag)
+        key = (attrs.get('name') or attrs.get('property') or '').lower()
+        if key not in _META_KEYS:
+            continue
+        content = attrs.get('content', '')
+        m = _DOUBLE_ESCAPED_ENTITY_RE.search(content)
+        if m:
+            hits.append(f'{where} ({key}: {m.group(0)})')
+    return hits
+
+
 def _empty_html_stats():
     return {
         'count': 0,
@@ -801,6 +827,7 @@ def _empty_html_stats():
         'math_offenders': [],
         'ld_pages': 0, 'ld_blocks': 0, 'ld_issues': [],
         'math_total': 0, 'math_wide': [],
+        'meta_double_escaped': [],
     }
 
 
@@ -836,6 +863,10 @@ def _scan_html_chunk(task):
         mtotal, mwide = _check_display_math_width_page(f, text, public, max_em)
         out['math_total'] += mtotal
         out['math_wide'].extend(mwide)
+
+        meta_hits = _check_meta_entities_page(where, text)
+        if meta_hits:
+            out['meta_double_escaped'].extend(meta_hits)
     return out
 
 
@@ -904,6 +935,13 @@ def check_html_pages(public, content=None, max_em=26.0, jobs=1, progress_mode='a
         notes.append(f'display-math-width: {totals["math_total"]} display equation(s) <= ~{max_em:g}em')
     else:
         notes.append('display-math-width: no display equations')
+
+    if totals['meta_double_escaped']:
+        fail('meta-double-escape',
+             f'{len(totals["meta_double_escaped"])} meta tag(s) contain double-escaped HTML entities: '
+             f'{"; ".join(totals["meta_double_escaped"][:5])}')
+    else:
+        notes.append(f'meta-double-escape: {total_files} page(s) clean')
 
 
 def check_vertical_invariants(theme):
@@ -1253,6 +1291,7 @@ def main():
         notes.append('unparsed-math: skipped (no --public)')
         notes.append('schema-jsonld: skipped (no --public)')
         notes.append('display-math-width: skipped (no --public)')
+        notes.append('meta-double-escape: skipped (no --public)')
 
     for n in notes:
         print(f'  ok    {n}')

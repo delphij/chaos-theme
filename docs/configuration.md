@@ -270,10 +270,32 @@ your-site/
 
 The theme's stylesheets are in cascade layers (`chaos.reset`, `chaos.tokens`,
 `chaos.base`, `chaos.syntax`, `chaos.components`), and unlayered CSS beats any
-layer. A stylesheet your site adds after the theme's (for example from an
-overridden `layouts/_partials/head.html`) therefore wins with a plain selector
--- no `!important`, no matching the theme's specificity. To change a colour,
-redefine its custom property from `tokens.css` on `:root` (or `html.dark`).
+layer. Place site-specific overrides in `assets/css/custom.css` in your site
+repository: `head/css.html` picks it up automatically after the theme's
+stylesheets (as a separate `<link>` in development, and concatenated, minified,
+and SRI-fingerprinted into `css/bundle.css` in production), so plain selectors
+win with no `!important`, no matching the theme's specificity, and no template
+override to maintain across upgrades. To change a colour, redefine its custom
+property from `tokens.css` on `:root` (or `html.dark`).
+
+### Head & Footer Hooks
+
+To inject site-specific analytics, verification `<meta>` tags, or custom
+scripts without overriding `head.html` or `baseof.html`, add either empty hook
+partial in your site repository:
+
+- `layouts/_partials/head/extend.html` — rendered at the end of `<head>`
+- `layouts/_partials/foot/extend.html` — rendered just before `</body>`
+
+For example, to enable Google Analytics (GA4) in production builds only, set
+`[services.googleAnalytics] id = "G-XXXXXXXXXX"` in `hugo.toml` and create
+`layouts/_partials/head/extend.html`:
+
+```go-html-template
+{{- if hugo.IsProduction }}
+  {{- template "_internal/google_analytics.html" . }}
+{{- end }}
+```
 
 ## Output Formats
 

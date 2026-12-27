@@ -17,7 +17,7 @@
     <generator>Hugo -- gohugo.io</generator>
     <language>{{ site.Language.Locale }}</language>
     {{- with site.Copyright }}
-    <copyright>{{ . | markdownify | plainify }}</copyright>
+    <copyright>{{ . | markdownify | plainify | htmlUnescape }}</copyright>
     {{- end }}
     {{- with site.Params.author.email }}
     <managingEditor>{{ . }}{{ with site.Params.author.name }} ({{ . }}){{ end }}</managingEditor>

@@ -28,6 +28,9 @@ code_vars:
   - name: web_root
     default: "/var/www/blog"
     desc: "服务器站点根目录"
+  - name: ga_id
+    default: "G-XXXXXXXXXX"
+    desc: "Google Analytics 4 衡量 ID"
 code_vars_inline: false
 ---
 
@@ -242,6 +245,57 @@ python3 themes/chaos/tools/fetch_webfonts.py --cleanup
 | 时间戳与翻页范围[^opt-pager] | `[params]` `showTime` / `pagerScope` / `pagerOrder` | 无 |
 | 分类/标签展示过滤[^opt-tax] | `[params]` `excludedCategories` / `excludedTags` / `featuredCategories` | 无 |
 | 路径重定向与`/llms.txt`[^opt-route] | `[params]` `redirects` / `[outputs]`追加`'LLMS'` | 无 |
+
+## 自定义样式与扩展钩子 {#customization}
+
+如需在不覆写主题模板的前提下微调样式或挂接第三方统计，可直接使用主题预留的扩展入口，升级主题时无需再对照上游合并文件：
+
+- **自定义样式（`assets/css/custom.css`）**：在站点仓库新建`assets/css/custom.css`即可被`head/css.html`自动加载（开发模式以独立`<link>`引入，生产模式合并进`css/bundle.css`并自动压缩与生成SRI）。由于主题内置样式均位于`@layer chaos.*`内，未分层的`custom.css`天然覆盖主题规则，无需`!important`。例如将列表改回常见的内缩进样式：
+
+  ```css
+  /* assets/css/custom.css */
+  ul,
+  ol {
+    padding-left: 1.5em;
+  }
+  ```
+
+- **头部与页脚钩子（`head/extend.html` / `foot/extend.html`）**：主题在`</head>`之前与`</body>`之前分别预留了空的`layouts/_partials/head/extend.html`和`layouts/_partials/foot/extend.html`，可用于挂接统计脚本、站长验证`<meta>`或自定义脚本。
+
+以接入**Google Analytics**（GA4）为例，下方示例中的`G-XXXXXXXXXX`已接入本文的`code_vars`参数面板，可在面板中统一修改（或直接点击代码块中的ID原地编辑）后再复制使用：
+
+> [!TAB] 复用 Hugo 内置模板（推荐）
+> 先在站点`hugo.toml`中声明Measurement ID：
+>
+> ```toml
+> [services]
+>   [services.googleAnalytics]
+>     id = "G-XXXXXXXXXX"
+> ```
+>
+> 再在站点仓库新建`layouts/_partials/head/extend.html`，通过`hugo.IsProduction`限定仅在生产构建时输出（避免本地`hugo server`预览污染统计），直接复用Hugo内置的GA4模板（同时遵循`[privacy.googleAnalytics]`配置）：
+>
+> ```go-html-template
+> {{- if hugo.IsProduction }}
+>   {{- template "_internal/google_analytics.html" . }}
+> {{- end }}
+> ```
+
+> [!TAB] 直接嵌入 gtag.js
+> 如需自定义`gtag('config', ...)`参数或直接粘贴官方代码片段，可在`layouts/_partials/head/extend.html`中显式写入衡量ID（两处`G-XXXXXXXXXX`会随参数面板联动更新；若想统一放在`hugo.toml`，也可改用`{{- with site.Config.Services.GoogleAnalytics.ID }}`配合`{{ . }}`引用）：
+>
+> ```go-html-template
+> {{- if hugo.IsProduction }}
+> <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+> <script>
+>   window.dataLayer = window.dataLayer || [];
+>   function gtag(){dataLayer.push(arguments);}
+>   gtag('js', new Date());
+>   gtag('config', 'G-XXXXXXXXXX');
+> </script>
+> {{- end }}
+> ```
+{label="GA4 接入方式"}
 
 ## 示例构建脚本（`build.sh`） {#build-script}
 

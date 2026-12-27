@@ -32,10 +32,16 @@
       <link rel="stylesheet" href="{{ .RelPermalink }}">
     {{- end }}
   {{- end }}
+  {{- with resources.Get "css/custom.css" }}
+    <link rel="stylesheet" href="{{ .RelPermalink }}">
+  {{- end }}
 {{- else }}
   {{- $cssResources := slice $fonts -}}
   {{- range $cssFiles }}
     {{- $cssResources = $cssResources | append (resources.Get .) -}}
+  {{- end -}}
+  {{- with resources.Get "css/custom.css" }}
+    {{- $cssResources = $cssResources | append . -}}
   {{- end -}}
 
   {{- with $cssResources | resources.Concat "css/bundle.css" | minify | fingerprint }}
