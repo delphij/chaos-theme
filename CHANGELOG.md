@@ -28,6 +28,17 @@ here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Selection share popover off-screen on touch screens**: Hugo's CSS minifier
+  reads bare declarations directly inside a nested `@media` as raw text and
+  strips the spaces around `+` in `calc()`, which voids the declaration. The
+  popover's `bottom` was dropped, so on touch-primary devices it fell below
+  the page instead of docking bottom-centre. The print `margin-left` of stage
+  directions next to `dl.dialogue` was dropped the same way. Both now sit in a
+  `& { ... }` block inside their `@media`, which the minifier parses as rules,
+  as the dialogue print rule already did.
+
 ## [1.9.0] - 2026-12-25
 
 Adds opt-in privacy-preserving article and text-selection sharing, per-page
