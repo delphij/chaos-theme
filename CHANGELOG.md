@@ -28,6 +28,16 @@ here.
 
 ## [Unreleased]
 
+### Added
+
+- **`css-calc-spacing` check in `tools/check.py`**: scans built CSS and
+  XSLT `<style>` blocks for missing whitespace around binary `+`/`-` inside
+  `calc()`, `min()`, `max()`, and `clamp()`, preventing regressions of the
+  `tdewolff/minify` nested at-rule quirk.
+- **Selection-share browser regression test**: `tools/test_browser.mjs` now
+  covers desktop placement and touch (`pointer: coarse`) bottom-centre docking
+  in production minified builds.
+
 ### Fixed
 
 - **Selection share popover off-screen on touch screens**: Hugo's CSS minifier

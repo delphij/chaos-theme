@@ -279,6 +279,10 @@ async function createChromeDriver(bin) {
         mobile: width < 768,
       });
     },
+    async setTouch(enabled) {
+      await send('Emulation.setTouchEmulationEnabled', { enabled, maxTouchPoints: enabled ? 5 : 1 });
+      await send('Emulation.setEmitTouchEventsForMouse', { enabled, configuration: enabled ? 'mobile' : 'desktop' });
+    },
     async setMedia({ media, colorScheme } = {}) {
       const params = {};
       if (media !== undefined) params.media = media;
@@ -1916,6 +1920,87 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
     'feature:task-list-persist',
     allTaskIssues.length === 0 && driver.errors.length === 0,
     JSON.stringify({ hasTocCard: taskStep1.hasTocCard, issues: allTaskIssues, errs: driver.errors })
+  );
+
+  // Selection share popover: icon toolbar on desktop, docked bottom-centre on touch.
+  driver.clearErrors();
+  await driver.setViewport(1280, 800);
+  await driver.navigate(`${origin}/posts/typography-specimen/`);
+  await sleep(350);
+  const selDesktop = await driver.evalJSON(`
+    const issues = [];
+    const p = document.querySelector('article.post .post-body p');
+    if (!p) return { issues: ['missing post paragraph'] };
+    const r = document.createRange();
+    r.selectNodeContents(p);
+    const sel = document.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    document.dispatchEvent(new Event('selectionchange'));
+    await new Promise((res) => setTimeout(res, 450));
+    const pop = document.querySelector('.selection-share');
+    if (!pop) return { issues: ['missing .selection-share'] };
+    if (pop.hidden) issues.push('desktop .selection-share stayed hidden');
+    const visItems = [...pop.querySelectorAll('li:not([hidden])')];
+    if (visItems.length <= 1) issues.push('desktop expected >1 visible items, got ' + visItems.length);
+    const rect = pop.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) issues.push('desktop popover has zero size');
+    if (rect.top < 0 || rect.bottom > window.innerHeight || rect.left < 0 || rect.right > window.innerWidth) {
+      issues.push('desktop popover outside viewport: ' + JSON.stringify({ t: rect.top, b: rect.bottom, l: rect.left, r: rect.right, vh: window.innerHeight, vw: window.innerWidth }));
+    }
+    sel.removeAllRanges();
+    document.dispatchEvent(new Event('selectionchange'));
+    await new Promise((res) => setTimeout(res, 450));
+    if (!pop.hidden) issues.push('desktop .selection-share did not hide on collapse');
+    return { issues, visCount: visItems.length };
+  `);
+
+  if (driver.setTouch) await driver.setTouch(true);
+  await driver.setViewport(390, 844);
+  await driver.navigate(`${origin}/posts/typography-specimen/`);
+  await sleep(350);
+  const selMobile = await driver.evalJSON(`
+    const issues = [];
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const p = document.querySelector('article.post .post-body p');
+    if (!p) return { coarse, issues: ['missing post paragraph'] };
+    const r = document.createRange();
+    r.selectNodeContents(p);
+    const sel = document.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    document.dispatchEvent(new Event('selectionchange'));
+    await new Promise((res) => setTimeout(res, 450));
+    const pop = document.querySelector('.selection-share');
+    if (!pop) return { coarse, issues: ['missing .selection-share'] };
+    if (pop.hidden) issues.push('mobile .selection-share stayed hidden');
+    const rect = pop.getBoundingClientRect();
+    if (coarse) {
+      if (rect.top < 0 || rect.bottom > window.innerHeight || rect.bottom < window.innerHeight - 64) {
+        issues.push('mobile coarse popover not docked at viewport bottom: ' + JSON.stringify({ t: rect.top, b: rect.bottom, vh: window.innerHeight }));
+      }
+      if (Math.abs((rect.left + rect.right) / 2 - window.innerWidth / 2) > 2) {
+        issues.push('mobile coarse popover not horizontally centered: ' + JSON.stringify({ l: rect.left, r: rect.right, vw: window.innerWidth }));
+      }
+    }
+    sel.removeAllRanges();
+    document.dispatchEvent(new Event('selectionchange'));
+    await new Promise((res) => setTimeout(res, 450));
+    if (!pop.hidden) issues.push('mobile .selection-share did not hide on collapse');
+    return {
+      coarse,
+      issues,
+      popRect: { t: Math.round(rect.top), b: Math.round(rect.bottom), l: Math.round(rect.left), r: Math.round(rect.right) },
+    };
+  `);
+  if (driver.setTouch) await driver.setTouch(false);
+  await driver.setViewport(1280, 800);
+  const allSelIssues = [...selDesktop.issues, ...selMobile.issues];
+  if (driver.setTouch && !selMobile.coarse) allSelIssues.push('touch emulation did not yield (pointer: coarse)');
+  record(
+    'feature:selection-share',
+    allSelIssues.length === 0 && driver.errors.length === 0,
+    JSON.stringify({ desktopVis: selDesktop.visCount, mobileCoarse: selMobile.coarse, popRect: selMobile.popRect, issues: allSelIssues, errs: driver.errors })
   );
 
   return { browser: driver.name, checks, failures };

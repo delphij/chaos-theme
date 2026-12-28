@@ -1163,6 +1163,60 @@ def check_vertical_html(public):
     notes.append(f'vertical-html: {checked_blocks} vertical block(s) clean')
 
 
+def check_minified_css_math(public):
+    """Fail if minified CSS strips required whitespace around binary + or - in math functions.
+
+    Hugo's CSS minifier (tdewolff/minify) parses bare declarations directly
+    inside nested at-rules as selectors and strips spaces around `+` inside
+    calc(), turning `calc(a + b)` into invalid `calc(a+b)` which browsers drop.
+    """
+    css_sources = []
+    for f in sorted(public.rglob('*.css')):
+        css_sources.append((f.relative_to(public), f.read_text(encoding='utf-8', errors='replace')))
+    for f in sorted(public.rglob('*.xsl')):
+        text = f.read_text(encoding='utf-8', errors='replace')
+        styles = re.findall(r'<style\b[^>]*>(.*?)</style>', text, re.I | re.S)
+        if styles:
+            unescaped = '\n'.join(html.unescape(s) for s in styles)
+            css_sources.append((f.relative_to(public), unescaped))
+
+    math_re = re.compile(r'\b(?:calc|min|max|clamp)\(')
+    bad_plus_re = re.compile(r'(?<![\s(,eE])\+|\+(?!\s)')
+    bad_plus_sci_re = re.compile(r'[0-9][eE]\+[0-9]')
+    bad_plus_unary_re = re.compile(r'(?<=[(,])\+(?=[0-9.])')
+    bad_minus_re = re.compile(r'(?<=\))-(?!-)|(?<=[0-9]%)-(?!-)|(?<![\s(])-(?=\()')
+
+    total_exprs = 0
+    hits = []
+    for rel, css in css_sources:
+        css_nc = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+        for m in math_re.finditer(css_nc):
+            i = m.end()
+            depth = 1
+            while i < len(css_nc) and depth > 0:
+                ch = css_nc[i]
+                if ch == '(':
+                    depth += 1
+                elif ch == ')':
+                    depth -= 1
+                i += 1
+            expr = css_nc[m.start():i]
+            total_exprs += 1
+            # Remove valid scientific-notation exponents and unary plus before scanning `+`.
+            scrubbed = bad_plus_sci_re.sub('', expr)
+            scrubbed = bad_plus_unary_re.sub('', scrubbed)
+            if bad_plus_re.search(scrubbed) or bad_minus_re.search(expr):
+                hits.append(f'{rel}: {expr}')
+
+    if hits:
+        fail('css-calc-spacing',
+             f'{len(hits)} math expr(s) missing required whitespace around + or - '
+             f'(wrap declarations inside nested at-rules in `& {{ ... }}`): '
+             f'{"; ".join(hits[:5])}')
+    else:
+        notes.append(f'css-calc-spacing: {len(css_sources)} stylesheet(s), {total_exprs} math expr(s) clean')
+
+
 def check_sitemap_robots(public):
     """Every URL in sitemap.xml is built and indexable, and robots.txt names User-agent and Sitemap."""
     sm_path = public / 'sitemap.xml'
@@ -1282,6 +1336,7 @@ def main():
         check_xsl_wellformed(public)
         check_search_links(public)
         check_data_api_schemas(theme, public)
+        check_minified_css_math(public)
         check_sitemap_robots(public)
         check_html_pages(public, content, args.max_math_em, args.jobs, args.progress)
         check_vertical_html(public)
@@ -1291,6 +1346,7 @@ def main():
         notes.append('nav-active: skipped (no --public)')
         notes.append('search-links: skipped (no --public)')
         notes.append('data-api-schema: skipped (no --public)')
+        notes.append('css-calc-spacing: skipped (no --public)')
         notes.append('sitemap-robots: skipped (no --public)')
         notes.append('unparsed-strong: skipped (no --public)')
         notes.append('unparsed-math: skipped (no --public)')
