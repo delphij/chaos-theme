@@ -349,6 +349,18 @@ the match can then run to the next "]...{...}" anywhere in the feed.
              symbol-leading glosses. tools/build_search_index.py mirrors these. */ -}}
         {{- $prose = $prose | replaceRE `\[([^\[\]\n]{1,32})\]\^?\{([^#.:!@~$=}\n][^}\n]{0,31})\}` $ruby -}}
         {{- $prose = $prose | replaceRE `\[([^\[\]\n]{1,32})\]\^\(([^)\n]{1,32})\)` $ruby -}}
+        {{- /* Hold opening HTML tags that carry attributes while running prose
+             space-stripping and Goldmark punctuation-spacing passes, keeping
+             `<` and `>` outside the placeholder so tag-adjacent sentence rules
+             still see tag boundaries while `href`/`src`/`style`/`title` values
+             (such as `&amp;destination=` or `,received`) cannot be mutated. */ -}}
+        {{- $openTags := slice -}}
+        {{- if in $prose "<" -}}
+          {{- range $m := findRE `<[A-Za-z][A-Za-z0-9:-]*\s(?:[^>"']|"[^"]*"|'[^']*')+>` $prose | uniq -}}
+            {{- $prose = replace $prose $m (printf "<\x00\x06%d\x00>" (len $openTags)) -}}
+            {{- $openTags = $openTags | append $m -}}
+          {{- end -}}
+        {{- end -}}
         {{- if $strip -}}
           {{- range seq 2 -}}
             {{- $prose = $prose | replaceRE (printf `(%s)\s+(%s)` $cjk $cjk) "$1$2" -}}
@@ -371,7 +383,17 @@ the match can then run to the next "]...{...}" anywhere in the feed.
         {{- $sentEnd := `[\s,;:!?)]|&rdquo;|<|$` -}}
         {{- $prose = $prose | replaceRE (printf `((?:^|[\s(>])[a-z]{2,}|</(?:sup|a|code|strong|em|del|mark|kbd|samp)>)\.([A-Z][a-z]*(?:'|&rsquo;|&#39;)?[a-z]*(?:%s))` $sentEnd) "$1. $2" -}}
         {{- $prose = $prose | replaceRE (printf `(^|[\s(>])([A-Z][a-z]{2,})\.((?:I(?:(?:'|&rsquo;|&#39;)(?:[dms]|ve|ll|re))?|The|This|That|It(?:s|(?:'|&rsquo;|&#39;)s)?|But|And|So|For|However)(?:%s))` $sentEnd) "$1$2. $3" -}}
-        {{- $prose = $prose | replaceRE `([A-Za-z]{2,}|</(?:strong|em|a)>)([,;])([a-z]{2,}|I\b)` "$1$2 $3" -}}
+        {{- $prose = $prose | replaceRE `(^|[^&A-Za-z])([A-Za-z]{2,})([,;])([a-z]{2,}|I\b)` "$1$2$3 $4" -}}
+        {{- $prose = $prose | replaceRE `(</(?:strong|em|a)>)([,;])([a-z]{2,}|I\b)` "$1$2 $3" -}}
+        {{- if $openTags -}}
+          {{- $tParts := split $prose "<\x00\x06" -}}
+          {{- $tOut := slice (index $tParts 0) -}}
+          {{- range after 1 $tParts -}}
+            {{- $tp := split . "\x00>" -}}
+            {{- $tOut = $tOut | append (index $openTags (int (index $tp 0))) (delimit (after 1 $tp) "\x00>") -}}
+          {{- end -}}
+          {{- $prose = delimit $tOut "" -}}
+        {{- end -}}
       {{- end -}}
       {{- if and $holdCode $code -}}
         {{- $codeOut = $codeOut | append (printf "\x00\x01%d\x00" (len $codes)) $prose -}}
