@@ -125,6 +125,8 @@ contentTypePage = 'Pages'
 
 # SEO, pagination and 404
 lastModified = 'Last updated'
+firstCreated = 'Created'
+revisionNumber = 'Revision {{ .Count }}'
 license = 'License'
 labelColon = ': '
 pageNumber = 'Page {{ .Number }}'

@@ -13,7 +13,7 @@ Screenshots are taken from the bundled [example site](#example-site).
 ## Features
 
 - **Performance-focused**: Lightweight with minimal dependencies, no JavaScript frameworks
-- **Blog & Wiki / Reference Modes**: Supports chronological blog feeds with optional `loadMore = true` on-demand pagination, mixed list views with explicit article descriptions (`listStyle = "list"`), and compact directory-style wikis or cheatsheets (`listStyle = "index"`, `alwaysShowLastmod`, `hidePostDate`, auto-titled internal links `[](/path/)`, opt-in build-time backlinks `showBacklinks`, collapsible `[!DETAILS]` blocks, interactive `code_vars`, locally persisted task lists, and opt-in `/llms.txt`)
+- **Blog & Wiki / Reference Modes**: Supports chronological blog feeds with optional `loadMore = true` on-demand pagination, mixed list views with explicit article descriptions (`listStyle = "list"`), and compact directory-style wikis or cheatsheets (`listStyle = "index"`, `alwaysShowLastmod`, `showRevisionCount`, `postDate = "footer"`, auto-titled internal links `[](/path/)`, opt-in build-time backlinks `showBacklinks`, collapsible `[!DETAILS]` blocks, interactive `code_vars`, locally persisted task lists, and opt-in `/llms.txt`)
 - **Dark/Light/Auto Mode**: Three-state toggle (🌓 Auto / ☀️ Light / 🌙 Dark) with live real-time OS preference synchronization
 - **Japanese Traditional Color Palette**: Built from classical 和色 (*Wairo*) at their published values — 生成り色 (*Kinari-iro*), 墨 (*Sumi*), 蘇芳 (*Suō*), 藍色 (*Ai-iro*) and 練色 (*Neri-iro*) by day; 白鼠 (*Shiro-nezumi*), 退紅 (*Arazome*) and 浅縹 (*Asa-hanada*) by night — with WCAG AA contrast targets
 - **Responsive Design**: Mobile-first layout with hamburger menu and restrained overlays

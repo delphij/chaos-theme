@@ -14,7 +14,7 @@ home.html so all index views emit identical markup and row options.
 
 @example: {{ partial "index-groups.html" (dict "groups" $groups "showHeaders" true "showCat" true) }}
 */ -}}
-{{- $showDate := not site.Params.hidePostDate -}}
+{{- $showDate := eq (partialCached "_funcs/get-post-date-placement.html" site) "header" -}}
 {{- $showCat := .showCat | default false -}}
 {{- $showSeries := .showSeries | default false -}}
 {{- $seriesTitle := .seriesTitle | default false -}}

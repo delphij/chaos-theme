@@ -9,7 +9,7 @@ asked for, and categories. Shared by the article and its summary card.
 */ -}}
 {{- $page := .page -}}
 {{- $pinned := .pinned | default false -}}
-{{- $showDate := not site.Params.hidePostDate -}}
+{{- $showDate := eq (partialCached "_funcs/get-post-date-placement.html" site) "header" -}}
 {{- $showStats := and .stats (not site.Params.hideReadingStats) -}}
 {{- $author := partial "_funcs/get-page-author.html" $page -}}
 {{- $cats := $page.Params.categories -}}

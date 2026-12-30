@@ -125,6 +125,8 @@ contentTypePage = '페이지'
 
 # SEO, pagination and 404
 lastModified = '최종 수정'
+firstCreated = '최초 작성'
+revisionNumber = '제{{ .Count }}차 수정'
 license = '라이선스'
 labelColon = ': '
 pageNumber = '{{ .Number }} 페이지'

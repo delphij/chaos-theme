@@ -528,7 +528,7 @@ def main():
     parser.add_argument("--stopwords", default="", help="Path to custom stopwords file (overrides default)")
     parser.add_argument("--extra-stopwords", default="", help="Path to extra stopwords file (augments default)")
     parser.add_argument("--keep-traditional", action="store_true", help="Index Traditional Chinese characters as written instead of as their Simplified forms")
-    parser.add_argument("--use-lastmod", action="store_true", help="Store lastmod instead of creation date in search results (auto-enabled when params.hidePostDate = true)")
+    parser.add_argument("--use-lastmod", action="store_true", help='Store lastmod instead of creation date in search results (auto-enabled when params.postDate is "footer" or "none", or deprecated hidePostDate = true)')
     parser.add_argument("--jobs", "-j", type=int, default=os.cpu_count() or 1, help="Parallel worker processes for tokenization (default: CPU count)")
     add_progress_args(parser)
     args = parser.parse_args()
@@ -592,7 +592,12 @@ def main():
     fold_ords = str.maketrans(fold)
 
     pages = published_pages(site_dir, args.hugo, args.base_url)
-    use_lastmod = args.use_lastmod or bool(site_params.get("hidepostdate"))
+    post_date = str(site_params.get("postdate") or "").strip().lower()
+    use_lastmod = (
+        args.use_lastmod
+        or post_date in ("footer", "none")
+        or (not post_date and bool(site_params.get("hidepostdate")))
+    )
     git_dates = git_lastmod_dates(site_dir) if use_lastmod else {}
 
     print(f"Active stop words: {len(stop_words)} terms")
@@ -615,8 +620,9 @@ def main():
                 continue
 
             title = page["title"].strip() or os.path.splitext(os.path.basename(filepath))[0]
-            # Hugo's zero date is a page without one. When hidePostDate is active,
-            # prefer front-matter lastmod, then git's last commit date, then date.
+            # Hugo's zero date is a page without one. When postDate is "footer"/"none"
+            # (or deprecated hidePostDate = true), prefer front-matter lastmod, then
+            # git's last commit date, then date.
             date = "" if page["date"].startswith("0001-") else page["date"][:10]
             if use_lastmod:
                 fm_mod = meta.get("lastmod", "").strip()[:10]

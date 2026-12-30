@@ -1,0 +1,19 @@
+{{- /*
+Returns where an article's creation date (.Date) should be displayed:
+  - "header": under the article title (.meta) and in compact index/list rows (default)
+  - "footer": omitted from header/lists and shown in .post-footer alongside last-modified
+  - "none":   hidden everywhere
+
+Honors `params.postDate` first; falls back to the deprecated boolean
+`params.hidePostDate` (`true` -> "none") when `params.postDate` is unset.
+
+@returns {string} "header" | "footer" | "none"
+*/ -}}
+{{- $pos := site.Params.postDate | default "" | lower | strings.TrimSpace -}}
+{{- if in (slice "header" "footer" "none") $pos -}}
+  {{- return $pos -}}
+{{- end -}}
+{{- if site.Params.hidePostDate -}}
+  {{- return "none" -}}
+{{- end -}}
+{{- return "header" -}}

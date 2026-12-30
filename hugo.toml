@@ -110,10 +110,13 @@
   # taskListChecked = "none"
 
   # Wiki / reference-site presentation options (optional, all disabled by default)
-  # hidePostDate = false       # omit creation date from post metadata and compact index rows
-  #                            # (build_search_index.py also switches search dates to lastmod)
+  # postDate = "header"        # "header" (default): under titles and in compact index/list rows
+  #                            # "footer": omit from header/lists and show in post footer
+  #                            # "none": hide everywhere (deprecated `hidePostDate = true` alias)
+  #                            # ("footer"/"none" also switch build_search_index.py to lastmod)
   # hideReadingStats = false   # omit word count and reading time from posts and summaries
   # alwaysShowLastmod = false  # always show last-modified time in post footer (falling back to date)
+  # showRevisionCount = false  # show Git revision number (len .GitInfo.Ancestors) in post footer
   # listStyle = "summary"      # "summary" (default): summary cards with pagination
   #                            # "list": unpaginated compact rows with optional front-matter
   #                            #   description (auto-grouped by year with year sidebar when >10

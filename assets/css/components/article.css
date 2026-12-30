@@ -80,7 +80,15 @@
       margin-left: auto;
 
       @media screen and (max-width: 768px) {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        white-space: normal;
         margin-left: 0;
+
+        .post-created-sep {
+          display: none;
+        }
       }
     }
 

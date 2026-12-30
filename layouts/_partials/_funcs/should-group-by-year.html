@@ -14,7 +14,7 @@ there are more than 10 posts, and they span at least two calendar years.
 {{- $style := partial "_funcs/get-list-style.html" $page -}}
 {{- $order := site.Params.pagerOrder | default "date" -}}
 {{- $result := false -}}
-{{- if and (eq $style "list") (not site.Params.hidePostDate) (eq $order "date") (gt (len $pages) 10) -}}
+{{- if and (eq $style "list") (eq (partialCached "_funcs/get-post-date-placement.html" site) "header") (eq $order "date") (gt (len $pages) 10) -}}
   {{- $result = ge (len ($pages.GroupByDate "2006")) 2 -}}
 {{- end -}}
 {{- return $result -}}

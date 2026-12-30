@@ -80,9 +80,15 @@
   # bodyFont = "sans"                    # "sans" (default) or "serif" (STIX Two Text + Source Han Serif SC site-wide, paired with IBM Plex Mono for code/dates while ruby, footnote refs and micro buttons stay sans-serif; overridable per page in front matter)
 
   # Wiki / reference-site presentation options (optional, disabled by default)
-  # hidePostDate = true                  # Omit publication date from post metadata and compact index rows
+  # postDate = "header"                  # Where to show the creation date (.Date):
+                                         # "header" (default): under post titles (.meta) and in compact index/list rows;
+                                         # "footer": omit from header/lists and show in .post-footer alongside last-modified;
+                                         # "none": hide everywhere.
+                                         # ("footer"/"none" also switch build_search_index.py to lastmod;
+                                         # deprecated `hidePostDate = true` aliases `postDate = "none"`)
   # hideReadingStats = true              # Omit word count and reading time from posts and summaries
   # alwaysShowLastmod = true             # Always show last-modified time in post footer (falling back to date)
+  # showRevisionCount = true             # Show Git revision number (len .GitInfo.Ancestors) in post footer (requires enableGitInfo = true)
   # showBacklinks = true                 # Render a build-time "Referenced by" card on main-section articles listing other articles that link here, omitting siblings already listed in the same series card
   # listStyle = "index"                  # "summary" (default): summary cards with pagination;
                                          # "list": unpaginated compact rows showing explicit front-matter

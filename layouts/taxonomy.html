@@ -46,7 +46,7 @@
         ) -}}
       {{- end -}}
     {{- end -}}
-    {{- $showDate := not site.Params.hidePostDate -}}
+    {{- $showDate := eq (partialCached "_funcs/get-post-date-placement.html" site) "header" -}}
     {{- $showAuthor := partial "_funcs/should-show-guest-author.html" . -}}
     <div class="archive-timeline">
       {{ range sort $seriesList "latestDate" "desc" }}

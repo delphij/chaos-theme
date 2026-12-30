@@ -125,6 +125,8 @@ contentTypePage = '页面'
 
 # SEO, pagination and 404
 lastModified = '最后修改'
+firstCreated = '首次创建'
+revisionNumber = '第{{ .Count }}次修订'
 license = '许可协议'
 labelColon = '：'
 pageNumber = '第{{ .Number }}页'

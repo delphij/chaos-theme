@@ -1,5 +1,6 @@
 {{- /*
-Renders post footer metadata (tags and last modified date) at the end of an article.
+Renders post footer metadata (tags, creation/last-modified dates, optional Git
+revision count, and license) at the end of an article.
 
 @context {page} page The post page context.
 
@@ -7,6 +8,7 @@ Renders post footer metadata (tags and last modified date) at the end of an arti
 */}}
 
 {{- $hasTags := and .Params.tags (gt (len .Params.tags) 0) -}}
+{{- $hasCreated := and (eq (partialCached "_funcs/get-post-date-placement.html" site) "footer") (not .Date.IsZero) -}}
 {{- $modTime := .Lastmod -}}
 {{- $hasMod := false -}}
 {{- if site.Params.alwaysShowLastmod -}}
@@ -17,9 +19,12 @@ Renders post footer metadata (tags and last modified date) at the end of an arti
 {{- else -}}
   {{- $hasMod = and (not $modTime.IsZero) (gt ($modTime.Sub .Date).Hours 24) -}}
 {{- end -}}
+{{- $revCount := 0 -}}
+{{- if and $hasMod site.Params.showRevisionCount .GitInfo }}{{ $revCount = len .GitInfo.Ancestors }}{{ end -}}
+{{- $hasRevs := gt $revCount 0 -}}
 {{- $hasLicense := .Params.license -}}
 
-{{- if or $hasTags $hasMod $hasLicense -}}
+{{- if or $hasTags $hasCreated $hasMod $hasLicense -}}
 <footer class="post-footer">
   {{- if $hasTags -}}
   {{- $tagCountsSrc := partialCached "_funcs/get-tag-counts-json.html" . site.Language.Lang -}}
@@ -27,9 +32,15 @@ Renders post footer metadata (tags and last modified date) at the end of an arti
     {{- partial "taxonomy-links.html" (dict "page" . "taxonomy" "tags") -}}
   </div>
   {{- end -}}
-  {{- if $hasMod -}}
+  {{- if or $hasCreated $hasMod -}}
   <div class="post-modified">
-    <span>{{ T "lastModified" }}{{ T "labelColon" }}{{ partial "datetime.html" $modTime }}</span>
+    {{- if $hasCreated -}}
+      <span class="post-created">{{ T "firstCreated" }}{{ T "labelColon" }}{{ partial "datetime.html" .Date }}</span>
+    {{- end -}}
+    {{- if and $hasCreated $hasMod -}}<span class="meta-sep post-created-sep" aria-hidden="true"> • </span>{{- end -}}
+    {{- if $hasMod -}}
+      <span class="post-updated">{{ T "lastModified" }}{{ T "labelColon" }}{{ partial "datetime.html" $modTime }}{{- if $hasRevs -}}<span class="meta-sep" aria-hidden="true"> • </span>{{ T "revisionNumber" (dict "Count" $revCount) }}{{- end -}}</span>
+    {{- end -}}
   </div>
   {{- end -}}
   {{- with $hasLicense -}}
