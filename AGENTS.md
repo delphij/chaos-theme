@@ -131,6 +131,17 @@ Breakpoints are listed at the top of `components/layout.css`.
 - CSS variables for all repeated values
 - No hardcoded colors
 
+### UI Component & Token Conventions
+Follow the existing warm papercraft language instead of generic card/button defaults:
+- **Token boundaries**: `--surface` (`#FFFFFF` in light mode) is strictly for `<dialog>` modals and form inputs, never for buttons sitting on warm `--ground` cards. `--border` is a complete shorthand (`1px solid var(--border-color)`), so use `--border-color` whenever a single color value is needed (`border-color`, `1px solid ...`, `color-mix()`).
+- **Layering with tone and whitespace, not hairlines**: Block-level cards and panels (`.series-nav`, `.backlinks-nav`, `.code-vars-panel`, `.toc-header`, `.sidebar-widget-title`) pair a `--ground` body with a `--ground-head` header band; compact floating popovers (`.footnote-popover`, `.place-popover`, `.selection-share`) separate sections with spacing alone — no internal `border-bottom` or `<hr>` dividers.
+- **Equal peer controls vs. stateful selection**: Action bars and popovers (`.post-share`, `.selection-share`, `.details-bar`, `.place-popover`) style all peer actions identically (`--text` or `--muted` resting, `--paper` + `--primary` on hover/focus) with no "primary/preferred" color wash. Keep specificity clean so hover rules are never shadowed by state classes. Only stateful selectors showing an active choice (e.g. `.tab-menu-item[aria-checked="true"]`) mark the chosen item with `--heading` + `font-weight: 600` (and `✓` where applicable).
+- **Status feedback colors**: Success uses `--alert-tip-border` (and `--alert-tip-bg` when tinted); failure uses `--alert-warning-border` (`--alert-warning-bg`). Never tint `--primary` into a reddish button wash.
+- **Check reference peers first**: Before styling a new component, inspect the closest existing peer:
+  - Popovers: `prose/cjk.css` (`.footnote-popover`, `.ruby-loupe`, `.place-popover`) and `components/article.css` (`.selection-share`)
+  - Block panels: `components/article.css` (`.series-nav`, `.backlinks-nav`) and `components/sidebar.css`
+  - Inline & bar controls: `components/code-ui.css` (`.code-copy-btn`, `.heading-anchor`) and `components/layout.css` (`.details-bar`, `.task-bar`)
+
 ### JavaScript
 - ES modules: each feature is one file under `assets/js/modules/` exporting a
   single `init*()`, and `main.js` is only the wiring. No IIFE wrapper -- a
@@ -338,6 +349,11 @@ Hardcoded text creates:
   `text-autospace` supplies a narrower, proportional gap. A parenthetical
   takes full-width parentheses: `全部标签（A-Z）`. Korean, which separates
   words with spaces, is not affected
+- Diction in Chinese prose (`i18n/zh-*.toml`, `README.zh-CN.md`,
+  `exampleSite/`): write clear, natural, unpretentious technical Chinese;
+  avoid bureaucratic or corporate buzzwords (`兜底`, `赋能`, `抓手`, `闭环`,
+  `落地`, `打通`, `拉齐`, `沉淀`, `助力`, `打造`, `一站式`, `全方位`),
+  preferring plain terms (`默认`, `回退`, `实现`, `配合`, `统一`, `整理`)
 - **Why**: Proper CJK typography is essential for readability
 
 ## 7. Security Principles

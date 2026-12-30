@@ -26,7 +26,7 @@ tags: ["Markdown", "SVG", "样张", "组件"]
 脚注标记出现在逗号或句号前时自动借用标点上方空白[^note]，在右引号「示例」[^quote-fn]。或书名号《样张》[^book-fn]。后则落入闭标点右上角；正文末尾会列出脚注内容，脚注里也可以有链接[^link]。
 
 > [!NOTE] 关于原生HTML语义标签
-> 上文中的`<kbd>`、`<ins>`、`<abbr>`、`<cite>`、`<dfn>`、`<small>`以及下方的原生`<details>`属于Markdown中的原生HTML，需在站点配置中开启`[markup.goldmark.renderer] unsafe = true`方可渲染（Hugo默认为`false`且不支持按单页覆盖）。日常写作中折叠卡片**推荐**优先使用主题内置的纯Markdown语法`> [!DETAILS]`（无需开启`unsafe`），下方原生`<details>`仅用于对照检验HTML兜底样式。
+> 上文中的`<kbd>`、`<ins>`、`<abbr>`、`<cite>`、`<dfn>`、`<small>`以及下方的原生`<details>`属于Markdown中的原生HTML，需在站点配置中开启`[markup.goldmark.renderer] unsafe = true`方可渲染（Hugo默认为`false`且不支持按单页覆盖）。日常写作中折叠卡片**推荐**优先使用主题内置的纯Markdown语法`> [!DETAILS]`（无需开启`unsafe`），下方原生`<details>`仅用于对照检验原生HTML默认样式。
 
 A paragraph in English checks the Latin side of the type: quotation
 marks "like these", an em dash --- like this --- and an ellipsis... all pass through the typographer.
