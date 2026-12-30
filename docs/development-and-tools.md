@@ -279,6 +279,10 @@ python3 themes/chaos/tools/check.py --content content --fix
 - CSS and accessibility invariants (`css-a11y-invariants`), guarding `[hidden]`
   vs `display`, sidebar/TOC scroller overflow and hanging punctuation, and
   `sr-only` live-region attributes
+- CSS token misuse (`css-border-token`), catching the `--border` shorthand
+  used where a single color value (`--border-color`) is expected
+- unencoded whitespace inside quoted `href`/`src` URL attributes
+  (`url-whitespace`, needs `--public`)
 - vertical CJK print invariants (`vertical-invariants`) and rendered
   `.vertical` HTML hygiene (`vertical-html`, needs `--public`)
 - `sitemap.xml` / `robots.txt` consistency (`sitemap-robots`) and Schema.org

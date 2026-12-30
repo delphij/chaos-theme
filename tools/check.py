@@ -819,6 +819,31 @@ def _check_meta_entities_page(where, text):
     return hits
 
 
+_SCRIPT_STYLE_RE = re.compile(r'<(script|style)\b[^>]*>.*?</\1>', re.I | re.S)
+_URL_TAG_RE = re.compile(r'<(?:a|area|img|link|source|iframe)\b[^>]*>', re.I)
+_URL_QUOTED_ATTR_RE = re.compile(r'''\b(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')''', re.I)
+_URL_EXEMPT_SCHEME_RE = re.compile(r'^(?:data|mailto|tel|javascript):', re.I)
+_URL_WS_RE = re.compile(r'[ \t\r\n]')
+
+
+def _check_url_attr_whitespace_page(where, text):
+    """Detect unencoded whitespace inside quoted href/src URL attributes."""
+    if 'href=' not in text.lower() and 'src=' not in text.lower():
+        return []
+    cleaned = _SCRIPT_STYLE_RE.sub('', text)
+    hits = []
+    for tag in _URL_TAG_RE.findall(cleaned):
+        for m in _URL_QUOTED_ATTR_RE.finditer(tag):
+            attr = m.group(1).lower()
+            val = m.group(2) if m.group(2) is not None else m.group(3)
+            if _URL_EXEMPT_SCHEME_RE.match(val.lstrip()):
+                continue
+            if _URL_WS_RE.search(val):
+                snippet = val if len(val) <= 80 else val[:77] + '...'
+                hits.append(f'{where} ({attr}="{snippet}")')
+    return hits
+
+
 def _empty_html_stats():
     return {
         'count': 0,
@@ -828,11 +853,12 @@ def _empty_html_stats():
         'ld_pages': 0, 'ld_blocks': 0, 'ld_issues': [],
         'math_total': 0, 'math_wide': [],
         'meta_double_escaped': [],
+        'url_whitespace': [],
     }
 
 
 def _scan_html_chunk(task):
-    """Map worker: read each HTML file once and run all 5 per-page checks."""
+    """Map worker: read each HTML file once and run all 6 per-page checks."""
     paths, public, content, max_em = task
     out = _empty_html_stats()
     out['count'] = len(paths)
@@ -867,6 +893,10 @@ def _scan_html_chunk(task):
         meta_hits = _check_meta_entities_page(where, text)
         if meta_hits:
             out['meta_double_escaped'].extend(meta_hits)
+
+        url_ws_hits = _check_url_attr_whitespace_page(where, text)
+        if url_ws_hits:
+            out['url_whitespace'].extend(url_ws_hits)
     return out
 
 
@@ -942,6 +972,13 @@ def check_html_pages(public, content=None, max_em=26.0, jobs=1, progress_mode='a
              f'{"; ".join(totals["meta_double_escaped"][:5])}')
     else:
         notes.append(f'meta-double-escape: {total_files} page(s) clean')
+
+    if totals['url_whitespace']:
+        fail('url-whitespace',
+             f'{len(totals["url_whitespace"])} URL attribute(s) contain unencoded whitespace: '
+             f'{"; ".join(totals["url_whitespace"][:5])}')
+    else:
+        notes.append(f'url-whitespace: {total_files} page(s) clean')
 
 
 def check_vertical_invariants(theme):
@@ -1118,6 +1155,35 @@ def check_css_a11y_invariants(theme):
 
     if ok:
         notes.append('css-a11y-invariants: [hidden], sidebar scroll, and live-region guards clean')
+
+
+_BORDER_TOKEN_MISUSE_RE = re.compile(
+    r'\b(?:solid|dashed|dotted|double)\s+var\(--border\)'
+    r'|\bborder(?:-[a-z]+)*-color\s*:[^;{}]*var\(--border\)'
+    r'|\bcolor-mix\([^)]*var\(--border\)',
+    re.I,
+)
+
+
+def check_css_token_usage(theme):
+    """Catch `--border` shorthand misused where a single color value is expected."""
+    css_dir = theme / 'assets' / 'css'
+    if not css_dir.is_dir():
+        return
+    files = sorted(css_dir.rglob('*.css'))
+    offenders = []
+    for f in files:
+        body = strip_comments(f.read_text(encoding='utf-8', errors='replace'), '.css')
+        rel = f.relative_to(theme)
+        for m in _BORDER_TOKEN_MISUSE_RE.finditer(body):
+            line = body.count('\n', 0, m.start()) + 1
+            offenders.append(f'{rel}:{line} ({m.group(0).strip()})')
+    if offenders:
+        fail('css-border-token',
+             f'{len(offenders)} misuse(s) of `--border` shorthand as a color value '
+             f'(use `--border-color` instead): {"; ".join(offenders[:5])}')
+    else:
+        notes.append(f'css-border-token: {len(files)} stylesheet(s) clean')
 
 
 def check_vertical_html(public):
@@ -1303,6 +1369,7 @@ def main():
     check_no_authored_inline_js(theme)
     check_vertical_invariants(theme)
     check_css_a11y_invariants(theme)
+    check_css_token_usage(theme)
     if content:
         if args.content is not None and not content.is_dir():
             fail('link-wrapped-punct', f'--content path is not a directory: {content}')
@@ -1353,6 +1420,7 @@ def main():
         notes.append('schema-jsonld: skipped (no --public)')
         notes.append('display-math-width: skipped (no --public)')
         notes.append('meta-double-escape: skipped (no --public)')
+        notes.append('url-whitespace: skipped (no --public)')
 
     for n in notes:
         print(f'  ok    {n}')
