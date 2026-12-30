@@ -101,6 +101,7 @@ hugo --gc --minify          # Production build
 2. **Escaping**: Use `safeHTML`, `safeHTMLAttr`, `safeURL` appropriately
 3. **Performance**: Use `partialCached` for static content
 4. **Comments**: Document complex logic with `{{- /* comment */ }}`
+5. **Hugo < 0.166.0 `return` rule**: While `min_version` is below `0.166.0`, every returning partial under `layouts/_partials/` must have a single `return` at the very end of the file (no early or multiple `return`s; enforced by `check.py`'s `partial-single-return` check)
 
 ### CSS
 **Organization**: cascade layers, declared once at the top of `fonts.css`

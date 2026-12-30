@@ -128,6 +128,52 @@ def check_version_parity(theme):
         notes.append(f'version-parity: Hugo >={v_theme}')
 
 
+_PARTIAL_RETURN_RE = re.compile(r'\{\{-?\s*return\b.*?\}\}', re.S)
+
+
+def check_partial_single_return(theme):
+    """Enforce a single trailing `return` in partials while min_version < 0.166.0.
+
+    Hugo before 0.166.0 only rewrites one `return` statement per partial, at
+    the end of the file; earlier or multiple returns fail with "wrong number of
+    args for return: want 0 got 1".
+    """
+    theme_toml = theme / 'theme.toml'
+    if not theme_toml.exists():
+        return
+    m_ver = re.search(
+        r'(?m)^\s*min_version\s*=\s*["\'](\d+)\.(\d+)\.(\d+)["\']',
+        theme_toml.read_text(encoding='utf-8'),
+    )
+    if not m_ver:
+        return
+    ver = tuple(int(g) for g in m_ver.groups())
+    if ver >= (0, 166, 0):
+        notes.append(f'partial-single-return: skipped (min_version {m_ver.group(1)}.{m_ver.group(2)}.{m_ver.group(3)} >= 0.166.0)')
+        return
+    partials_dir = theme / 'layouts' / '_partials'
+    if not partials_dir.is_dir():
+        return
+    checked = 0
+    offenders = []
+    for p in sorted(partials_dir.rglob('*')):
+        if not p.is_file() or p.suffix not in ('.html', '.xml', '.xsl'):
+            continue
+        checked += 1
+        body = strip_comments(p.read_text(encoding='utf-8', errors='replace'), p.suffix)
+        matches = list(_PARTIAL_RETURN_RE.finditer(body))
+        if len(matches) > 1:
+            offenders.append(f'{p.relative_to(theme)} ({len(matches)} return statements)')
+        elif len(matches) == 1 and body[matches[0].end():].strip():
+            offenders.append(f'{p.relative_to(theme)} (return is not at end of partial)')
+    if offenders:
+        fail('partial-single-return',
+             f'{len(offenders)} partial(s) violate Hugo <0.166.0 single trailing return rule: '
+             f'{"; ".join(offenders[:5])}')
+    else:
+        notes.append(f'partial-single-return: {checked} partial(s) clean (Hugo <0.166.0 compat)')
+
+
 def check_no_cjk_literals(theme):
     """No CJK outside comments.
 
@@ -1364,6 +1410,7 @@ def main():
     check_i18n_parity(theme)
     check_i18n_unused(theme)
     check_version_parity(theme)
+    check_partial_single_return(theme)
     check_no_cjk_literals(theme)
     check_no_url_attr_i18n(theme)
     check_no_authored_inline_js(theme)

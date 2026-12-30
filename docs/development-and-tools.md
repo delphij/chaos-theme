@@ -281,6 +281,8 @@ python3 themes/chaos/tools/check.py --content content --fix
   `sr-only` live-region attributes
 - CSS token misuse (`css-border-token`), catching the `--border` shorthand
   used where a single color value (`--border-color`) is expected
+- single trailing `return` per partial while `min_version < 0.166.0`
+  (`partial-single-return`)
 - unencoded whitespace inside quoted `href`/`src` URL attributes
   (`url-whitespace`, needs `--public`)
 - vertical CJK print invariants (`vertical-invariants`) and rendered
