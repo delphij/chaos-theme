@@ -10,10 +10,10 @@ Honors `params.postDate` first; falls back to the deprecated boolean
 @returns {string} "header" | "footer" | "none"
 */ -}}
 {{- $pos := site.Params.postDate | default "" | lower | strings.TrimSpace -}}
+{{- $result := "header" -}}
 {{- if in (slice "header" "footer" "none") $pos -}}
-  {{- return $pos -}}
+  {{- $result = $pos -}}
+{{- else if site.Params.hidePostDate -}}
+  {{- $result = "none" -}}
 {{- end -}}
-{{- if site.Params.hidePostDate -}}
-  {{- return "none" -}}
-{{- end -}}
-{{- return "header" -}}
+{{- return $result -}}
