@@ -83,6 +83,7 @@ seriesPrev = 'Previous: {{ .Title }}'
 seriesNext = 'Next: {{ .Title }}'
 seriesPrevLabel = 'Previous: {{ .Title }} (series)'
 seriesNextLabel = 'Next: {{ .Title }} (series)'
+backlinksTitle = 'Referenced by'
 
 # Archives
 archivesYearNav = 'Archive year navigation'

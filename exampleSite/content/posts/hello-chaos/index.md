@@ -82,7 +82,7 @@ Chaos在排版上的想法很直接：作者按标准Markdown正常写文章，�
 4. **[列表排版：嵌套、任务列表与多栏布局](../lists/)**：无序与有序多层嵌套、松散多段列表、任务列表变体、`{.cols}`自适应多栏列表、定义列表以及容器内嵌列表。
 5. **[代码语法高亮、交互参数与Mermaid图表](../code-and-diagrams/)**：静态语法高亮、行号悬停联动、可交互代码参数（`code_vars`）、代码一键复制与Mermaid图表。
 6. **[用KaTeX书写数学公式](../math-with-katex/)**：行内与块级公式、Goldmark passthrough配置与洛伦兹方程组。
-7. **[文章元数据与内容控制](../front-matter-and-metadata/)**：`deprecated`（过时降权）、`searchHidden`（隐藏检索）、`noindex`（避免收录）、`series`（系列导航与时间线）与标题段落链接。
+7. **[文章元数据与内容控制](../front-matter-and-metadata/)**：`deprecated`（过时降权）、`searchHidden`（隐藏检索）、`noindex`（避免收录）、`series`（系列导航与时间线）、`showBacklinks`（反向链接）与标题段落链接。
 8. **[全文检索与阅读交互](../search-and-reading-experience/)**：两层离线全文检索（支持繁简互通）、快捷键、打印注释与文末二维码、页面即时预渲染。
 9. **[引用外部数据：YouTube与X静态嵌入](../external-embeds/)**：响应式YouTube短代码与打印二维码降级，以及静态缓存零追踪脚本的X帖文卡片。
 10. **[行内色卡与独立语录卡片](../color-swatches-and-quotes/)**：`#hex`与命名和色行内色卡、`:`域分类记号（编号槽位与实空几何记号），以及带出处右对齐署名的`{.quote}`语录卡片。

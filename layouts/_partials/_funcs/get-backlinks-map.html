@@ -1,0 +1,113 @@
+{{- /*
+Builds a RelPermalink -> []Page backlink map for backlinks.html, cached once
+per language.
+
+Scans listed main-section pages once in title order so every target's backlinks
+list is deterministic. Fenced code blocks and inline code spans are stripped
+before extracting Markdown link destinations (inline and reference-style,
+excluding footnote definitions). Each destination is resolved using the same
+rules as _funcs/resolve-link-text.html, falling back to normalized
+site-relative URL paths for custom `url:` or `[permalinks]` targets.
+
+Self-links, duplicate links from the same source, links to or from `noindex`
+pages, malformed URL-like text, and non-main-section targets (standalone pages,
+bundles, images, sections) are omitted.
+
+@context {page} page The current page context (unused, kept for call-site symmetry).
+@returns {map} Map of target RelPermalink to slice of referencing page objects.
+*/ -}}
+{{- $sources := (partialCached "_funcs/get-main-pages.html" . site.Language.Lang).ByTitle -}}
+{{- $basePath := strings.TrimSuffix "/" (urls.Parse site.BaseURL).Path -}}
+{{- $basePrefix := cond (ne $basePath "") (printf "%s/" $basePath) "" -}}
+{{- $bySitePath := newScratch -}}
+{{- $srcSitePaths := newScratch -}}
+{{- range $sources -}}
+  {{- if not .Params.noindex -}}
+    {{- $rp := .RelPermalink -}}
+    {{- if and $basePrefix (hasPrefix $rp $basePrefix) -}}
+      {{- $rp = strings.TrimPrefix $basePath $rp -}}
+    {{- end -}}
+    {{- $norm := strings.TrimSuffix "/" $rp -}}
+    {{- if not $norm -}}
+      {{- $norm = "/" -}}
+    {{- end -}}
+    {{- $bySitePath.Set $norm . -}}
+    {{- $srcSitePaths.Set .RelPermalink (cond (eq $norm "/") "/" (printf "%s/" $norm)) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $backlinks := newScratch -}}
+{{- range $src := $sources -}}
+  {{- if $src.Params.noindex -}}
+    {{- continue -}}
+  {{- end -}}
+  {{- $raw := $src.RawContent -}}
+  {{- /* Strip fenced code blocks (RE2-safe, no backreferences) and inline code. */ -}}
+  {{- $raw = replaceRE "(?ms)^[ \\t>]*`{3,}[^\\n]*\\n.*?^[ \\t>]*`{3,}[ \\t]*$" "" $raw -}}
+  {{- $raw = replaceRE "(?ms)^[ \\t>]*~{3,}[^\\n]*\\n.*?^[ \\t>]*~{3,}[ \\t]*$" "" $raw -}}
+  {{- $raw = replaceRE "`[^`\\n]+`" "" $raw -}}
+
+  {{- $dests := slice -}}
+  {{- range findRE `\]\((<[^>\n]+>|[^)\s\n]+)` $raw -}}
+    {{- $d := replaceRE `^\]\(` "" . -}}
+    {{- $d = strings.TrimSuffix ">" (strings.TrimPrefix "<" $d) -}}
+    {{- $dests = $dests | append $d -}}
+  {{- end -}}
+  {{- range findRE `(?m)^[ \t]*\[[^^\]\n]+\]:[ \t]*<?([^>\s]+)>?` $raw -}}
+    {{- $d := replaceRE `^[ \t]*\[[^^\]\n]+\]:[ \t]*` "" . -}}
+    {{- $d = strings.TrimSuffix ">" (strings.TrimPrefix "<" $d) -}}
+    {{- $dests = $dests | append $d -}}
+  {{- end -}}
+
+  {{- $srcSitePath := $srcSitePaths.Get $src.RelPermalink -}}
+  {{- $seen := newScratch -}}
+  {{- range $dest := $dests -}}
+    {{- $parsed := try (urls.Parse $dest) -}}
+    {{- if or $parsed.Err (not $parsed.Value) -}}
+      {{- continue -}}
+    {{- end -}}
+    {{- $u := $parsed.Value -}}
+    {{- if or $u.IsAbs (not $u.Path) -}}
+      {{- continue -}}
+    {{- end -}}
+    {{- $p := strings.TrimSuffix "/" $u.Path -}}
+    {{- if not $p -}}
+      {{- continue -}}
+    {{- end -}}
+
+    {{- $target := $src.GetPage $p -}}
+    {{- if not $target -}}
+      {{- if hasPrefix $p "/" -}}
+        {{- $target = site.GetPage $p -}}
+      {{- else -}}
+        {{- $resolved := path.Clean (path.Join (printf "%s/" $src.Path) $p) -}}
+        {{- $target = site.GetPage $resolved -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not $target -}}
+      {{- $norm := "" -}}
+      {{- if hasPrefix $u.Path "/" -}}
+        {{- $norm = $u.Path -}}
+        {{- if and $basePrefix (hasPrefix $norm $basePrefix) -}}
+          {{- $norm = strings.TrimPrefix $basePath $norm -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $norm = path.Clean (path.Join $srcSitePath $u.Path) -}}
+      {{- end -}}
+      {{- $norm = strings.TrimSuffix "/" $norm -}}
+      {{- if $norm -}}
+        {{- $target = $bySitePath.Get $norm -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- if and $target (eq $target.Kind "page") (in site.MainSections $target.Type) (ne $target.RelPermalink $src.RelPermalink) (not $target.Params.noindex) -}}
+      {{- $key := $target.RelPermalink -}}
+      {{- if not ($seen.Get $key) -}}
+        {{- $seen.Set $key true -}}
+        {{- $list := $backlinks.Get $key | default slice -}}
+        {{- $backlinks.Set $key ($list | append $src) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $backlinks.Values -}}

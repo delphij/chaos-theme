@@ -12,7 +12,7 @@ tags: ["Markdown", "SVG", "样张", "组件"]
 <!--more-->
 
 > [!NOTE] 样张说明
-> 本页用于集中展示与回归检验Chaos主题渲染的全部内置组件（行内标记、列表、对话、双语、米字格、提示框、表格、代码、公式、图表、SVG适配、静态卡片与竖排古籍）。若直接运行`hugo server --source exampleSite`而未预先拉取自托管中文字体切片，浏览器会自动回退至系统字体；如需完整检验自托管楷体/宋体与站内检索，可先按[快速安装与部署](../quick-start/#webfonts)运行`fetch_webfonts.py`与`build_search_index.py`。
+> 本页用于集中展示与回归检验Chaos主题渲染的全部内置组件（行内标记、列表、对话、双语、米字格、提示框、表格、代码、公式、图表、SVG适配、静态卡片、竖排古籍与文末`showBacklinks`「引用本页」反向链接卡片）。若直接运行`hugo server --source exampleSite`而未预先拉取自托管中文字体切片，浏览器会自动回退至系统字体；如需完整检验自托管楷体/宋体与站内检索，可先按[快速安装与部署](../quick-start/#webfonts)运行`fetch_webfonts.py`与`build_search_index.py`。
 
 ## 正文与行内元素 {#inline}
 

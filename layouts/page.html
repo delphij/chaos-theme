@@ -15,6 +15,7 @@
     {{- $content | safeHTML -}}
   </div>
   {{- partial "series.html" . -}}
+  {{- partial "backlinks.html" . -}}
   {{- /* Filled while printing: the footnotes and external links as one list
          of notes, ahead of the post footer (print-footnotes.js). */}}
   <div id="print-references" class="print-only" data-heading="{{ T "printReferences" }}"></div>

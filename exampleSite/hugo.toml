@@ -100,6 +100,7 @@ enableGitInfo = false
   defaultImage = 'images/default-social-card.png'
   mainSections = ['posts']
   codeWrap = true
+  showBacklinks = true
 
   [params.author]
     name = 'Chaos'

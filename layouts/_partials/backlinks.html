@@ -1,0 +1,43 @@
+{{- /*
+Renders a build-time backlinks card listing other main-section articles that
+link to the current article.
+
+Opt-in via `[params] showBacklinks = true`. Uses a single cached build-wide map
+(_funcs/get-backlinks-map.html) so every article looks up its inbound links in
+O(1). Pages already shown in a rendered `series` navigation card on this page
+are omitted to avoid repeating adjacent links. Omitted when no other article
+remains or when the page is outside `site.MainSections`.
+
+@context {page} The current page.
+*/ -}}
+{{- if and site.Params.showBacklinks (in site.MainSections .Type) -}}
+  {{- $map := partialCached "_funcs/get-backlinks-map.html" . site.Language.Lang -}}
+  {{- with index $map .RelPermalink -}}
+    {{- $seriesSet := newScratch -}}
+    {{- range $.GetTerms "series" -}}
+      {{- $sp := partial "_funcs/filter-listed-pages.html" .Pages -}}
+      {{- if gt (len $sp) 1 -}}
+        {{- range $sp -}}
+          {{- $seriesSet.Set .RelPermalink true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $filtered := slice -}}
+    {{- range . -}}
+      {{- if not ($seriesSet.Get .RelPermalink) -}}
+        {{- $filtered = $filtered | append . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $filtered -}}
+      {{- $title := T "backlinksTitle" -}}
+      <nav class="backlinks-nav" aria-label="{{ $title }}">
+        <h2 class="backlinks-nav-title">{{ $title }}</h2>
+        <ul>
+          {{- range . -}}
+            <li><a class="backlinks-nav-link" href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+          {{- end -}}
+        </ul>
+      </nav>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

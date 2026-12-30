@@ -30,6 +30,13 @@ here.
 
 ### Added
 
+- **Opt-in build-time backlinks (`showBacklinks`)**: set `[params]
+  showBacklinks = true` to render a "Referenced by" card below `series` on
+  main-section articles listing other main-section articles that link to the
+  current page (omitting siblings already listed in the same rendered `series`
+  navigation card to avoid duplication), computed in one cached pass
+  (`_funcs/get-backlinks-map.html`), localized across all 5 languages, and
+  omitted in print.
 - **`css-calc-spacing` check in `tools/check.py`**: scans built CSS and
   XSLT `<style>` blocks for missing whitespace around binary `+`/`-` inside
   `calc()`, `min()`, `max()`, and `clamp()`, preventing regressions of the

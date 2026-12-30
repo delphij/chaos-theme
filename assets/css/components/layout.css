@@ -95,6 +95,7 @@
   .search-item-link,
   .series-nav-title a,
   .series-nav-link,
+  .backlinks-nav-link,
   .archive-section-title a,
   .archive-section-more a,
   blockquote.twitter-tweet > a {
@@ -110,7 +111,8 @@
   .sidebar-year-item,
   .tag-flat-item,
   .toc-content a,
-  .series-nav-link {
+  .series-nav-link,
+  .backlinks-nav-link {
     border-radius: var(--radius-sm);
     transition: color var(--transition-fast), background-color var(--transition-fast);
   }
@@ -124,6 +126,7 @@
   .tag-flat-item:hover,
   .toc-content a:hover,
   .series-nav-link:hover,
+  .backlinks-nav-link:hover,
   nav.main-links a:hover,
   .btn-icon:hover {
     color: var(--primary);

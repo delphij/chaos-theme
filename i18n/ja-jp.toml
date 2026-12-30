@@ -83,6 +83,7 @@ seriesPrev = '前の記事：{{ .Title }}'
 seriesNext = '次の記事：{{ .Title }}'
 seriesPrevLabel = 'シリーズ前の記事：{{ .Title }}'
 seriesNextLabel = 'シリーズ次の記事：{{ .Title }}'
+backlinksTitle = 'この記事へのリンク'
 
 # Archives
 archivesYearNav = 'アーカイブの年別ナビゲーション'

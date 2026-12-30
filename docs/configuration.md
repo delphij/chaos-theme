@@ -83,6 +83,7 @@
   # hidePostDate = true                  # Omit publication date from post metadata and compact index rows
   # hideReadingStats = true              # Omit word count and reading time from posts and summaries
   # alwaysShowLastmod = true             # Always show last-modified time in post footer (falling back to date)
+  # showBacklinks = true                 # Render a build-time "Referenced by" card on main-section articles listing other articles that link here, omitting siblings already listed in the same series card
   # listStyle = "index"                  # "summary" (default): summary cards with pagination;
                                          # "list": unpaginated compact rows showing explicit front-matter
                                          # description (auto-grouped by year with year quick-jump sidebar

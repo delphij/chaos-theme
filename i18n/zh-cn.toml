@@ -83,6 +83,7 @@ seriesPrev = '上一篇：{{ .Title }}'
 seriesNext = '下一篇：{{ .Title }}'
 seriesPrevLabel = '系列上一篇：{{ .Title }}'
 seriesNextLabel = '系列下一篇：{{ .Title }}'
+backlinksTitle = '引用本页'
 
 # Archives
 archivesYearNav = '归档年份导航'

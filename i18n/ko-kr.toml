@@ -83,6 +83,7 @@ seriesPrev = '이전 글: {{ .Title }}'
 seriesNext = '다음 글: {{ .Title }}'
 seriesPrevLabel = '시리즈 이전 글: {{ .Title }}'
 seriesNextLabel = '시리즈 다음 글: {{ .Title }}'
+backlinksTitle = '이 글을 참조하는 글'
 
 # Archives
 archivesYearNav = '아카이브 연도 탐색'
