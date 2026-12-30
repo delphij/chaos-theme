@@ -232,6 +232,11 @@ taskListUndo = '元に戻す'
 taskListResetDone = '既定の状態にリセットしました'
 taskListRevertedAnnounce = '今回の変更を元に戻しました'
 taskListUndoneAnnounce = 'リセットを取り消しました'
+placeMenuLabel = '地図で開く・住所をコピー'
+placeGoogleMaps = 'Google マップ'
+placeAppleMaps = 'Apple マップ'
+placeSystemMaps = '標準の地図アプリ'
+placeCopyAddress = '住所をコピー'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

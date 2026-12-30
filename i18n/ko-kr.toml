@@ -232,6 +232,11 @@ taskListUndo = '실행 취소'
 taskListResetDone = '기본 상태로 초기화되었습니다'
 taskListRevertedAnnounce = '이번 세션의 변경 사항을 되돌렸습니다'
 taskListUndoneAnnounce = '초기화를 취소했습니다'
+placeMenuLabel = '지도 열기 및 주소 복사'
+placeGoogleMaps = 'Google 지도'
+placeAppleMaps = 'Apple 지도'
+placeSystemMaps = '기본 지도 앱'
+placeCopyAddress = '주소 복사'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

@@ -1,0 +1,81 @@
+{{- /*
+Renders a vendor-neutral location link for the `place` shortcode across HTML
+and web feeds.
+
+Accepts positional (`addr`, optional `label`) or named parameters (`addr`,
+`label`, `mode`, `lat`, `lng`, `provider`). HTML output emits a plain HTTPS
+link inside Schema.org `Place` microdata so `modules/place-popover.js` can
+append a trailing map-pin button offering Google Maps, Apple Maps, Android
+`geo:`, and copy-address actions; feeds degrade to a plain HTTPS anchor.
+*/ -}}
+{{- $sc := .ctx -}}
+{{- $feed := .feed | default false -}}
+{{- $addr := "" -}}
+{{- $label := "" -}}
+{{- $mode := "" -}}
+{{- $lat := "" -}}
+{{- $lng := "" -}}
+{{- $provider := "" -}}
+{{- if $sc.IsNamedParams -}}
+  {{- $addr = $sc.Get "addr" | default "" -}}
+  {{- $label = $sc.Get "label" | default "" -}}
+  {{- $mode = $sc.Get "mode" | default "" -}}
+  {{- if ne ($sc.Get "lat") nil }}{{ $lat = printf "%v" ($sc.Get "lat") }}{{ end -}}
+  {{- if ne ($sc.Get "lng") nil }}{{ $lng = printf "%v" ($sc.Get "lng") }}{{ end -}}
+  {{- $provider = $sc.Get "provider" | default "" -}}
+{{- else -}}
+  {{- $addr = $sc.Get 0 | default "" -}}
+  {{- if gt (len $sc.Params) 1 -}}
+    {{- $label = $sc.Get 1 | default "" -}}
+  {{- end -}}
+{{- end -}}
+{{- $addr = strings.TrimSpace (printf "%v" $addr) -}}
+{{- $label = strings.TrimSpace (printf "%v" $label) -}}
+{{- $lat = strings.TrimSpace $lat -}}
+{{- $lng = strings.TrimSpace $lng -}}
+{{- $hasCoords := and (ne $lat "") (ne $lng "") -}}
+{{- if and (eq $addr "") (not $hasCoords) -}}
+  {{- errorf "place shortcode requires addr or lat/lng (%s)" $sc.Position -}}
+{{- end -}}
+{{- if eq $mode "" -}}
+  {{- $mode = site.Params.place.mode | default "dir" -}}
+{{- end -}}
+{{- $mode = lower (printf "%v" $mode) -}}
+{{- if not (in (slice "dir" "search") $mode) -}}
+  {{- $mode = "dir" -}}
+{{- end -}}
+{{- if eq $provider "" -}}
+  {{- $provider = site.Params.place.default | default "google" -}}
+{{- end -}}
+{{- $provider = lower (printf "%v" $provider) -}}
+{{- if not (in (slice "google" "apple") $provider) -}}
+  {{- $provider = "google" -}}
+{{- end -}}
+{{- $copyAddr := cond (ne $addr "") $addr (printf "%s, %s" $lat $lng) -}}
+{{- if eq $label "" -}}
+  {{- $label = $copyAddr -}}
+{{- end -}}
+{{- $dest := cond $hasCoords (printf "%s,%s" $lat $lng) (urlquery $addr) -}}
+{{- $href := "" -}}
+{{- if eq $provider "apple" -}}
+  {{- if eq $mode "search" -}}
+    {{- if $hasCoords -}}
+      {{- $href = printf "https://maps.apple.com/?q=%s&ll=%s,%s" (urlquery $label) $lat $lng -}}
+    {{- else -}}
+      {{- $href = printf "https://maps.apple.com/?q=%s" (urlquery $addr) -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $href = printf "https://maps.apple.com/?daddr=%s" $dest -}}
+  {{- end -}}
+{{- else -}}
+  {{- if eq $mode "search" -}}
+    {{- $href = printf "https://www.google.com/maps/search/?api=1&query=%s" $dest -}}
+  {{- else -}}
+    {{- $href = printf "https://www.google.com/maps/dir/?api=1&destination=%s" $dest -}}
+  {{- end -}}
+{{- end -}}
+{{- if $feed -}}
+<a href="{{ $href | safeURL }}">{{ $label }}</a>{{- "" -}}
+{{- else -}}
+<span class="place" itemscope itemtype="https://schema.org/Place" data-place-addr="{{ $copyAddr }}" data-place-mode="{{ $mode }}"{{ with $lat }} data-place-lat="{{ . }}"{{ end }}{{ with $lng }} data-place-lng="{{ . }}"{{ end }}>{{- if ne $label $copyAddr }}<meta itemprop="address" content="{{ $copyAddr }}">{{ end -}}{{- if $hasCoords }}<span itemprop="geo" itemscope itemtype="https://schema.org/GeoCoordinates"><meta itemprop="latitude" content="{{ $lat }}"><meta itemprop="longitude" content="{{ $lng }}"></span>{{ end -}}<a class="place-link" href="{{ $href | safeURL }}" itemprop="{{ cond (eq $label $copyAddr) "address" "name" }}">{{ $label }}</a></span>{{- "" -}}
+{{- end -}}

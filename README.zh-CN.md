@@ -119,7 +119,7 @@ hasCJKLanguage = true
 
 - [Configuration & Customization](docs/configuration.md) — `[params]`配置项、Front Matter、内容组织、自定义样式/模板、输出格式与国际化
 - [Typography & Markdown Extensions](docs/typography-and-syntax.md) — 数学公式、注音/着重号、色卡/分类记号、提示框、代码与图表、排版扩展与打印规则
-- [Search, Sharing, Comments & Embeds](docs/integrations.md) — 离线全文检索架构、分享栏、Remark42（含`/css/remark42.css`与nginx CSP配置）及外部嵌入
+- [Search, Sharing, Comments & Embeds](docs/integrations.md) — 离线全文检索架构、分享栏、Remark42（含`/css/remark42.css`与nginx CSP配置）、外部嵌入与`place`地点链接
 - [Design System, Architecture & Tooling](docs/development-and-tools.md) — 和色设计系统、性能优化、无障碍、目录结构、`tools/`脚本与贡献指南
 
 ## 浏览器支持与许可

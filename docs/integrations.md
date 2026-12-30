@@ -329,3 +329,24 @@ Benefits:
 - **Performance**: Faster page loads, works offline
 - **Reliability**: Content survives if tweets are deleted
 - **Version control**: Cached content can be committed to git
+
+### Location Links (`place`)
+
+Link physical locations without hardcoding a single map vendor's URL syntax in Markdown:
+
+```markdown
+{{< place "2000 N Shoreline Blvd, Mountain View, CA 94043" >}}
+{{< place addr="1401 N Shoreline Blvd, Mountain View, CA 94043" label="Computer History Museum" >}}
+{{< place addr="2000 N Shoreline Blvd, Mountain View, CA 94043" mode="search" lat="37.4216" lng="-122.0806" >}}
+```
+
+**Parameters** (positional `addr`, optional `label`; or named):
+- `addr`: Human-readable street address (also used as the clipboard copy text; required unless both `lat` and `lng` are given).
+- `label`: Optional short display text (defaults to `addr`, or `lat, lng` when coordinates only).
+- `mode`: `"dir"` (directions, default) or `"search"` (place lookup).
+- `lat`, `lng`: Optional WGS-84 coordinates; emitted as Schema.org `GeoCoordinates` and used directly in map URLs.
+- `provider`: Optional per-link default HTTPS fallback (`"google"` or `"apple"`, overriding `[params.place] default`).
+
+**Progressive Enhancement:**
+- HTML output emits a plain HTTPS link wrapped in Schema.org `Place` microdata (never `<address>`, which HTML reserves for document/article contact info), so readers without JavaScript, RSS/Atom feeds, and printed pages get a clean, working link.
+- `modules/place-popover.js` appends a compact trailing map-pin button (bound with Word Joiner so it never orphans). Clicking the address navigates directly to the default (or saved preferred) map; clicking the trailing button opens a top-layer popover offering **Google Maps**, **Apple Maps**, **Android `geo:`** (shown on Android only), and one-click **Copy address**. Choosing a provider persists in `localStorage` (`chaos:place-provider`) and updates all `.place-link` targets on the page.

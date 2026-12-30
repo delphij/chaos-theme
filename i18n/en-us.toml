@@ -232,6 +232,11 @@ taskListUndo = 'Undo'
 taskListResetDone = 'Checklist reset to defaults'
 taskListRevertedAnnounce = 'Reverted changes from this session'
 taskListUndoneAnnounce = 'Reset undone'
+placeMenuLabel = 'Location actions'
+placeGoogleMaps = 'Google Maps'
+placeAppleMaps = 'Apple Maps'
+placeSystemMaps = 'Maps app'
+placeCopyAddress = 'Copy address'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

@@ -231,6 +231,11 @@ taskListUndo = '撤销'
 taskListResetDone = '已重置为默认状态'
 taskListRevertedAnnounce = '已恢复本次打开前的勾选状态'
 taskListUndoneAnnounce = '已撤销重置'
+placeMenuLabel = '地点导航与复制'
+placeGoogleMaps = 'Google Maps'
+placeAppleMaps = 'Apple地图'
+placeSystemMaps = '系统地图'
+placeCopyAddress = '复制地址'
 
 # Pluralised messages (must stay last: TOML tables capture every key below them)
 [termPostCount]

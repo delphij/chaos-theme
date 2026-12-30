@@ -148,6 +148,11 @@
   #   desktopNative = true
   #   selection = false
 
+  # Default fallback provider and mode for the `place` shortcode (optional)
+  # [params.place]
+  #   default = "google"               # "google" (default) | "apple"
+  #   mode = "dir"                     # "dir" (default) | "search"
+
   # Client-side full-text search (optional, disabled by default)
   [params.search]
     enable = true                      # Enable search button and '/' hotkey

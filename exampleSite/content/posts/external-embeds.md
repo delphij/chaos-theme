@@ -1,9 +1,9 @@
 ---
-title: "引用外部数据：YouTube与X静态嵌入"
+title: "引用外部数据：YouTube、X静态嵌入与地点链接"
 date: 2026-11-18
-description: "介绍如何在Chaos主题中嵌入YouTube视频与静态缓存的X（Twitter）帖子，兼顾页面性能、打印二维码降级与访客隐私。"
+description: "介绍如何在Chaos主题中嵌入YouTube视频、静态缓存的X（Twitter）帖子与厂商中立的地点导航链接，兼顾页面性能、打印二维码降级与访客隐私。"
 categories: ["指南"]
-tags: ["X", "YouTube", "短代码", "隐私"]
+tags: ["X", "YouTube", "地点", "短代码", "隐私"]
 series: "Chaos 主题指南"
 code_vars:
   - name: youtube_id
@@ -76,3 +76,20 @@ python3 themes/chaos/tools/fetch_x_embed.py --refresh 204125811366830080
 {{< x user="delphij" id="204125811366830080" >}}
 
 由于缓存文件直接纳入Git版本库，即使原帖日后被删除或网络受限，页面依然能够以极低的体积稳定呈现引用内容（更多关于零外部运行时依赖的取舍见[少即是多：静态博客的依赖取舍](../on-minimalism/)）。上方代码块已配合[`code_vars`](../code-and-diagrams/#code-vars)启用了参数联动，可在面板中直接修改视频ID与帖文参数。
+
+## 地点与导航链接（`place`）
+
+如果文章涉及线下地点，直接在Markdown里写死某家地图厂商的查询URL既容易出错编码，也难以照顾不同平台与地区的导航习惯。`place`短代码以厂商中立的方式标注地址（输出Schema.org `Place`微数据），支持位置参数与命名参数两种写法：
+
+```markdown {.wrap}
+{{</* place "2000 N Shoreline Blvd, Mountain View, CA 94043" */>}}
+
+{{</* place addr="1401 N Shoreline Blvd, Mountain View, CA 94043" label="Computer History Museum" */>}}
+```
+
+实际渲染效果如下：
+
+- 默认地址显示：{{< place "2000 N Shoreline Blvd, Mountain View, CA 94043" >}}
+- 自定义短标签：{{< place addr="1401 N Shoreline Blvd, Mountain View, CA 94043" label="Computer History Museum" >}}
+
+点击地址本身会直接跳转至默认地图（未配置时为Google Maps，或在本地记住读者上次切换的偏好）；点击地址右侧的小图钉图标会弹出轻量操作卡片，用于切换Google Maps、Apple地图、Android系统默认地图（`geo:`）或一键复制纯地址。无JavaScript、RSS/Atom订阅源与打印场景则平滑退化为普通HTTPS链接（站点可在`hugo.toml`中通过`[params.place] default = "google"`与`mode = "dir"`设置默认地图服务与模式，亦支持`apple`）。

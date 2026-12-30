@@ -145,7 +145,7 @@ hasCJKLanguage = true
 | :--- | :--- |
 | [Configuration & Customization](docs/configuration.md) | `[params]`, front matter, taxonomies, custom CSS/layouts, output formats & post-XSLT XML, i18n |
 | [Typography & Markdown Extensions](docs/typography-and-syntax.md) | KaTeX, ruby/loupe & emphasis dots, swatches/markers, alerts, code/Mermaid/`code_vars`, vertical CJK, dialogue, bilingual/axis, mizige, tables/footnotes, print, TOC |
-| [Search, Sharing, Comments & Embeds](docs/integrations.md) | Two-tier offline full-text search, opt-in share bar & selection popover, Remark42 + `/css/remark42.css` + nginx CSP, YouTube & cached X embeds |
+| [Search, Sharing, Comments & Embeds](docs/integrations.md) | Two-tier offline full-text search, opt-in share bar & selection popover, Remark42 + `/css/remark42.css` + nginx CSP, YouTube, cached X & `place` location links |
 | [Design System, Architecture & Tooling](docs/development-and-tools.md) | *Wairo* color palette, performance, WCAG 2.1 AA accessibility, project structure, `tools/` (`check.py`, `check_chroma.py`, `search_harness.mjs`, `test_browser.mjs`, `take_screenshots.mjs`), contributing |
 
 A concise Chinese quick-start guide is also available in [README.zh-CN.md](README.zh-CN.md).

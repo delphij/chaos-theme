@@ -447,7 +447,7 @@
      and the ruby loupe (ruby-loupe.js). Warm paper-slip ground with a CSS
      arrow on the side facing the anchor ([data-placement], --arrow-pos, set
      by anchored-popover.js), kept in place during exit transitions. */
-  :is(.footnote-popover, .ruby-loupe) {
+  :is(.footnote-popover, .ruby-loupe, .place-popover) {
     --_pop-border: var(--popover-border);
     --_pop-shift: translateY(-4px);
     position: fixed;
@@ -542,6 +542,10 @@
       transition-duration: 0.08s;
     }
 
+    &:focus:not(:focus-visible) {
+      outline: none;
+    }
+
     @media print {
       display: none !important;
     }
@@ -557,10 +561,6 @@
 
     &.is-pinned {
       --_pop-border: color-mix(in srgb, var(--accent) 42%, var(--popover-border));
-    }
-
-    &:focus:not(:focus-visible) {
-      outline: none;
     }
 
     .footnote-popover-body {
@@ -595,6 +595,126 @@
       &:focus-visible {
         color: var(--link-hover);
         opacity: 1;
+      }
+    }
+  }
+
+  /* Inline vendor-neutral location links (`place` shortcode) and their
+     anchored action popover (Google Maps, Apple Maps, Android geo:, copy).
+     Uses the theme's quiet papercraft UI controls (--ground-head resting,
+     --paper + --primary on hover/focus, matching .post-share / .code-copy-btn
+     / .heading-anchor) instead of stark --surface boxes. */
+  .place-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    margin-inline-start: 0.1em;
+    padding: 0;
+    vertical-align: -0.18em;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color var(--transition-fast), background-color var(--transition-fast);
+
+    .place-trigger-icon {
+      display: block;
+      width: 0.88em;
+      height: 0.88em;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &[aria-expanded="true"] {
+      color: var(--primary);
+      background: var(--paper);
+    }
+
+    @media (forced-colors: active) {
+      color: ButtonText;
+    }
+  }
+
+  .place-popover {
+    min-width: min(14rem, calc(100dvw - 2rem));
+    max-width: min(24rem, calc(100dvw - 2rem));
+    padding: 0.7rem 0.85rem;
+    font-family: var(--font-sans);
+    font-size: var(--small-size);
+    line-height: 1.45;
+    text-align: start;
+
+    .place-popover-addr {
+      margin: 0 0 0.55rem;
+      color: var(--heading);
+      overflow-wrap: anywhere;
+      user-select: text;
+    }
+
+    .place-popover-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .place-popover-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      min-block-size: 28px;
+      min-inline-size: 28px;
+      padding: 0.25rem 0.6rem;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--ground-head);
+      color: var(--text);
+      text-decoration: none;
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      cursor: pointer;
+      transition: color var(--transition-fast), background-color var(--transition-fast);
+
+      @media (pointer: coarse) {
+        min-block-size: 36px;
+        padding: 0.35rem 0.75rem;
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: var(--paper);
+        color: var(--primary);
+      }
+
+      @media (forced-colors: active) {
+        border: 1px solid ButtonBorder;
+      }
+    }
+
+    .place-popover-copy {
+      .place-icon-check {
+        display: none;
+      }
+
+      &.copied {
+        background: var(--alert-tip-bg);
+        color: var(--alert-tip-border);
+
+        .place-icon-copy {
+          display: none;
+        }
+
+        .place-icon-check {
+          display: inline-block;
+        }
+      }
+
+      &.failed {
+        background: var(--alert-warning-bg);
+        color: var(--alert-warning-border);
       }
     }
   }
