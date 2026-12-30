@@ -16,9 +16,9 @@ defaultContentLanguage = 'zh-cn'
 title = '混沌札记'
 hasCJKLanguage = true
 enableRobotsTXT = true
-# Keep false here so release tarballs (which ship without .git) build cleanly;
-# CI passes --enableGitInfo when publishing the online demo.
-enableGitInfo = false
+# Pull .Lastmod and revision counts from Git (pass --enableGitInfo=false if
+# building from a tarball without .git).
+enableGitInfo = true
 
 # Hugo does not inherit [outputs] from a theme -- only output format and media
 # type definitions merge -- so every site has to name the formats itself. These
@@ -101,6 +101,7 @@ enableGitInfo = false
   mainSections = ['posts']
   codeWrap = true
   showBacklinks = true
+  showRevisionCount = true
 
   [params.author]
     name = 'Chaos'
