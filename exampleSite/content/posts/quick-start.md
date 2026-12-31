@@ -507,7 +507,7 @@ Chaos生成的是纯静态文件目录（`public/`），不依赖后端运行时
 [^opt-wiki]: 配合`listStyle = "index"`、`postDate = "footer"`、`hideReadingStats = true`、`alwaysShowLastmod = true`、`showRevisionCount = true`、`showBacklinks = true`与`categoryPreviewCount = 10`可将站点切换为紧凑目录式的个人Wiki或速查手册（旧参数`hidePostDate = true`已弃用，等价于`postDate = "none"`），并支持通过Hugo的`[[cascade]]`按栏目单独覆写。
 [^opt-codewrap]: 全局默认开启代码块软折行；单篇文章可在Front Matter中用`codeWrap`覆写，单个代码块可用`{.wrap}` / `{.nowrap}`按需开关。
 [^opt-task]: `taskListChecked`支持`"none"`（默认，仅勾选框）、`"muted"`（文字弱化）或`"strikethrough"`（弱化加删除线），可由单页或`{.task-plain}` / `{.task-muted}` / `{.task-strike}`覆写；`taskListPersist`默认`true`，仅在用户点击后将变更差异惰性保存于浏览器`localStorage`（零cookie、零URL参数，全部恢复默认即删除），可由单页或`{.task-nopersist}` / `{.task-persist}`覆写。示例见[列表排版](../lists/)。
-[^opt-pager]: `showTime`控制是否显示`HH:MM`（省略为自动检测，`true`/`false`全局强制）；`pagerScope`设翻页范围（`"section"` / `"mainSections"` / `"site"`），`pagerOrder`设排序方式（`"date"` / `"section"` / `"category"` / `"title"`）。
+[^opt-pager]: `showTime`控制是否显示`HH:MM`（省略为自动检测，`true`/`false`全局强制，亦可在单篇Front Matter中通过`showTime: false`/`true`覆盖）；`pagerScope`设翻页范围（`"section"` / `"mainSections"` / `"site"`），`pagerOrder`设排序方式（`"date"` / `"section"` / `"category"` / `"title"`）。
 [^opt-tax]: `excludedCategories`与`excludedTags`用于隐藏不想出现在首页「核心分类」或「热门标签」中的条目；`featuredCategories`可置顶指定分类，`featuredCategoriesRecentYears`控制按近期活跃度排序的时间窗口（默认5年，设0按全量统计）。
 [^opt-route]: `redirects = [{ from = "/posts/", to = "/archives/" }]`会在`/redirects.txt`生成重定向规则并将源路径排除出站点地图，可配合`archiveBreadcrumbSections = ["posts"]`同步调整面包屑；在`[outputs]`的`home`列表中追加`'LLMS'`可生成`/llms.txt`（可用`[params.llms] limit = 0`限制条数）。
 [^nginx-brotli]: 需Nginx已加载`ngx_brotli`模块（大多数现代Linux发行版及FreeBSD均提供`nginx-module-brotli`或`www/nginx`编译选项；Caddy则原生支持预压缩文件）。

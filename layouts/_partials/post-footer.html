@@ -35,7 +35,7 @@ revision count, and license) at the end of an article.
   {{- if or $hasCreated $hasMod -}}
   <div class="post-modified">
     {{- if $hasCreated -}}
-      <span class="post-created">{{ T "firstCreated" }}{{ T "labelColon" }}{{ partial "datetime.html" .Date }}</span>
+      <span class="post-created">{{ T "firstCreated" }}{{ T "labelColon" }}{{ partial "datetime.html" (dict "time" .Date "showTime" .Params.showTime) }}</span>
     {{- end -}}
     {{- if and $hasCreated $hasMod -}}<span class="meta-sep post-created-sep" aria-hidden="true"> • </span>{{- end -}}
     {{- if $hasMod -}}

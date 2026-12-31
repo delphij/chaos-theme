@@ -65,6 +65,7 @@
   # Site-wide. By default (omitted or "auto"), shows HH:MM only if the dated
   # pages do not all share one time of day.
   # Set true to always display HH:MM, or false to show only YYYY-MM-DD.
+  # Individual pages can override this with `showTime: true` or `false` in front matter.
   # showTime = true
 
   # Header feed link display control (optional; default: true in 1.x)

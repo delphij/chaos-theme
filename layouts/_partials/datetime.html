@@ -1,11 +1,27 @@
 {{- /*
 Renders a <time> element: machine-readable in the attribute, the date in the
-text, and the minutes too when the site shows times (_funcs/get-show-time.html).
+text, and the minutes too when the site (or per-page override) shows times
+(_funcs/get-show-time.html).
 
-@context {time} time The time to render, e.g. a page's .Date or .Lastmod.
+Accepts either a plain time.Time value or a dict with:
+  - time     (time.Time, required)
+  - showTime (bool, optional per-page override)
 
 @example: {{ partial "datetime.html" .Date }}
+@example: {{ partial "datetime.html" (dict "time" .Date "showTime" .Params.showTime) }}
 */ -}}
-{{- $showTime := partialCached "_funcs/get-show-time.html" . site.Language.Lang -}}
-{{- $format := cond $showTime "2006-01-02 15:04" "2006-01-02" -}}
-<time datetime="{{ time.Format "2006-01-02T15:04:05-07:00" . }}">{{ time.Format $format . }}</time>{{- "" -}}
+{{- $time := . -}}
+{{- $showTime := partialCached "_funcs/get-show-time.html" site site.Language.Lang -}}
+{{- if reflect.IsMap . -}}
+  {{- $time = .time -}}
+  {{- if isset . "showTime" -}}
+    {{- if eq .showTime false -}}
+      {{- $showTime = false -}}
+    {{- else if eq .showTime true -}}
+      {{- $showTime = true -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $attrFormat := cond $showTime "2006-01-02T15:04:05-07:00" "2006-01-02" -}}
+{{- $textFormat := cond $showTime "2006-01-02 15:04" "2006-01-02" -}}
+<time datetime="{{ time.Format $attrFormat $time }}">{{ time.Format $textFormat $time }}</time>{{- "" -}}
