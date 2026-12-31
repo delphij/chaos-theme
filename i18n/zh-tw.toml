@@ -248,7 +248,7 @@ placeCopyAddress = '複製地址'
   other = '{{ .Year }}年（{{ .Count }}篇文章）'
 
 [archivesSummary]
-  other = '依時間軸收錄全站共{{ .Count }}篇技術文章與日誌。'
+  other = '依時間軸收錄全站共{{ .Count }}篇文章。'
 
 [listPostCount]
   other = '共{{ .Count }}篇文章。'
