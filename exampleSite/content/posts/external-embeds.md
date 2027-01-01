@@ -49,6 +49,18 @@ Chaos为YouTube与X（Twitter）分别设计了兼顾屏幕阅读、打印与订
 > [!TIP]
 > 若站点配置了`[privacy.youtube] privacyEnhanced = true`，短代码会自动切换至`youtube-nocookie.com`域名。
 
+## 自托管视频嵌入（`video`）
+
+对于放在站点`static/`下的本地MP4/WebM视频，可使用内置`video`短代码避免在Markdown里手写原生`<video>`标签（支持位置参数或命名`src`，以及可选的`poster`封面与`title`图注）：
+
+```markdown {.wrap}
+{{</* video src="/media/2023/12/clip.mp4" */>}}
+
+{{</* video src="/media/2023/12/clip.mp4" poster="/media/2023/12/clip.jpg" title="视频说明" */>}}
+```
+
+提供`title`时，屏幕渲染会使用语义化的`<figure>`与`<figcaption>`并设置`aria-label`；在RSS/Atom订阅源中则平滑降级为直达链接（有`title`时用作链接文字）。
+
 ## X（Twitter）静态卡片（`x`）
 
 官方的X嵌入脚本会在客户端加载大量外部JavaScript并追踪读者。

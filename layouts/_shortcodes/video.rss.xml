@@ -1,0 +1,6 @@
+{{- $src := .Get "src" | default (.Get 0) -}}
+{{- $title := .Get "title" | default "" -}}
+{{- with $src -}}
+{{- $url := . | absURL -}}
+<p><a href="{{ $url }}">{{ $title | default $url }}</a></p>
+{{- end -}}

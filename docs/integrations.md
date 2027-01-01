@@ -295,6 +295,13 @@ Embed YouTube videos (lazy-loaded 16:9 player on screen, automatically replaced 
 {{< youtube id="bzkRVzciAZg" title="Talk Title" start=42 >}}
 ```
 
+Embed self-hosted video files (renders `<video controls preload="metadata">`, wrapped in `<figure>`/`<figcaption>` when `title` is set, and degrades to a direct link in RSS/Atom feeds):
+
+```markdown
+{{< video src="/media/clip.mp4" >}}
+{{< video src="/media/clip.mp4" poster="/media/clip.jpg" title="Clip Title" >}}
+```
+
 Embed X/Twitter posts:
 
 ```markdown
