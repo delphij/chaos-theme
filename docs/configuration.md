@@ -172,6 +172,8 @@
 
 ### Front Matter
 
+Chaos supports both YAML (`---`) and TOML (`+++`) front matter natively. **YAML is recommended** for compatibility with common Markdown editors (Obsidian, Typora, VS Code, GitHub previews) and readability for non-technical authors, while TOML is equally supported.
+
 To enable native Markdown image captions (`![alt](img.jpg "caption")` rendered as `<figure>/<figcaption>` without an enclosing `<p>`), set this in your site's `hugo.toml` (Hugo ignores overriding this built-in default from a theme config):
 
 ```toml
@@ -181,42 +183,81 @@ To enable native Markdown image captions (`![alt](img.jpg "caption")` rendered a
 
 Basic post configuration:
 
-```toml
-+++
-date = '2024-01-15'
-draft = false
-title = 'Article Title'
-description = 'SEO meta description'
-categories = ['Category1']
-tags = ['tag1', 'tag2']
-series = ['Series Name']               # Group related posts; renders a series nav card
-series_title = 'Part Subtitle'         # Optional cleaner title shown in the series nav card
-author = 'Author Name'                 # Optional per-page author (string or { name, url }); overrides site default
-license = 'Public domain'              # Optional per-page license note shown in post footer & Atom <rights>; also hides the site copyright in the page footer
-licenseURL = 'https://creativecommons.org/publicdomain/zero/1.0/' # Optional per-page <link rel="license"> & JSON-LD license; "" omits it, and so does a `license` note without one
-copyright = '© Author Name'            # Optional per-page footer copyright (markdown); "" omits it
+```yaml
+---
+date: 2024-01-15
+draft: false
+title: "Article Title"
+description: "SEO meta description"
+categories: ["Category1"]
+tags: ["tag1", "tag2"]
+series: ["Series Name"]                # Group related posts; renders a series nav card
+series_title: "Part Subtitle"          # Optional cleaner title shown in the series nav card
+author: "Author Name"                  # Optional per-page author (string or { name, url }); overrides site default
+license: "Public domain"               # Optional per-page license note shown in post footer & Atom <rights>; also hides the site copyright in the page footer
+licenseURL: "https://creativecommons.org/publicdomain/zero/1.0/" # Optional per-page <link rel="license"> & JSON-LD license; "" omits it, and so does a `license` note without one
+copyright: "© Author Name"             # Optional per-page footer copyright (markdown); "" omits it
 
 # Indexing & Deprecation controls (optional)
-deprecated = false                     # Set true to demote in on-site search and display [Deprecated] badge
-searchHidden = false                   # Set true to exclude from on-site search (search engines unaffected)
-noindex = false                        # Set true to exclude from search engines, on-site search, and sitemap
-robots = ""                            # Explicit meta robots override (e.g. "noindex, follow")
-schemaType = ""                        # Override JSON-LD @type (e.g. "Article", "TechArticle")
-build = { list = 'never' }             # Hugo built-in: publish the page but keep it out of every list
+deprecated: false                      # Set true to demote in on-site search and display [Deprecated] badge
+searchHidden: false                    # Set true to exclude from on-site search (search engines unaffected)
+noindex: false                         # Set true to exclude from search engines, on-site search, and sitemap
+robots: ""                             # Explicit meta robots override (e.g. "noindex, follow")
+schemaType: ""                         # Override JSON-LD @type (e.g. "Article", "TechArticle")
+build:
+  list: never                          # Hugo built-in: publish the page but keep it out of every list
 
 # Comments & Sharing (optional)
-# comments = false                     # Hide the Remark42 thread (and links to it) on this page
-# share = false                        # Hide the share bar and selection popover on this page
+# comments: false                      # Hide the Remark42 thread (and links to it) on this page
+# share: false                         # Hide the share bar and selection popover on this page
 
 # Presentation & Listing overrides (optional)
-pinned = false                         # Pin the post to the top of list pages with a [Pinned] badge
-# bodyFont = 'serif'                   # Override site bodyFont ("sans" or "serif") on this page
-# codeWrap = true                      # Override site codeWrap soft wrapping on this page
-# taskListChecked = 'muted'            # Override site taskListChecked ("none", "muted", or "strikethrough")
-# taskListPersist = false              # Override site taskListPersist (default: true; per-list `{.task-nopersist}` / `{.task-persist}`)
-# svgAdapt = false                     # Disable dark-mode SVG luminance adaptation on this page
+pinned: false                          # Pin the post to the top of list pages with a [Pinned] badge
+# showTime: false                      # Override site showTime on this page (true/false)
+# bodyFont: "serif"                    # Override site bodyFont ("sans" or "serif") on this page
+# codeWrap: true                       # Override site codeWrap soft wrapping on this page
+# taskListChecked: "muted"             # Override site taskListChecked ("none", "muted", or "strikethrough")
+# taskListPersist: false               # Override site taskListPersist (default: true; per-list `{.task-nopersist}` / `{.task-persist}`)
+# svgAdapt: false                      # Disable dark-mode SVG luminance adaptation on this page
+---
+```
+
+<details>
+<summary>TOML equivalent</summary>
+
+```toml
++++
+date = "2024-01-15"
+draft = false
+title = "Article Title"
+description = "SEO meta description"
+categories = ["Category1"]
+tags = ["tag1", "tag2"]
+series = ["Series Name"]
+series_title = "Part Subtitle"
+author = "Author Name"
+license = "Public domain"
+licenseURL = "https://creativecommons.org/publicdomain/zero/1.0/"
+copyright = "© Author Name"
+deprecated = false
+searchHidden = false
+noindex = false
+robots = ""
+schemaType = ""
+build = { list = "never" }
+# comments = false
+# share = false
+pinned = false
+# showTime = false
+# bodyFont = "serif"
+# codeWrap = true
+# taskListChecked = "muted"
+# taskListPersist = false
+# svgAdapt = false
 +++
 ```
+
+</details>
 
 ## Content Organization
 

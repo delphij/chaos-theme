@@ -15,31 +15,57 @@ series: "Chaos 主题指南"
 
 ## 推荐的Front Matter结构
 
-Chaos推荐使用[TOML](https://toml.io/)或[YAML](https://yaml.org/)
-格式组织文章元数据。以下为兼顾搜索引擎检索与内容分类的典型配置：
+Chaos完整支持Hugo原生的[YAML](https://yaml.org/)（`---`）与[TOML](https://toml.io/)（`+++`）格式组织文章元数据。出于与主流Markdown编辑器（如Obsidian、Typora、VS Code、GitHub预览）的兼容性，以及对非技术作者的友好度考虑，**推荐优先使用YAML**；以下标签页同时给出等价的TOML写法供参考：
 
-```yaml {.wrap}
----
-title: "文章标题"
-date: 2026-09-15T10:00:00+08:00
-description: "简明扼要的摘要，会作为页面的 meta description 输出，便于搜索引擎收录呈现。"
-categories: ["指南"]
-tags: ["系统设计", "Web"]
-series: "Chaos 主题指南"
-series_title: "元数据与内容控制" # 可选：在系列导航面板与系列汇总页中使用的简短篇名
-# 内容控制开关（可选）：
-deprecated: false
-searchHidden: false
-noindex: false
-# share: false
-# comments: false
-# 可交互代码参数（可选）：
-code_vars:
-  - name: host
-    default: "router.example.net"
-    desc: "网关主机名"
----
-```
+> [!TAB] YAML（推荐）
+> ```yaml {.wrap}
+> ---
+> title: "文章标题"
+> date: 2026-09-15T10:00:00+08:00
+> description: "简明扼要的摘要，会作为页面的 meta description 输出，便于搜索引擎收录呈现。"
+> categories: ["指南"]
+> tags: ["系统设计", "Web"]
+> series: "Chaos 主题指南"
+> series_title: "元数据与内容控制" # 可选：在系列导航面板与系列汇总页中使用的简短篇名
+> # 内容控制开关（可选）：
+> deprecated: false
+> searchHidden: false
+> noindex: false
+> # share: false
+> # comments: false
+> # showTime: false # 可选：覆盖全站 showTime，仅显示日期 YYYY-MM-DD
+> # 可交互代码参数（可选）：
+> code_vars:
+>   - name: host
+>     default: "router.example.net"
+>     desc: "网关主机名"
+> ---
+> ```
+
+> [!TAB] TOML
+> ```toml {.wrap}
+> +++
+> title = "文章标题"
+> date = 2026-09-15T10:00:00+08:00
+> description = "简明扼要的摘要，会作为页面的 meta description 输出，便于搜索引擎收录呈现。"
+> categories = ["指南"]
+> tags = ["系统设计", "Web"]
+> series = "Chaos 主题指南"
+> series_title = "元数据与内容控制" # 可选：在系列导航面板与系列汇总页中使用的简短篇名
+> # 内容控制开关（可选）：
+> deprecated = false
+> searchHidden = false
+> noindex = false
+> # share = false
+> # comments = false
+> # showTime = false # 可选：覆盖全站 showTime，仅显示日期 YYYY-MM-DD
+> # 可交互代码参数（可选）：
+> [[code_vars]]
+>   name = "host"
+>   default = "router.example.net"
+>   desc = "网关主机名"
+> +++
+> ```
 
 ## 内容控制开关
 
@@ -88,6 +114,17 @@ noindex: true
 build:
   list: never
 ```
+
+### 5. 单页时间显示覆盖（`showTime`）
+
+对于迁移自旧站或历史归档、只有日期而无可靠具体时间的文章，可在单篇Front Matter中显式关闭时分显示（覆盖全站`[params] showTime`）：
+
+```yaml
+date: 2009-01-06
+showTime: false
+```
+
+页面与`<time datetime="2009-01-06">`属性都会仅输出`YYYY-MM-DD`，不影响站点其余文章继续显示`HH:MM`。
 
 ### 5. 关闭单页分享栏（`share`）
 

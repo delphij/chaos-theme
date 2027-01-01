@@ -146,7 +146,24 @@ Client-side ranking in `search.js` combines BM25-style IDF with multi-field coor
 
 ### 5. Search & Indexing Controls (Front Matter)
 
-Control per-post visibility and ranking via TOML/YAML front matter:
+Control per-post visibility and ranking via front matter (YAML is recommended for Markdown editor compatibility; TOML is equally supported):
+
+```yaml
+---
+title: "FreeBSD Kernel Debugging"
+date: 2026-09-21T00:00:00-07:00
+description: "Practical guide to analyzing kernel crash dumps with kgdb"
+tags: ["FreeBSD", "Kernel", "Debugging"]
+
+# Search Controls
+deprecated: false    # Set true to demote (0.25x score) and show [Deprecated] badge
+searchHidden: false  # Set true to exclude from on-site search (search engines unaffected)
+noindex: false       # Set true to hide from search engines, on-site search, and sitemap.xml
+---
+```
+
+<details>
+<summary>TOML equivalent</summary>
 
 ```toml
 +++
@@ -154,13 +171,13 @@ title = "FreeBSD Kernel Debugging"
 date = 2026-09-21T00:00:00-07:00
 description = "Practical guide to analyzing kernel crash dumps with kgdb"
 tags = ["FreeBSD", "Kernel", "Debugging"]
-
-# Search Controls
-deprecated = false   # Set true to demote (0.25x score) and show [Deprecated] badge
-searchHidden = false # Set true to exclude from on-site search (search engines unaffected)
-noindex = false      # Set true to hide from search engines, on-site search, and sitemap.xml
+deprecated = false
+searchHidden = false
+noindex = false
 +++
 ```
+
+</details>
 
 ## Social Sharing & Comments
 
