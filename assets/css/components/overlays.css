@@ -240,8 +240,25 @@
       border: 1px solid CanvasText;
     }
 
-    .image-lightbox-nav {
+    .image-lightbox-nav,
+    .image-lightbox-pano-btn,
+    .image-lightbox-pano-hint {
       border: 1px solid ButtonText;
+    }
+
+    .image-lightbox-pano-btn.is-active {
+      border-color: Highlight;
+    }
+
+    .panorama-badge {
+      border: 1px solid CanvasText;
+      background-color: Canvas;
+      color: CanvasText;
+    }
+
+    .image-lightbox-minimap-viewport {
+      border-color: Highlight;
+      background-color: transparent;
     }
 
     .search-item-link[aria-selected="true"] {
@@ -342,6 +359,129 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .panorama-badge {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    inset-block-end: 0.5rem;
+    padding: 0.125rem 0.45rem;
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    background-color: color-mix(in srgb, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    color: var(--text);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    pointer-events: none;
+    opacity: 0.85;
+    transition: opacity var(--transition-fast);
+  }
+
+  a[data-lightbox][data-panorama]:is(:hover, :focus-visible) .panorama-badge {
+    opacity: 1;
+  }
+
+  .image-lightbox-pano-btn {
+    gap: 0.3rem;
+    width: auto;
+    padding: 0 0.55rem;
+    border: var(--border);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &.is-active {
+      background-color: var(--paper);
+      color: var(--heading);
+      font-weight: 600;
+    }
+  }
+
+  .image-lightbox-pano-hint,
+  .image-lightbox-minimap {
+    position: absolute;
+    inset-block-end: 0.75rem;
+    inset-inline-start: 50%;
+    z-index: 2;
+    transform: translateX(-50%);
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    background-color: color-mix(in srgb, var(--bg) 84%, transparent);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .image-lightbox-pano-hint {
+    gap: 0.3rem;
+    padding: 0.35rem 0.75rem;
+    font-size: var(--text-xs);
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--paper);
+      color: var(--heading);
+    }
+  }
+
+  .image-lightbox-minimap {
+    display: flex;
+    justify-content: center;
+    max-width: calc(100% - 2rem);
+    padding: 0.25rem;
+  }
+
+  .image-lightbox-minimap-track {
+    position: relative;
+    display: inline-flex;
+    max-width: min(100%, 26rem);
+    height: 2.25rem;
+    border: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    background-color: var(--bg);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+
+    &:focus-visible {
+      outline: var(--focus-outline);
+      outline-offset: 2px;
+    }
+
+    @media screen and (max-width: 768px) {
+      height: 2rem;
+    }
+  }
+
+  .image-lightbox-minimap-img {
+    display: block;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    object-fit: fill;
+    opacity: 0.55;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .image-lightbox-minimap-viewport {
+    position: absolute;
+    inset-block: 0;
+    box-sizing: border-box;
+    border: 2px solid var(--link);
+    background-color: color-mix(in srgb, var(--link) 18%, transparent);
+    pointer-events: none;
+  }
+
   .image-lightbox-stage {
     position: relative;
     display: flex;
@@ -422,19 +562,20 @@
     transition: none;
   }
 
-  /* Clothesline thumbnail filmstrip for multi-image desktop galleries (>= 5 items).
-     Items hang from the top edge at their natural aspect ratio; overly tall
-     portrait images clip with a bottom alpha fade inside .image-lightbox-thumb-clip
-     while keeping the outer button's active frame crisp. */
+  /* Uniform-height thumbnail filmstrip for multi-image desktop galleries (>= 5 items).
+     Regular photos scale to match a shared row height while ultra-tall portraits
+     and ultra-wide panoramas crop centered inside fixed frames (35mm contact-sheet
+     style); SVGs keep full containment. The filmstrip hides while panning a panorama
+     so the minimap owns the bottom edge without stacking two strips. */
   .image-lightbox-strip {
     --scrollbar-thumb: var(--muted);
     --scrollbar-track: var(--ground);
 
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.5rem;
     flex: 0 0 auto;
-    padding: 0.5rem 0.75rem 0.625rem;
+    padding: 0.5rem 0.75rem;
     border-top: var(--border);
     background-color: var(--ground);
     overflow-x: auto;
@@ -477,11 +618,11 @@
     box-sizing: border-box;
     flex: 0 0 auto;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     min-width: 3.125rem;
-    height: 3.875rem;
-    padding: 3px 3px 6px;
+    height: 3.75rem;
+    padding: 3px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
@@ -526,24 +667,27 @@
     }
 
     &.is-tall .image-lightbox-thumb-clip {
-      height: 3.25rem;
-      -webkit-mask-image: linear-gradient(to bottom, #000 56%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 56%, transparent 100%);
+      width: 2.5rem;
     }
 
-    &.is-tall .image-lightbox-thumb-img {
-      width: 2.75rem;
-      max-width: 2.75rem;
-      height: auto;
-      max-height: none;
+    &.is-wide .image-lightbox-thumb-clip {
+      width: 6.5rem;
+    }
+
+    &:is(.is-tall, .is-wide) .image-lightbox-thumb-img {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      object-fit: cover;
+      object-position: center;
     }
   }
 
   .image-lightbox-thumb-clip {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    max-height: 3.25rem;
+    height: 3.25rem;
     overflow: hidden;
     border-radius: 2px;
     background-color: var(--bg);
@@ -551,10 +695,9 @@
 
   .image-lightbox-thumb-img {
     display: block;
+    height: 100%;
     width: auto;
-    height: auto;
-    max-width: 6rem;
-    max-height: 3.25rem;
+    max-width: 6.5rem;
     object-fit: contain;
     user-select: none;
     -webkit-user-drag: none;
@@ -594,9 +737,23 @@
       min-width: 2.75rem;
       min-height: 2.75rem;
 
-      &:not(.image-lightbox-zoom) {
+      &:not(.image-lightbox-zoom):not(.image-lightbox-pano-btn) {
         font-size: 1.25rem;
       }
+    }
+
+    .image-lightbox-pano-btn {
+      padding: 0 0.65rem;
+      font-size: var(--text-xs);
+    }
+
+    .image-lightbox-pano-hint {
+      min-height: 2.75rem;
+    }
+
+    .image-lightbox-pano-hint,
+    .image-lightbox-minimap {
+      inset-block-end: calc(0.75rem + env(safe-area-inset-bottom, 0px));
     }
 
     .image-lightbox-stage {

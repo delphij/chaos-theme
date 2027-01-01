@@ -6,7 +6,7 @@ This document provides essential context for AI models and human contributors co
 
 ### Design Principles
 * **Minimalism**: Add features only when necessary; prefer simplicity over complexity
-* **Performance First**: Every byte counts - keep core JavaScript lean (~20–22KB gzipped / ~18–20KB brotli (without/with share enabled), before any on-demand `search.js`, `code-vars.js`, Mermaid, KaTeX, or `load-more.js`), efficient CSS
+* **Performance First**: Every byte counts - keep core JavaScript lean (~25–27KB gzipped / ~22–24KB brotli (without/with share enabled), before any on-demand `search.js`, `code-vars.js`, Mermaid, KaTeX, or `load-more.js`), efficient CSS
 * **Visual language**: Use `--radius-card` for content cards and panels, small
   radii for controls, and square neutral backgrounds for code blocks. Keep
   prose lists open and unboxed. Use the shared light/dark palette in

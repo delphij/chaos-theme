@@ -192,6 +192,10 @@ lightboxPrev = '前の画像'
 lightboxNext = '次の画像'
 lightboxClose = '閉じる'
 lightboxThumbnails = '画像サムネイル'
+lightboxPanorama = 'パノラマ'
+lightboxFitHeight = '高さに合わせる'
+lightboxFitWhole = '全体を表示'
+lightboxMinimap = 'パノラマ表示位置'
 
 
 # Vertical typesetting toggle

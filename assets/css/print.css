@@ -78,6 +78,7 @@
     .toc-details-card,
     .task-bar,
     .toc-task-card,
+    .panorama-badge,
     button {
       display: none !important;
     }

@@ -29,8 +29,23 @@ A remote URL, data URI or static file is rendered as given.
 {{- if and .Title (not $hasCaption) -}}
   {{- $titleAttr = printf ` title="%s"` (htmlEscape .Title) -}}
 {{- end -}}
-{{- $isRaw := hasSuffix $dest "#raw" -}}
-{{- $cleanDest := strings.TrimSuffix "#raw" $dest -}}
+{{- $isRaw := false -}}
+{{- $forcePano := false -}}
+{{- $noPano := false -}}
+{{- $cleanDest := $dest -}}
+{{- if not (hasPrefix $dest "data:") -}}
+  {{- with findRE `(?:#(?:raw|pano|nopano))+$` $dest 1 -}}
+    {{- $frag := index . 0 -}}
+    {{- $cleanDest = strings.TrimSuffix $frag $dest -}}
+    {{- range after 1 (split $frag "#") -}}
+      {{- if eq . "raw" -}}{{- $isRaw = true -}}
+      {{- else if eq . "pano" -}}{{- $forcePano = true -}}
+      {{- else if eq . "nopano" -}}{{- $noPano = true -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $isPanorama := $forcePano -}}
 {{- $src := .Page.Resources.GetMatch $cleanDest -}}
 {{- $imgSrc := "" -}}
 {{- $href := "" -}}
@@ -101,6 +116,7 @@ A remote URL, data URI or static file is rendered as given.
       {{- $extraAttrs = $dimAttr -}}
     {{- end -}}
     {{- /* Fingerprint SVG URLs so updated vector graphics bust immutable CDN/server caches. */ -}}
+    {{- $isPanorama = false -}}
     {{- $imgSrc = ($svgRes | fingerprint).RelPermalink -}}
     {{- $href = $imgSrc -}}
   {{- else -}}
@@ -155,9 +171,14 @@ A remote URL, data URI or static file is rendered as given.
     {{- $sizes = $sizes | append (printf "%dpx" (cond (lt $src.Width 1232) $src.Width 1232)) -}}
     {{- $imgSrc = $full.RelPermalink -}}
     {{- $href = $full.RelPermalink -}}
+    {{- /* Auto-detect flat panoramas: aspect ratio >= e (~2.718, matching Hasselblad
+           XPan 65:24) filters out 21:9/CinemaScope/collages; width >= 1000px preserves
+           mobile-era panoramas (like 1042×226 on phones), while lightbox.js enables
+           Fit Height dynamically whenever the active viewport offers >= 1.5x lossless zoom. */ -}}
     {{- if gt $src.Height 0 -}}
       {{- $arAttr = printf ` style="--ar:%.4f"` (div (float $src.Width) (float $src.Height)) -}}
     {{- end -}}
+    {{- $isPanorama = or $forcePano (and (not $noPano) (ge $src.Width 1000) (gt $src.Height 0) (ge (div (float $src.Width) (float $src.Height)) 2.718281828)) -}}
     {{- $extraAttrs = printf ` srcset="%s" sizes="%s" width="%d" height="%d"` (delimit $srcset ", ") (delimit $sizes ", ") $src.Width $src.Height -}}
   {{- end -}}
 {{- else if $cleanDest -}}
@@ -166,8 +187,9 @@ A remote URL, data URI or static file is rendered as given.
 {{- end -}}
 {{- if $imgSrc -}}
   {{- if $hasCaption -}}<figure>{{- else if .IsBlock -}}<p>{{- end -}}
-  {{- if $href -}}<a href="{{ $href }}" data-lightbox="true"{{ $arAttr | safeHTMLAttr }}>{{- end -}}
+  {{- if $href -}}<a href="{{ $href }}" data-lightbox="true"{{ if $isPanorama }} data-panorama="true"{{ else if $noPano }} data-panorama="false"{{ end }}{{ $arAttr | safeHTMLAttr }}>{{- end -}}
   <img src="{{ $imgSrc | safeURL }}"{{ $extraAttrs | safeHTMLAttr }} alt="{{ $alt }}"{{ $titleAttr | safeHTMLAttr }} loading="lazy" decoding="async">
+  {{- if and $href $isPanorama -}}<span class="panorama-badge" aria-hidden="true">{{ T "lightboxPanorama" }}</span>{{- end -}}
   {{- if $href -}}</a>{{- end -}}
   {{- if $hasCaption -}}<figcaption>{{ .Title }}</figcaption></figure>{{- else if .IsBlock -}}</p>{{- end -}}
 {{- end -}}

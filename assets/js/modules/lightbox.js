@@ -9,8 +9,9 @@ import { addLightDismissFallback } from './dialog-dismiss.js';
  * Left-clicking an image opens a native `<dialog>` overlay supporting gallery
  * navigation (prev/next buttons, ArrowLeft/ArrowRight/Home/End, Shift+Arrow
  * and PageUp/PageDown fast stepping, touch swipe when unzoomed, adjacent
- * preloading), a clothesline-style desktop thumbnail filmstrip for galleries
- * with 5+ images, wheel / pinch zoom anchored at the pointer, drag-to-pan when
+ * preloading), a uniform-height desktop thumbnail filmstrip for galleries
+ * with 5+ images, flat panorama Fit Height mode with an interactive minimap,
+ * wheel / pinch zoom anchored at the pointer, drag-to-pan when
  * zoomed, double-click zoom toggle, keyboard zoom (+ / - / 0), Esc / backdrop
  * dismiss, and a direct original-file link.
  * Middle-click, modifier-click, and no-JS environments retain the plain `<a href>`.
@@ -21,7 +22,8 @@ export function initLightbox() {
   const MAX_AUTO_UPSCALE = 3;
   const STRIP_MIN_ITEMS = 5;
   const STRIP_PAGE_STEP = 10;
-  const THUMB_TALL_RATIO = 52 / 44; // 3.25rem clip height / 2.75rem portrait width
+  const THUMB_TALL_RATIO = 1.5;
+  const THUMB_WIDE_RATIO = 2.2;
   const ds = document.body.dataset;
   const labels = {
     preview: ds.lightboxPreview || 'Image preview',
@@ -33,6 +35,9 @@ export function initLightbox() {
     next: ds.lightboxNext || 'Next image',
     close: ds.lightboxClose || 'Close',
     thumbnails: ds.lightboxThumbnails || 'Image thumbnails',
+    fitHeight: ds.lightboxFitHeight || 'Fit height',
+    fitWhole: ds.lightboxFitWhole || 'Fit whole image',
+    minimap: ds.lightboxMinimap || 'Panorama position',
   };
 
   let dialog = null;
@@ -45,6 +50,13 @@ export function initLightbox() {
   let captionEl = null;
   let liveEl = null;
   let zoomResetBtn = null;
+  let fitHeightBtn = null;
+  let panoHintBtn = null;
+  let minimapEl = null;
+  let minimapTrack = null;
+  let minimapImg = null;
+  let minimapViewport = null;
+  let minimapScrubbing = false;
   let openLink = null;
   let prevBtn = null;
   let nextBtn = null;
@@ -60,6 +72,8 @@ export function initLightbox() {
   let baseW = 0;
   let baseH = 0;
   let isVector = false;
+  let isPanoMarked = false;
+  let isPanoDisabled = false;
   let thumbW = 0;
   let tx = 0;
   let ty = 0;
@@ -102,9 +116,7 @@ export function initLightbox() {
     const natW = imgEl.naturalWidth || (isVector ? imgEl.offsetWidth : 0);
     const natH = imgEl.naturalHeight || (isVector ? imgEl.offsetHeight : 0);
     if (!natW || !natH) return false;
-    const cs = getComputedStyle(stage);
-    const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const { availW, availH } = getStageAvailSize();
     if (availW <= 0 || availH <= 0) return false;
 
     const fitScale = Math.min(availW / natW, availH / natH);
@@ -126,6 +138,78 @@ export function initLightbox() {
       computeFitSize();
       applyTransform();
     }
+  };
+
+  const getStageAvailSize = () => {
+    const cs = getComputedStyle(stage);
+    return {
+      availW: stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+      availH: stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom),
+    };
+  };
+
+  const getFitHeightScale = () => {
+    if (!dialog?.open || !baseH || !imgEl?.naturalHeight) return 1;
+    const { availH } = getStageAvailSize();
+    if (availH <= 0) return 1;
+    const targetH = Math.min(availH, imgEl.naturalHeight);
+    return Math.min(getMaxScale(), Math.max(1, targetH / baseH));
+  };
+
+  const isPanoramaView = () => {
+    if (isVector || isPanoDisabled || !baseW || !baseH || !imgEl?.naturalWidth || !imgEl?.naturalHeight) return false;
+    const ratio = imgEl.naturalWidth / imgEl.naturalHeight;
+    return (isPanoMarked || ratio >= Math.E) && getFitHeightScale() >= 1.5;
+  };
+
+  const canPanX = () => Boolean(stage && baseW && baseW * scale > stage.clientWidth + 2);
+  const canPanY = () => Boolean(stage && baseH && baseH * scale > stage.clientHeight + 2);
+
+  const setStripHidden = (hidden) => {
+    if (stripEl && thumbButtons.length >= STRIP_MIN_ITEMS) {
+      stripEl.hidden = hidden;
+    }
+  };
+
+  const setIconButtonLabel = (btn, glyph, label) => {
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = glyph;
+    const text = document.createElement('span');
+    text.textContent = label;
+    btn.replaceChildren(icon, text);
+    btn.title = label;
+  };
+
+  const syncPanoramaUI = () => {
+    const pano = isPanoramaView();
+    const expanded = pano && scale > 1.05;
+    if (fitHeightBtn) {
+      fitHeightBtn.hidden = !pano;
+      fitHeightBtn.classList.toggle('is-active', expanded);
+      setIconButtonLabel(fitHeightBtn, '⇕', expanded ? labels.fitWhole : labels.fitHeight);
+    }
+    if (panoHintBtn) {
+      panoHintBtn.hidden = !(pano && !expanded);
+    }
+    const showMap = pano && scale > 1.01 && canPanX();
+    if (minimapEl && minimapViewport && minimapTrack) {
+      if (!showMap && document.activeElement === minimapTrack) {
+        (fitHeightBtn && !fitHeightBtn.hidden ? fitHeightBtn : closeBtn)?.focus({ preventScroll: true });
+      }
+      minimapEl.hidden = !showMap;
+      if (showMap) {
+        const imgW = baseW * scale;
+        const stageW = stage.clientWidth;
+        const maxX = Math.max(0, (imgW - stageW) / 2);
+        const fracW = Math.min(1, stageW / imgW);
+        const progress = maxX > 0 ? Math.min(1, Math.max(0, (maxX - tx) / (2 * maxX))) : 0.5;
+        minimapViewport.style.left = `${progress * (1 - fracW) * 100}%`;
+        minimapViewport.style.width = `${fracW * 100}%`;
+        minimapTrack.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+      }
+    }
+    setStripHidden(showMap);
   };
 
   const applyTransform = () => {
@@ -150,6 +234,7 @@ export function initLightbox() {
       ? Math.round(((baseW * scale) / imgEl.naturalWidth) * 100)
       : Math.round(scale * 100);
     zoomResetBtn.textContent = `${displayPct}%`;
+    syncPanoramaUI();
   };
 
   const getMaxScale = () => {
@@ -163,11 +248,22 @@ export function initLightbox() {
     scale = 1;
     tx = 0;
     ty = 0;
+    setStripHidden(false);
     if (!computeFitSize()) {
       baseW = 0;
       baseH = 0;
     }
     applyTransform();
+  };
+
+  const toggleFitHeight = (clientX, clientY) => {
+    if (scale > 1.05) {
+      resetZoom();
+    } else {
+      setStripHidden(true);
+      computeFitSize();
+      zoomTo(getFitHeightScale(), clientX, clientY);
+    }
   };
 
   const toggleActualSize = () => {
@@ -294,10 +390,12 @@ export function initLightbox() {
   };
 
   const updateThumbShape = (btn, img, sourceThumb) => {
+    const isSvg = img.classList.contains('svg-adapt') || /\.svg(?:$|[?#])/i.test(sourceThumb.currentSrc || sourceThumb.src || '');
     const w = img.naturalWidth || Number(sourceThumb.getAttribute('width')) || sourceThumb.naturalWidth || 0;
     const h = img.naturalHeight || Number(sourceThumb.getAttribute('height')) || sourceThumb.naturalHeight || 0;
     const known = w > 0 && h > 0;
-    btn.classList.toggle('is-tall', known && h / w > THUMB_TALL_RATIO);
+    btn.classList.toggle('is-tall', !isSvg && known && h / w > THUMB_TALL_RATIO);
+    btn.classList.toggle('is-wide', !isSvg && known && w / h > THUMB_WIDE_RATIO);
     return known;
   };
 
@@ -390,6 +488,8 @@ export function initLightbox() {
     clearSwipe();
 
     isVector = thumb.classList.contains('svg-adapt') || /\.svg(?:$|[?#])/i.test(link.href);
+    isPanoMarked = link.dataset.panorama === 'true';
+    isPanoDisabled = link.dataset.panorama === 'false';
     thumbW = thumb.getBoundingClientRect().width;
     baseW = 0;
     baseH = 0;
@@ -397,6 +497,7 @@ export function initLightbox() {
     imgEl.src = link.href;
     imgEl.alt = thumb.alt || '';
     imgEl.classList.toggle('svg-adapt', thumb.classList.contains('svg-adapt'));
+    if (minimapImg) minimapImg.src = getThumbSrc(thumb);
     captionEl.textContent = thumb.alt || '';
     openLink.href = link.href;
 
@@ -435,6 +536,11 @@ export function initLightbox() {
     const actions = document.createElement('div');
     actions.className = 'image-lightbox-actions';
 
+    fitHeightBtn = makeBtn('', labels.fitHeight, () => toggleFitHeight(), 'image-lightbox-pano-btn');
+    fitHeightBtn.removeAttribute('aria-label');
+    setIconButtonLabel(fitHeightBtn, '⇕', labels.fitHeight);
+    fitHeightBtn.hidden = true;
+
     const zoomOutBtn = makeBtn('−', labels.zoomOut, () => zoomTo(scale / 1.35), 'image-lightbox-step');
     zoomResetBtn = makeBtn('100%', labels.reset, toggleActualSize, 'image-lightbox-zoom');
     const zoomInBtn = makeBtn('+', labels.zoomIn, () => zoomTo(scale * 1.35), 'image-lightbox-step');
@@ -450,7 +556,7 @@ export function initLightbox() {
     closeBtn = makeBtn('×', labels.close, () => dialog.close());
     closeBtn.autofocus = true;
 
-    actions.append(zoomOutBtn, zoomResetBtn, zoomInBtn, openLink, closeBtn);
+    actions.append(fitHeightBtn, zoomOutBtn, zoomResetBtn, zoomInBtn, openLink, closeBtn);
     toolbar.append(counterEl, captionEl, actions);
 
     stage = document.createElement('div');
@@ -477,6 +583,76 @@ export function initLightbox() {
     });
     stage.append(prevBtn, imgEl, nextBtn);
 
+    minimapEl = document.createElement('div');
+    minimapEl.className = 'image-lightbox-minimap';
+    minimapEl.hidden = true;
+
+    minimapTrack = document.createElement('div');
+    minimapTrack.className = 'image-lightbox-minimap-track';
+    minimapTrack.setAttribute('role', 'slider');
+    minimapTrack.tabIndex = 0;
+    minimapTrack.setAttribute('aria-label', labels.minimap);
+    minimapTrack.setAttribute('aria-valuemin', '0');
+    minimapTrack.setAttribute('aria-valuemax', '100');
+    minimapTrack.setAttribute('aria-valuenow', '50');
+
+    minimapImg = document.createElement('img');
+    minimapImg.className = 'image-lightbox-minimap-img';
+    minimapImg.alt = '';
+    minimapImg.draggable = false;
+
+    minimapViewport = document.createElement('div');
+    minimapViewport.className = 'image-lightbox-minimap-viewport';
+
+    minimapTrack.append(minimapImg, minimapViewport);
+    minimapEl.append(minimapTrack);
+
+    const scrubMinimap = (clientX) => {
+      if (!canPanX()) return;
+      const rect = minimapTrack.getBoundingClientRect();
+      if (!rect.width) return;
+      const imgW = baseW * scale;
+      const stageW = stage.clientWidth;
+      const fracW = Math.min(1, stageW / imgW);
+      const u = (clientX - rect.left) / rect.width;
+      const progress = fracW < 1 ? Math.min(1, Math.max(0, (u - fracW / 2) / (1 - fracW))) : 0.5;
+      const maxX = Math.max(0, (imgW - stageW) / 2);
+      tx = maxX - progress * 2 * maxX;
+      applyTransform();
+    };
+
+    minimapTrack.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.stopPropagation();
+      e.preventDefault();
+      minimapScrubbing = true;
+      try {
+        minimapTrack.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore synthetic or already-released pointers.
+      }
+      scrubMinimap(e.clientX);
+    });
+    minimapTrack.addEventListener('pointermove', (e) => {
+      if (!minimapScrubbing) return;
+      scrubMinimap(e.clientX);
+    });
+    const endScrub = () => {
+      minimapScrubbing = false;
+    };
+    minimapTrack.addEventListener('pointerup', endScrub);
+    minimapTrack.addEventListener('pointercancel', endScrub);
+
+    panoHintBtn = makeBtn('', labels.fitHeight, (e) => {
+      e.stopPropagation();
+      toggleFitHeight();
+    }, 'image-lightbox-pano-hint');
+    panoHintBtn.removeAttribute('aria-label');
+    setIconButtonLabel(panoHintBtn, '⇕', labels.fitHeight);
+    panoHintBtn.hidden = true;
+
+    stage.append(prevBtn, imgEl, nextBtn, panoHintBtn, minimapEl);
+
     stripEl = document.createElement('nav');
     stripEl.className = 'image-lightbox-strip';
     stripEl.setAttribute('aria-label', labels.thumbnails);
@@ -497,7 +673,8 @@ export function initLightbox() {
     dialog.append(toolbar, stage, stripEl, liveEl);
 
     // Wheel / trackpad pinch zoom anchored at the cursor; route wheel inside
-    // the thumbnail strip to horizontal scrolling instead of zooming.
+    // the thumbnail strip to horizontal scrolling, ignore minimap, and allow
+    // horizontal panning when zoomed wider than the stage.
     dialog.addEventListener(
       'wheel',
       (e) => {
@@ -512,7 +689,20 @@ export function initLightbox() {
           }
           return;
         }
+        if (e.target instanceof Element && e.target.closest('.image-lightbox-minimap')) {
+          e.preventDefault();
+          return;
+        }
         e.preventDefault();
+        if (!e.ctrlKey && scale > 1.01 && canPanX() && (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey)) {
+          const dx = e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY) ? e.deltaY : e.deltaX;
+          tx -= dx;
+          if (!e.shiftKey && canPanY()) {
+            ty -= e.deltaY;
+          }
+          applyTransform();
+          return;
+        }
         const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025));
         zoomTo(scale * factor, e.clientX, e.clientY);
       },
@@ -522,6 +712,8 @@ export function initLightbox() {
     const toggleZoomAt = (x, y) => {
       if (scale > 1.05) {
         resetZoom();
+      } else if (isPanoramaView()) {
+        zoomTo(getFitHeightScale(), x, y);
       } else {
         zoomTo(2.5, x, y);
       }
@@ -545,7 +737,7 @@ export function initLightbox() {
       };
     };
 
-    // Double-click toggles between 1x and 2.5x at the clicked point.
+    // Double-click toggles between 1x and Fit Height (panoramas) or 2.5x at the clicked point.
     imgEl.addEventListener('dblclick', (e) => {
       e.preventDefault();
       toggleZoomAt(e.clientX, e.clientY);
@@ -553,7 +745,7 @@ export function initLightbox() {
 
     // Multi-touch pinch-to-zoom, single-pointer drag-to-pan, touch swipe, and touch double-tap.
     stage.addEventListener('pointerdown', (e) => {
-      if (e.target instanceof Element && e.target.closest('.image-lightbox-nav')) return;
+      if (e.target instanceof Element && e.target.closest('.image-lightbox-nav, .image-lightbox-minimap, .image-lightbox-pano-hint')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (e.pointerType === 'touch' || scale > 1) {
@@ -707,27 +899,86 @@ export function initLightbox() {
     stage.addEventListener('pointerup', (e) => endPointer(e, false));
     stage.addEventListener('pointercancel', (e) => endPointer(e, true));
 
-    // Keyboard gallery navigation and zoom shortcuts while open.
+    // Keyboard gallery navigation, panning when zoomed, and zoom shortcuts while open.
     dialog.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'ArrowLeft' && items.length > 1) {
+      if (e.key === 'ArrowLeft') {
+        if (scale > 1.01 && canPanX() && !e.shiftKey) {
+          e.preventDefault();
+          tx += stage.clientWidth * 0.25;
+          applyTransform();
+        } else if (items.length > 1) {
+          e.preventDefault();
+          showAt(Math.max(0, currentIndex - (e.shiftKey ? STRIP_PAGE_STEP : 1)));
+        }
+      } else if (e.key === 'ArrowRight') {
+        if (scale > 1.01 && canPanX() && !e.shiftKey) {
+          e.preventDefault();
+          tx -= stage.clientWidth * 0.25;
+          applyTransform();
+        } else if (items.length > 1) {
+          e.preventDefault();
+          showAt(Math.min(items.length - 1, currentIndex + (e.shiftKey ? STRIP_PAGE_STEP : 1)));
+        }
+      } else if (e.key === 'ArrowUp' && !e.shiftKey) {
+        if (document.activeElement === minimapTrack && canPanX()) {
+          e.preventDefault();
+          tx -= stage.clientWidth * 0.25;
+          applyTransform();
+        } else if (scale > 1.01 && canPanY()) {
+          e.preventDefault();
+          ty += stage.clientHeight * 0.25;
+          applyTransform();
+        }
+      } else if (e.key === 'ArrowDown' && !e.shiftKey) {
+        if (document.activeElement === minimapTrack && canPanX()) {
+          e.preventDefault();
+          tx += stage.clientWidth * 0.25;
+          applyTransform();
+        } else if (scale > 1.01 && canPanY()) {
+          e.preventDefault();
+          ty -= stage.clientHeight * 0.25;
+          applyTransform();
+        }
+      } else if (e.key === 'PageUp') {
+        if (document.activeElement === minimapTrack && canPanX()) {
+          e.preventDefault();
+          tx += stage.clientWidth * 0.5;
+          applyTransform();
+        } else if (items.length > 1) {
+          e.preventDefault();
+          showAt(Math.max(0, currentIndex - STRIP_PAGE_STEP));
+        }
+      } else if (e.key === 'PageDown') {
+        if (document.activeElement === minimapTrack && canPanX()) {
+          e.preventDefault();
+          tx -= stage.clientWidth * 0.5;
+          applyTransform();
+        } else if (items.length > 1) {
+          e.preventDefault();
+          showAt(Math.min(items.length - 1, currentIndex + STRIP_PAGE_STEP));
+        }
+      } else if (e.key === 'Home') {
+        if (document.activeElement === minimapTrack && canPanX()) {
+          e.preventDefault();
+          tx = Math.max(0, (baseW * scale - stage.clientWidth) / 2);
+          applyTransform();
+        } else if (items.length > 1) {
+          e.preventDefault();
+          showAt(0);
+        }
+      } else if (e.key === 'End') {
+        if (document.activeElement === minimapTrack && canPanX()) {
+          e.preventDefault();
+          tx = -Math.max(0, (baseW * scale - stage.clientWidth) / 2);
+          applyTransform();
+        } else if (items.length > 1) {
+          e.preventDefault();
+          showAt(items.length - 1);
+        }
+      } else if ((e.key === 'f' || e.key === 'F') && isPanoramaView()) {
         e.preventDefault();
-        showAt(Math.max(0, currentIndex - (e.shiftKey ? STRIP_PAGE_STEP : 1)));
-      } else if (e.key === 'ArrowRight' && items.length > 1) {
-        e.preventDefault();
-        showAt(Math.min(items.length - 1, currentIndex + (e.shiftKey ? STRIP_PAGE_STEP : 1)));
-      } else if (e.key === 'PageUp' && items.length > 1) {
-        e.preventDefault();
-        showAt(Math.max(0, currentIndex - STRIP_PAGE_STEP));
-      } else if (e.key === 'PageDown' && items.length > 1) {
-        e.preventDefault();
-        showAt(Math.min(items.length - 1, currentIndex + STRIP_PAGE_STEP));
-      } else if (e.key === 'Home' && items.length > 1) {
-        e.preventDefault();
-        showAt(0);
-      } else if (e.key === 'End' && items.length > 1) {
-        e.preventDefault();
-        showAt(items.length - 1);
+        toggleFitHeight();
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         zoomTo(scale * 1.35);
@@ -742,6 +993,7 @@ export function initLightbox() {
 
     // Dismiss on empty stage click, unless finishing a pan drag.
     stage.addEventListener('click', (e) => {
+      if (e.target instanceof Element && e.target.closest('.image-lightbox-minimap, .image-lightbox-pano-hint')) return;
       if (dragged) {
         dragged = false;
         return;
@@ -761,10 +1013,17 @@ export function initLightbox() {
       pinching = false;
       dragging = false;
       dragged = false;
+      minimapScrubbing = false;
+      isPanoMarked = false;
+      isPanoDisabled = false;
       clearSwipe();
       lastTapTime = 0;
       stage.classList.remove('is-dragging');
       imgEl.removeAttribute('src');
+      if (minimapEl) minimapEl.hidden = true;
+      if (minimapImg) minimapImg.removeAttribute('src');
+      if (fitHeightBtn) fitHeightBtn.hidden = true;
+      if (panoHintBtn) panoHintBtn.hidden = true;
       clearStrip();
       if (liveEl) liveEl.textContent = '';
       resetZoom();

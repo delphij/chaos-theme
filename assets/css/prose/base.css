@@ -636,8 +636,9 @@
   /* Consecutive lightbox images in a plain paragraph (e.g. photo strips
      without explicit {.cols}): lay out as justified equal-height rows using
      each image's build-time --ar (width/height), so mixed portrait/landscape
-     pairs share exact row height with zero bottom void, trailing lone
-     portraits cap their height cleanly, and mobile stacks full-width. */
+     pairs share exact row height with zero bottom void, panoramas span a
+     full row, trailing lone portraits cap their height cleanly, and mobile
+     stacks full-width. */
   p:not(.cols):has(> a[data-lightbox] + a[data-lightbox], > a[data-lightbox] + br + a[data-lightbox]) {
     display: flex;
     flex-wrap: wrap;
@@ -651,6 +652,11 @@
       min-width: 0;
       max-width: calc(var(--ar, 1.5) * 37rem);
       margin: 0;
+
+      &[data-panorama="true"] {
+        flex-basis: 100%;
+        max-width: 100%;
+      }
     }
 
     > br {
@@ -684,6 +690,12 @@
     font-size: var(--small-size);
   }
 
+  a[data-lightbox][data-panorama] {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+  }
+
   /* Figures, captions and embedded media */
   figure {
     margin: 1.85em 0;
@@ -695,6 +707,10 @@
     > a[data-lightbox] {
       display: block;
       margin: 0 auto;
+
+      &[data-panorama] {
+        width: fit-content;
+      }
 
       > img {
         display: block;

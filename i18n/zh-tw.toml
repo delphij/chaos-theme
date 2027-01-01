@@ -192,6 +192,10 @@ lightboxPrev = '上一張圖片'
 lightboxNext = '下一張圖片'
 lightboxClose = '關閉'
 lightboxThumbnails = '圖片縮圖'
+lightboxPanorama = '全景'
+lightboxFitHeight = '符合高度'
+lightboxFitWhole = '檢視全圖'
+lightboxMinimap = '全景位置'
 
 
 # Vertical typesetting toggle

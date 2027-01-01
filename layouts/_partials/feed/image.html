@@ -16,7 +16,10 @@ published.
 
 @example: {{ partial "feed/image.html" . }}
 */ -}}
-{{- $dest := strings.TrimSuffix "#raw" .Destination -}}
+{{- $dest := .Destination -}}
+{{- if not (hasPrefix $dest "data:") -}}
+  {{- $dest = replaceRE `(?:#(?:raw|pano|nopano))+$` "" $dest -}}
+{{- end -}}
 {{- $alt := .PlainText -}}
 {{- $hasCaption := and .IsBlock (ne .Title "") -}}
 {{- $isRemote := or (hasPrefix $dest "//") (findRE `^[A-Za-z][A-Za-z0-9+.-]*:` $dest) -}}

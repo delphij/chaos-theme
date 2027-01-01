@@ -1479,6 +1479,236 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
     JSON.stringify({ ...lbRes, errs: driver.errors })
   );
 
+  // 8b. Lightbox flat panorama mode (e ratio + 1000px threshold), #nopano guard, Fit Height, pan, minimap, justified gallery
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/specimen/`);
+  const panoRes = await driver.evalJSON(`
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const waitForImg = async (dlg) => {
+      const img = dlg?.querySelector('.image-lightbox-img');
+      for (let i = 0; i < 40 && !(img?.complete && img.naturalWidth > 0); i++) await wait(50);
+      await wait(100);
+    };
+
+    // 0. Justified equal-height gallery on multi-image paragraph (plates 1..4)
+    const gridP = document.querySelector('p:not(.cols):has(> a[data-lightbox] + a[data-lightbox], > a[data-lightbox] + br + a[data-lightbox])');
+    const gridDisplay = gridP ? getComputedStyle(gridP).display : '';
+    const gridLinks = gridP ? Array.from(gridP.querySelectorAll(':scope > a[data-lightbox]')) : [];
+    const gridHasAr = gridLinks.length >= 2 && gridLinks.every((l) => parseFloat(l.style.getPropertyValue('--ar')) > 0);
+    let gridRowsEqual = false;
+    if (gridLinks.length >= 2) {
+      gridP.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await wait(80);
+      const r0 = gridLinks[0].getBoundingClientRect();
+      const r1 = gridLinks[1].getBoundingClientRect();
+      gridRowsEqual = r0.height > 0 && Math.abs(r0.height - r1.height) <= 2;
+    }
+
+    // 1. Natural non-panorama (wairo.png, 2.5:1 < e): no data-panorama, no badge, Fit Height hidden
+    const firstLink = document.querySelector('a[data-lightbox="true"]');
+    if (!firstLink) return { ok: false, stage: 'missing-first-link' };
+    const wairoUnmarked = !firstLink.hasAttribute('data-panorama');
+    const wairoHasBadge = Boolean(firstLink.querySelector('.panorama-badge'));
+    firstLink.scrollIntoView({ block: 'center', behavior: 'instant' });
+    firstLink.click();
+    await wait(150);
+    const dlg = document.querySelector('dialog.image-lightbox');
+    await waitForImg(dlg);
+    const wairoBtnHidden = Boolean(dlg?.querySelector('.image-lightbox-pano-btn')?.hidden);
+    dlg?.querySelector('.image-lightbox-actions button:last-child')?.click();
+    await wait(150);
+
+    // 2. Real panorama inside <figure>/<figcaption> with .panorama-badge
+    const pano = document.querySelector('figure > a[data-lightbox][data-panorama="true"]');
+    if (!pano) return { ok: false, stage: 'missing-pano' };
+    const hasFigcaption = Boolean(pano.closest('figure')?.querySelector('figcaption'));
+    const hasBadge = Boolean(pano.querySelector('.panorama-badge'));
+    pano.scrollIntoView({ block: 'center', behavior: 'instant' });
+    pano.click();
+    await wait(150);
+    await waitForImg(dlg);
+
+    const panoBtn = dlg?.querySelector('.image-lightbox-pano-btn');
+    const panoHint = dlg?.querySelector('.image-lightbox-pano-hint');
+    const minimap = dlg?.querySelector('.image-lightbox-minimap');
+    const track = dlg?.querySelector('.image-lightbox-minimap-track');
+    const stage = dlg?.querySelector('.image-lightbox-stage');
+    const strip = dlg?.querySelector('.image-lightbox-strip');
+    const stripThumbs = Array.from(strip?.querySelectorAll('.image-lightbox-thumb') || []);
+    const qingmingThumb = stripThumbs[1];
+    const plateThumb = stripThumbs[4];
+    const stripWideMarked = Boolean(qingmingThumb?.classList.contains('is-wide'));
+    const stripEqualHeight = Boolean(
+      qingmingThumb && plateThumb &&
+      Math.abs(qingmingThumb.getBoundingClientRect().height - plateThumb.getBoundingClientRect().height) <= 1
+    );
+    const initBtnVisible = Boolean(panoBtn && !panoBtn.hidden && !panoBtn.hasAttribute('aria-pressed') && !panoBtn.classList.contains('is-active'));
+    const initBtnLabelOk = Boolean(panoBtn?.textContent?.includes('适合高度'));
+    const initHintVisible = Boolean(panoHint && !panoHint.hidden && panoHint.textContent?.includes('适合高度'));
+    const initMapHidden = Boolean(minimap?.hidden);
+    const initStripVisible = Boolean(strip && !strip.hidden);
+
+    // 3. Click stage-bottom Fit Height hint pill -> zoomed, minimap visible, filmstrip hidden, hint hidden
+    panoHint?.click();
+    await wait(100);
+    const fitActive = Boolean(panoBtn?.classList.contains('is-active'));
+    const fitBtnLabelOk = Boolean(panoBtn?.textContent?.includes('查看全图'));
+    const fitHintHidden = Boolean(panoHint?.hidden);
+    const fitZoomed = Boolean(stage?.classList.contains('is-zoomed'));
+    const fitMapVisible = Boolean(minimap && !minimap.hidden);
+    const fitStripHidden = Boolean(strip?.hidden);
+    const isSlider = track?.getAttribute('role') === 'slider';
+    const valBefore = Number(track?.getAttribute('aria-valuenow'));
+
+    // 4. ArrowRight pans horizontally and increases slider aria-valuenow
+    dlg?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    await wait(80);
+    const valAfter = Number(track?.getAttribute('aria-valuenow'));
+
+    // 5. Pressing F while minimap slider is focused resets zoom, restores filmstrip + hint, and moves focus to panoBtn
+    track?.focus({ preventScroll: true });
+    dlg?.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true, cancelable: true }));
+    await wait(80);
+    const resetUnzoomed = !stage?.classList.contains('is-zoomed');
+    const resetInactive = !panoBtn?.classList.contains('is-active');
+    const resetFocusKept = document.activeElement === panoBtn;
+    const resetMapHidden = Boolean(minimap?.hidden);
+    const resetHintVisible = Boolean(panoHint && !panoHint.hidden);
+    const resetStripVisible = Boolean(strip && !strip.hidden);
+
+    dlg?.querySelector('.image-lightbox-actions button:last-child')?.click();
+    await wait(150);
+
+    // 6. Explicit data-panorama="false" (#nopano) disables panorama mode in Lightbox
+    pano.dataset.panorama = 'false';
+    pano.click();
+    await wait(150);
+    await waitForImg(dlg);
+    const noPanoBtnHidden = Boolean(dlg?.querySelector('.image-lightbox-pano-btn')?.hidden);
+    const noPanoHintHidden = Boolean(dlg?.querySelector('.image-lightbox-pano-hint')?.hidden);
+    dlg?.querySelector('.image-lightbox-actions button:last-child')?.click();
+    await wait(150);
+    pano.dataset.panorama = 'true';
+
+    return {
+      ok: true,
+      gridDisplay,
+      gridHasAr,
+      gridRowsEqual,
+      wairoUnmarked,
+      wairoHasBadge,
+      wairoBtnHidden,
+      hasFigcaption,
+      hasBadge,
+      stripWideMarked,
+      stripEqualHeight,
+      initBtnVisible,
+      initBtnLabelOk,
+      initHintVisible,
+      initMapHidden,
+      initStripVisible,
+      fitActive,
+      fitBtnLabelOk,
+      fitHintHidden,
+      fitZoomed,
+      fitMapVisible,
+      fitStripHidden,
+      isSlider,
+      valBefore,
+      valAfter,
+      resetUnzoomed,
+      resetInactive,
+      resetFocusKept,
+      resetMapHidden,
+      resetHintVisible,
+      resetStripVisible,
+      noPanoBtnHidden,
+      noPanoHintHidden,
+      closed: !dlg?.open,
+    };
+  `);
+  // 7. Mobile viewport (390x844) panorama flow
+  await driver.setViewport(390, 844);
+  const mobilePanoRes = await driver.evalJSON(`
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const waitForImg = async (dlg) => {
+      const img = dlg?.querySelector('.image-lightbox-img');
+      for (let i = 0; i < 40 && !(img?.complete && img.naturalWidth > 0); i++) await wait(50);
+      await wait(100);
+    };
+    const pano = document.querySelector('figure > a[data-lightbox][data-panorama="true"]');
+    if (!pano) return { ok: false };
+    pano.scrollIntoView({ block: 'center', behavior: 'instant' });
+    pano.click();
+    await wait(150);
+    const dlg = document.querySelector('dialog.image-lightbox');
+    await waitForImg(dlg);
+    const hint = dlg?.querySelector('.image-lightbox-pano-hint');
+    const panoBtn = dlg?.querySelector('.image-lightbox-pano-btn');
+    const minimap = dlg?.querySelector('.image-lightbox-minimap');
+    const stage = dlg?.querySelector('.image-lightbox-stage');
+    const initHintVisible = Boolean(hint && !hint.hidden);
+    hint?.click();
+    await wait(100);
+    const zoomed = Boolean(stage?.classList.contains('is-zoomed'));
+    const mapVisible = Boolean(minimap && !minimap.hidden);
+    const hintHidden = Boolean(hint?.hidden);
+    panoBtn?.click();
+    await wait(100);
+    const resetOk = !stage?.classList.contains('is-zoomed') && Boolean(hint && !hint.hidden);
+    dlg?.querySelector('.image-lightbox-actions button:last-child')?.click();
+    await wait(150);
+    return { ok: true, initHintVisible, zoomed, mapVisible, hintHidden, resetOk, closed: !dlg?.open };
+  `);
+  await driver.setViewport(1440, 900);
+  record(
+    'feature:lightbox-panorama',
+    panoRes.ok &&
+      panoRes.gridDisplay === 'flex' &&
+      panoRes.gridHasAr &&
+      panoRes.gridRowsEqual &&
+      panoRes.wairoUnmarked &&
+      !panoRes.wairoHasBadge &&
+      panoRes.wairoBtnHidden &&
+      panoRes.hasFigcaption &&
+      panoRes.hasBadge &&
+      panoRes.stripWideMarked &&
+      panoRes.stripEqualHeight &&
+      panoRes.initBtnVisible &&
+      panoRes.initBtnLabelOk &&
+      panoRes.initHintVisible &&
+      panoRes.initMapHidden &&
+      panoRes.initStripVisible &&
+      panoRes.fitActive &&
+      panoRes.fitBtnLabelOk &&
+      panoRes.fitHintHidden &&
+      panoRes.fitZoomed &&
+      panoRes.fitMapVisible &&
+      panoRes.fitStripHidden &&
+      panoRes.isSlider &&
+      Number.isFinite(panoRes.valBefore) &&
+      Number.isFinite(panoRes.valAfter) &&
+      panoRes.valAfter > panoRes.valBefore &&
+      panoRes.resetUnzoomed &&
+      panoRes.resetInactive &&
+      panoRes.resetFocusKept &&
+      panoRes.resetMapHidden &&
+      panoRes.resetHintVisible &&
+      panoRes.resetStripVisible &&
+      panoRes.noPanoBtnHidden &&
+      panoRes.noPanoHintHidden &&
+      panoRes.closed &&
+      mobilePanoRes.ok &&
+      mobilePanoRes.initHintVisible &&
+      mobilePanoRes.zoomed &&
+      mobilePanoRes.mapVisible &&
+      mobilePanoRes.hintHidden &&
+      mobilePanoRes.resetOk &&
+      mobilePanoRes.closed &&
+      driver.errors.length === 0,
+    JSON.stringify({ ...panoRes, mobile: mobilePanoRes, errs: driver.errors })
+  );
+
   // 9. Vertical typesetting
   driver.clearErrors();
   await driver.navigate(`${origin}/posts/vertical-typesetting/`);

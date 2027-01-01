@@ -192,6 +192,10 @@ lightboxPrev = 'Previous image'
 lightboxNext = 'Next image'
 lightboxClose = 'Close'
 lightboxThumbnails = 'Image thumbnails'
+lightboxPanorama = 'Panorama'
+lightboxFitHeight = 'Fit height'
+lightboxFitWhole = 'Fit whole image'
+lightboxMinimap = 'Panorama position'
 
 
 # Vertical typesetting toggle

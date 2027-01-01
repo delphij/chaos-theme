@@ -192,6 +192,10 @@ lightboxPrev = '上一张图片'
 lightboxNext = '下一张图片'
 lightboxClose = '关闭'
 lightboxThumbnails = '图片缩略图'
+lightboxPanorama = '全景'
+lightboxFitHeight = '适合高度'
+lightboxFitWhole = '查看全图'
+lightboxMinimap = '全景位置'
 
 # Vertical typesetting toggle
 verticalToHorizontal = '切换为横排阅读'
