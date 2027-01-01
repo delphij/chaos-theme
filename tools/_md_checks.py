@@ -5,6 +5,7 @@ remains cheap to run with or without --public.
 """
 
 from dataclasses import dataclass, field
+import datetime as dt
 import difflib
 from pathlib import Path
 import re
@@ -461,3 +462,218 @@ def check_content_markdown(content: Path, *, fix: bool = False, show_diff: bool 
         result.fixed_files += fixed_file
         result.fixed_links += fixed_links
     return result
+
+
+_CN_DIGITS = {
+    '零': 0, '一': 1, '二': 2, '三': 3, '四': 4,
+    '五': 5, '六': 6, '七': 7, '八': 8, '九': 9,
+}
+
+
+def _parse_cn_or_int(raw: str) -> int | None:
+    s = raw.strip()
+    if s.isdigit():
+        return int(s)
+    if s == '十':
+        return 10
+    if '十' in s:
+        left, right = s.split('十', 1)
+        tens = _CN_DIGITS.get(left) if left else 1
+        ones = _CN_DIGITS.get(right) if right else 0
+        if tens is not None and ones is not None:
+            return tens * 10 + ones
+    if len(s) == 1 and s in _CN_DIGITS:
+        return _CN_DIGITS[s]
+    return None
+
+
+def _strip_fm_scalar(val: str) -> str:
+    val = val.strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+        inner = val[1:-1]
+        if val[0] == '"':
+            inner = inner.replace('\\"', '"').replace('\\\\', '\\')
+        return inner.strip()
+    return val
+
+
+def _parse_fm_array(val: str) -> list[str]:
+    val = val.strip()
+    if val.startswith('[') and val.endswith(']'):
+        inner = val[1:-1].strip()
+        if not inner:
+            return []
+        items = re.findall(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[^,]+', inner)
+        return [s for s in (_strip_fm_scalar(it) for it in items) if s]
+    single = _strip_fm_scalar(val)
+    return [single] if single else []
+
+
+def _parse_iso_date(raw: str) -> tuple[dt.datetime, str] | None:
+    s = _strip_fm_scalar(raw)
+    if not s:
+        return None
+    m_date = re.match(r'^(\d{4}-\d{2}-\d{2})$', s)
+    if m_date:
+        d = dt.date.fromisoformat(m_date.group(1))
+        return dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc), s
+    iso = s[:-1] + '+00:00' if s.endswith('Z') else s
+    try:
+        parsed = dt.datetime.fromisoformat(iso)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.astimezone(dt.timezone.utc), s
+
+
+def _parse_frontmatter(text: str) -> dict[str, object] | None:
+    lines = text.splitlines()
+    if not lines:
+        return None
+    delim = lines[0].strip()
+    if delim not in ('---', '+++'):
+        return None
+    is_yaml = delim == '---'
+    end_idx = None
+    for i in range(1, len(lines)):
+        if lines[i].strip() == delim:
+            end_idx = i
+            break
+    if end_idx is None:
+        return None
+
+    data: dict[str, object] = {}
+    fm_lines = lines[1:end_idx]
+    i = 0
+    while i < len(fm_lines):
+        line = fm_lines[i]
+        sep = ':' if is_yaml else '='
+        m = re.match(rf'^([A-Za-z_][A-Za-z0-9_-]*)\s*{re.escape(sep)}\s*(.*)$', line)
+        if not m:
+            i += 1
+            continue
+        key, rest = m.group(1).lower(), m.group(2).strip()
+        if key == 'series':
+            if is_yaml and not rest:
+                items: list[str] = []
+                j = i + 1
+                while j < len(fm_lines):
+                    lm = re.match(r'^\s+-\s+(.+)$', fm_lines[j])
+                    if not lm:
+                        break
+                    item = _strip_fm_scalar(lm.group(1))
+                    if item:
+                        items.append(item)
+                    j += 1
+                data[key] = items
+                i = j
+                continue
+            data[key] = _parse_fm_array(rest)
+        elif key in ('title', 'series_title', 'date'):
+            data[key] = _strip_fm_scalar(rest)
+        elif key == 'draft':
+            data[key] = rest.lower() == 'true'
+        i += 1
+    return data
+
+
+_ORD_DAY_RE = re.compile(
+    r'(?:Day\s*|(?<![A-Za-z])D)(\d{1,2})(?:\s*&\s*\d{1,2})?(?:\s*[（(]\s*([一二三四五六七八九十]+|\d{1,2})\s*[）)])?(?=[\s:：)）\-–—]|$)',
+    re.I,
+)
+_ORD_NUM_RE = re.compile(r'(?<![A-Za-z0-9])[（(]\s*([一二三四五六七八九十]+|\d{1,2})\s*[）)]')
+_ORD_PART_RE = re.compile(r'[（(]\s*(上|中|下)\s*[）)]')
+_PART_RANK = {'上': 1, '中': 2, '下': 3}
+
+
+def _extract_ordinal(label: str) -> tuple[str, int, int] | None:
+    m_day = _ORD_DAY_RE.search(label)
+    if m_day:
+        day_num = int(m_day.group(1))
+        sub = _parse_cn_or_int(m_day.group(2)) if m_day.group(2) else 0
+        if sub is not None:
+            return ('day', day_num, sub)
+    m_num = _ORD_NUM_RE.search(label)
+    if m_num:
+        val = _parse_cn_or_int(m_num.group(1))
+        if val is not None:
+            return ('num', val, 0)
+    m_part = _ORD_PART_RE.search(label)
+    if m_part:
+        return ('part', _PART_RANK[m_part.group(1)], 0)
+    return None
+
+
+def check_series_order(content: Path) -> tuple[int, list[str]]:
+    """Warn on duplicate timestamps or inverted numbered titles within a series.
+
+    Returns (series_count, warning_messages).
+    """
+    if not content.is_dir():
+        return 0, []
+
+    groups: dict[str, list[tuple[dt.datetime, str, str, str, str]]] = {}
+    for path in sorted(content.rglob('*.md')):
+        try:
+            text = path.read_text(encoding='utf-8')
+        except OSError:
+            continue
+        fm = _parse_frontmatter(text)
+        if not fm or fm.get('draft'):
+            continue
+        series_list = fm.get('series')
+        if not isinstance(series_list, list) or not series_list:
+            continue
+        date_raw = fm.get('date')
+        if not isinstance(date_raw, str):
+            continue
+        parsed_date = _parse_iso_date(date_raw)
+        if not parsed_date:
+            continue
+        date_utc, date_str = parsed_date
+        title = str(fm.get('title') or path.stem)
+        series_title = str(fm.get('series_title') or '')
+        rel = path.relative_to(content).as_posix()
+        for name in series_list:
+            groups.setdefault(name, []).append((date_utc, date_str, rel, title, series_title))
+
+    checked = 0
+    warnings: list[str] = []
+    for name, entries in sorted(groups.items()):
+        if len(entries) < 2:
+            continue
+        checked += 1
+
+        # 1. Duplicate exact timestamps inside the same series.
+        by_ts: dict[dt.datetime, list[tuple[str, str]]] = {}
+        for date_utc, date_str, _rel, title, series_title in entries:
+            by_ts.setdefault(date_utc, []).append((date_str, series_title or title))
+        for _ts, items in sorted(by_ts.items()):
+            if len(items) >= 2:
+                sample = '; '.join(lbl for _, lbl in items[:4])
+                more = f' (+{len(items) - 4} more)' if len(items) > 4 else ''
+                warnings.append(
+                    f'series "{name}": identical date {items[0][0]} on {len(items)} pages ({sample}{more})'
+                )
+
+        # 2. Out-of-order numbered titles when sorted by (date, path).
+        ordered = sorted(entries, key=lambda e: (e[0], e[2]))
+        prev_ord: tuple[str, int, int] | None = None
+        prev_label = ''
+        for _date_utc, _date_str, _rel, title, series_title in ordered:
+            label = series_title or title
+            cur_ord = _extract_ordinal(label) or (
+                _extract_ordinal(title) if series_title else None
+            )
+            if cur_ord is None:
+                continue
+            if prev_ord is not None and prev_ord[0] == cur_ord[0]:
+                if cur_ord[1:] < prev_ord[1:]:
+                    warnings.append(
+                        f'series "{name}": "{prev_label}" precedes "{label}" by date'
+                    )
+            prev_ord = cur_ord
+            prev_label = label
+
+    return checked, warnings

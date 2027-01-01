@@ -33,7 +33,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from _md_checks import check_content_markdown
+from _md_checks import check_content_markdown, check_series_order
 from _progress import Progress, add_progress_args, report_elapsed
 
 CJK = re.compile(r'[㐀-䶿一-鿿぀-ヿ가-힯]')
@@ -1440,6 +1440,10 @@ def main():
                 notes.append(f'link-wrapped-punct: {md_res.file_count} file(s) clean')
             for rel, ln, snippet in md_res.warnings:
                 warn('link-hanging-punct', f'{rel}:{ln}: block-start link opens with hanging punctuation ({snippet})')
+            series_count, series_warnings = check_series_order(content)
+            for msg in series_warnings:
+                warn('series-order', msg)
+            notes.append(f'series-order: {series_count} series checked')
     elif args.fix or args.diff:
         fail('link-wrapped-punct', '--fix/--diff requires --content (or --public with sibling content/)')
     else:
