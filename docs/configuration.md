@@ -172,6 +172,13 @@
 
 ### Front Matter
 
+To enable native Markdown image captions (`![alt](img.jpg "caption")` rendered as `<figure>/<figcaption>` without an enclosing `<p>`), set this in your site's `hugo.toml` (Hugo ignores overriding this built-in default from a theme config):
+
+```toml
+[markup.goldmark.parser]
+  wrapStandAloneImageWithinParagraph = false
+```
+
 Basic post configuration:
 
 ```toml

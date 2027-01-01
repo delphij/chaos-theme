@@ -40,10 +40,16 @@ the source unreferenced (see build.publishResources).
       {{- end -}}
     {{- end -}}
     {{- with $candidate -}}
-      {{- $card := . -}}
-      {{- if ne .MediaType.SubType "gif" -}}
-        {{- $width := cond (gt .Width 1200) 1200 .Width -}}
-        {{- $card = .Resize (printf "%dx webp" $width) -}}
+      {{- $card := partial "_funcs/auto-orient-image.html" . -}}
+      {{- $isGif := eq $card.MediaType.SubType "gif" -}}
+      {{- $isWebp := eq $card.MediaType.SubType "webp" -}}
+      {{- if and $isWebp (le $card.Width 1200) -}}
+        {{- $card = $card | fingerprint -}}
+      {{- else if not $isGif -}}
+        {{- $width := cond (gt $card.Width 1200) 1200 $card.Width -}}
+        {{- $card = $card.Resize (printf "%dx webp" $width) -}}
+      {{- else -}}
+        {{- $card = $card | fingerprint -}}
       {{- end -}}
       {{- $images = $images | append $card.Permalink -}}
     {{- end -}}

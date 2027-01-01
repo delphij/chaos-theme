@@ -1,0 +1,20 @@
+{{- /*
+Applies EXIF auto-orientation to a raster image resource when its metadata
+declares a non-default orientation (2..8). Skips GIF, PNG, WebP, and SVG.
+
+@context {resource} img The image resource.
+@return {resource} Oriented image resource (or the original unchanged).
+@example: {{ $img = partial "_funcs/auto-orient-image.html" $img }}
+*/ -}}
+{{- $img := . -}}
+{{- $sub := $img.MediaType.SubType -}}
+{{- if and (ne $sub "gif") (ne $sub "png") (ne $sub "webp") (ne $sub "svg") -}}
+  {{- with $img.Meta -}}
+    {{- with .Orientation -}}
+      {{- if and (gt (int .) 1) (le (int .) 8) -}}
+        {{- $img = $img.Filter images.AutoOrient -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $img -}}

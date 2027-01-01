@@ -18,21 +18,36 @@ published.
 */ -}}
 {{- $dest := strings.TrimSuffix "#raw" .Destination -}}
 {{- $alt := .PlainText -}}
+{{- $hasCaption := and .IsBlock (ne .Title "") -}}
 {{- $isRemote := or (hasPrefix $dest "//") (findRE `^[A-Za-z][A-Za-z0-9+.-]*:` $dest) -}}
 {{- $src := .Page.Resources.GetMatch ($dest | safeURL) -}}
+{{- $inner := "" -}}
 
 {{- if $isRemote -}}
-  <img src="{{ $dest }}" alt="{{ $alt }}">
+  {{- $inner = printf `<img src="%s" alt="%s">` (htmlEscape $dest) (htmlEscape $alt) -}}
 {{- else if $src -}}
   {{- if eq $src.MediaType.SubType "svg" -}}
     {{- $svg := $src | fingerprint -}}
-  <a href="{{ $svg.Permalink }}"><img src="{{ $svg.Permalink }}" alt="{{ $alt }}"></a>
+    {{- $inner = printf `<a href="%s"><img src="%s" alt="%s"></a>` (htmlEscape $svg.Permalink) (htmlEscape $svg.Permalink) (htmlEscape $alt) -}}
   {{- else -}}
-    {{- $width := cond (le $src.Width 1232) $src.Width 1232 -}}
-    {{- $format := cond (eq $src.MediaType.SubType "gif") "" "webp" -}}
-    {{- $img := $src.Resize (printf "%dx %s" $width $format) -}}
-  <a href="{{ $img.Permalink }}"><img src="{{ $img.Permalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt="{{ $alt }}"></a>
+    {{- $isGif := eq $src.MediaType.SubType "gif" -}}
+    {{- $isWebp := eq $src.MediaType.SubType "webp" -}}
+    {{- $src = partial "_funcs/auto-orient-image.html" $src -}}
+    {{- $img := $src -}}
+    {{- if and $isWebp (le $src.Width 1232) -}}
+      {{- $img = $src | fingerprint -}}
+    {{- else -}}
+      {{- $width := cond (le $src.Width 1232) $src.Width 1232 -}}
+      {{- $format := cond $isGif "" "webp" -}}
+      {{- $img = $src.Resize (printf "%dx %s" $width $format) -}}
+    {{- end -}}
+    {{- $inner = printf `<a href="%s"><img src="%s" width="%d" height="%d" alt="%s"></a>` (htmlEscape $img.Permalink) (htmlEscape $img.Permalink) $img.Width $img.Height (htmlEscape $alt) -}}
   {{- end -}}
 {{- else if $dest -}}
-  <img src="{{ strings.TrimPrefix "/" $dest | absURL }}" alt="{{ $alt }}">
+  {{- $inner = printf `<img src="%s" alt="%s">` (htmlEscape (strings.TrimPrefix "/" $dest | absURL)) (htmlEscape $alt) -}}
+{{- end -}}
+{{- if $inner -}}
+  {{- if $hasCaption -}}<figure>{{- else if .IsBlock -}}<p>{{- end -}}
+  {{- $inner | safeHTML -}}
+  {{- if $hasCaption -}}<figcaption>{{ .Title }}</figcaption></figure>{{- else if .IsBlock -}}</p>{{- end -}}
 {{- end -}}
