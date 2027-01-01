@@ -633,18 +633,23 @@
     }
   }
 
-  /* Consecutive lightbox images in a plain paragraph (e.g. film-strip frames
-     or side-by-side pairs without explicit {.cols}): arrange in a 2-column
-     storyboard grid on desktop and print so adjacent frames compare cleanly
-     without zero-gap seam collision, and stack 1-column with a gap on mobile. */
+  /* Consecutive lightbox images in a plain paragraph (e.g. photo strips
+     without explicit {.cols}): lay out as justified equal-height rows using
+     each image's build-time --ar (width/height), so mixed portrait/landscape
+     pairs share exact row height with zero bottom void, trailing lone
+     portraits cap their height cleanly, and mobile stacks full-width. */
   p:not(.cols):has(> a[data-lightbox] + a[data-lightbox], > a[data-lightbox] + br + a[data-lightbox]) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.5rem;
-    align-items: start;
+    align-items: flex-start;
 
     > a[data-lightbox] {
       display: block;
+      flex: var(--ar, 1.5) 1 calc(var(--ar, 1.5) * var(--gallery-row-h, 12rem));
+      min-width: 0;
+      max-width: calc(var(--ar, 1.5) * 37rem);
       margin: 0;
     }
 
@@ -658,8 +663,19 @@
       height: auto;
     }
 
+    @media print {
+      --gallery-row-h: 10rem;
+
+      > a[data-lightbox] {
+        break-inside: avoid;
+      }
+    }
+
     @media screen and (max-width: 768px) {
-      grid-template-columns: minmax(0, 1fr);
+      > a[data-lightbox] {
+        flex: 1 1 100%;
+        max-width: 100%;
+      }
     }
   }
 

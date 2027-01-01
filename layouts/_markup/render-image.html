@@ -15,7 +15,7 @@ When wrapStandAloneImageWithinParagraph = false marks a standalone image as
 .IsBlock and a Markdown title is provided, the image renders inside a semantic
 <figure> with <figcaption>. Standalone untitled images stay wrapped in <p> to
 preserve prose rhythm, while multi-image paragraphs remain bare inside their
-enclosing <p> so the 2-column grid CSS continues to match.
+enclosing <p> so the justified Flexbox gallery CSS continues to match.
 
 Breakpoints follow the article column (max 1280px, ~1232px of it content):
 360 small phones, 640 large phones, 960 tablets, 1232 the full column.
@@ -35,6 +35,7 @@ A remote URL, data URI or static file is rendered as given.
 {{- $imgSrc := "" -}}
 {{- $href := "" -}}
 {{- $extraAttrs := "" -}}
+{{- $arAttr := "" -}}
 {{- if findRE `^([A-Za-z][A-Za-z0-9+.-]*:|//)` $cleanDest -}}
   {{- $imgSrc = $cleanDest -}}
   {{- if not (hasPrefix $cleanDest "data:") -}}
@@ -74,6 +75,9 @@ A remote URL, data URI or static file is rendered as given.
       {{- end -}}
     {{- end -}}
     {{- $dimAttr := cond $hasDims (printf ` width="%s" height="%s"` $w $h) "" -}}
+    {{- if $hasDims -}}
+      {{- $arAttr = printf ` style="--ar:%.4f"` (div (float $w) (float $h)) -}}
+    {{- end -}}
     {{- $svgRes := $src -}}
     {{- if $svgAdapt -}}
       {{- if and $hasDims (not (findRE `viewBox=` $svg)) -}}
@@ -151,6 +155,9 @@ A remote URL, data URI or static file is rendered as given.
     {{- $sizes = $sizes | append (printf "%dpx" (cond (lt $src.Width 1232) $src.Width 1232)) -}}
     {{- $imgSrc = $full.RelPermalink -}}
     {{- $href = $full.RelPermalink -}}
+    {{- if gt $src.Height 0 -}}
+      {{- $arAttr = printf ` style="--ar:%.4f"` (div (float $src.Width) (float $src.Height)) -}}
+    {{- end -}}
     {{- $extraAttrs = printf ` srcset="%s" sizes="%s" width="%d" height="%d"` (delimit $srcset ", ") (delimit $sizes ", ") $src.Width $src.Height -}}
   {{- end -}}
 {{- else if $cleanDest -}}
@@ -159,7 +166,7 @@ A remote URL, data URI or static file is rendered as given.
 {{- end -}}
 {{- if $imgSrc -}}
   {{- if $hasCaption -}}<figure>{{- else if .IsBlock -}}<p>{{- end -}}
-  {{- if $href -}}<a href="{{ $href }}" data-lightbox="true">{{- end -}}
+  {{- if $href -}}<a href="{{ $href }}" data-lightbox="true"{{ $arAttr | safeHTMLAttr }}>{{- end -}}
   <img src="{{ $imgSrc | safeURL }}"{{ $extraAttrs | safeHTMLAttr }} alt="{{ $alt }}"{{ $titleAttr | safeHTMLAttr }} loading="lazy" decoding="async">
   {{- if $href -}}</a>{{- end -}}
   {{- if $hasCaption -}}<figcaption>{{ .Title }}</figcaption></figure>{{- else if .IsBlock -}}</p>{{- end -}}
