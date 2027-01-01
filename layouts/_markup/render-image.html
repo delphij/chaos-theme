@@ -5,8 +5,7 @@ A page resource becomes a responsive WebP <img> (GIF stays GIF, as resizing
 would flatten its animation): 1x and 2x derivatives of each breakpoint the
 source is wide enough for, plus a full-width one when the source is wider
 still. WebP sources pass through fingerprinted at full resolution with zero
-double-encoding; PNG sources stay lossless PNG for lightbox zoom; photos over
-32.5 MP are fitted to 8192x8192 to avoid libwebp OOM on huge panoramas. Non-GIF
+double-encoding; PNG sources stay lossless PNG for lightbox zoom. Non-GIF
 non-PNG non-WebP raster sources are auto-oriented from EXIF metadata before
 resizing. The untouched source file is never referenced for JPEG/PNG inputs
 (compatible with build.publishResources = false).
@@ -142,8 +141,7 @@ A remote URL, data URI or static file is rendered as given.
     {{- /* Full-resolution derivative for lightbox zoom and direct download:
            keep GIF untouched (preserves animation), WebP fingerprinted
            (avoids double lossy encoding), PNG lossless (avoids 4:2:0 chroma
-           blur on screenshots/diagrams), huge panoramas (>32.5 MP) capped at
-           8192x8192 to avoid libwebp OOM, and other photos at WebP q90. */ -}}
+           blur on screenshots/diagrams), and other photos at WebP q90. */ -}}
     {{- $full := $src -}}
     {{- if $isPng -}}
       {{- $full = $src.Resize (printf "%dx png" $src.Width) -}}
@@ -151,8 +149,6 @@ A remote URL, data URI or static file is rendered as given.
       {{- $full = $src | fingerprint -}}
     {{- else if $isWebp -}}
       {{- $full = $src | fingerprint -}}
-    {{- else if gt (mul $src.Width $src.Height) 32500000 -}}
-      {{- $full = $src.Fit "8192x8192 webp q90 photo" -}}
     {{- else -}}
       {{- $full = $src.Resize (printf "%dx webp q90 photo" $src.Width) -}}
     {{- end -}}
