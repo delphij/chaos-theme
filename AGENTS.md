@@ -225,7 +225,7 @@ The two added for this theme's own correctness:
   that no longer parses as XML, a menu whose active entry is not the page's
   own, a search result linking a page that was not published, published static
   data API payloads (`/_data/v<N>/*.json`) conforming to
-  `assets/chaos_api.json`, `unparsed-strong` / `nested-strong` / `unparsed-math` prose delimiter
+  `assets/chaos_api.json`, `unparsed-strong` / `nested-strong` / `unparsed-math` / `unparsed-link` prose delimiter
   checks, `display-math-width` overflow checks, `vertical-invariants` /
   `vertical-html`, `css-a11y-invariants` (`[hidden]` vs `display`, sidebar
   scroller overflow/hanging-punctuation, and `sr-only` live-region attributes),

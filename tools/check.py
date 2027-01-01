@@ -476,6 +476,12 @@ _BLOCK_TAGS = {'p', 'li', 'td', 'th', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
 _STAR_RE = re.compile(r'(?<!\*)\*\*(?!\*)')
 _DOLLAR_RE = re.compile(r'(?<!\$)\$\$(?!\$)')
 _LATEX_RE = re.compile(r'\\(?:begin|end)\{[A-Za-z*]+\}|\\[()]')
+_LINK_LEAK_RE = re.compile(
+    r'!\[[^\]\n]{0,200}\]\([^\s)\n]'
+    r'|\[[^\]\n]{1,200}\]\((?:https?://|mailto:|/|#|\.\.?/'
+    r'|[^\s()"\n]+\.(?:webp|png|jpe?g|gif|svg|pdf|html?|md|mp4|webm)\b)',
+    re.I,
+)
 
 
 def _match_snippet(text, m):
@@ -485,12 +491,14 @@ def _match_snippet(text, m):
 
 class _ProseLeakParser(HTMLParser):
     """Single-pass HTML prose scanner for unparsed `**`, nested `<strong>`,
-    and unparsed math delimiters / LaTeX environments."""
+    unparsed math delimiters / LaTeX environments, and unparsed Markdown
+    links or images."""
 
-    def __init__(self, check_strong=True, check_math=True):
+    def __init__(self, check_strong=True, check_math=True, check_link=True):
         super().__init__(convert_charrefs=True)
         self.check_strong = check_strong
         self.check_math = check_math
+        self.check_link = check_link
         self.skip_depth = 0
         self.skip_stack = []
         self.blocks = []
@@ -499,6 +507,7 @@ class _ProseLeakParser(HTMLParser):
         self.nested_hits = []
         self.dollar_hits = []
         self.latex_hits = []
+        self.link_hits = []
 
     def handle_starttag(self, tag, attrs):
         classes = set((dict(attrs).get('class') or '').split())
@@ -506,15 +515,15 @@ class _ProseLeakParser(HTMLParser):
         self.skip_stack.append(is_skip)
         if is_skip:
             self.skip_depth += 1
-        elif self.skip_depth == 0 and self.check_strong:
+        elif self.skip_depth == 0 and (self.check_strong or self.check_link):
             if tag in _BLOCK_TAGS:
                 self.blocks.append([])
             elif tag == 'br':
                 if self.blocks:
                     self.blocks[-1].append('\n')
-                if self.strong_stack:
+                if self.check_strong and self.strong_stack:
                     self.strong_stack[-1][0].append('\n')
-            if tag == 'strong':
+            if self.check_strong and tag == 'strong':
                 if self.strong_stack:
                     self.strong_stack[-1][1] = True
                 self.strong_stack.append([[], False])
@@ -523,9 +532,9 @@ class _ProseLeakParser(HTMLParser):
         if self.skip_stack and self.skip_stack.pop():
             self.skip_depth = max(0, self.skip_depth - 1)
             return
-        if self.skip_depth != 0 or not self.check_strong:
+        if self.skip_depth != 0 or not (self.check_strong or self.check_link):
             return
-        if tag == 'strong' and self.strong_stack:
+        if self.check_strong and tag == 'strong' and self.strong_stack:
             chunks, has_nested = self.strong_stack.pop()
             text = ''.join(chunks)
             if self.strong_stack:
@@ -538,17 +547,21 @@ class _ProseLeakParser(HTMLParser):
                     self.star_hits.append((1, _match_snippet(text, matches[0])))
         if tag in _BLOCK_TAGS and self.blocks:
             text = ''.join(self.blocks.pop())
-            matches = list(_STAR_RE.finditer(text))
-            if len(matches) >= 2:
-                self.star_hits.append((len(matches), _match_snippet(text, matches[0])))
+            if self.check_strong:
+                matches = list(_STAR_RE.finditer(text))
+                if len(matches) >= 2:
+                    self.star_hits.append((len(matches), _match_snippet(text, matches[0])))
+            if self.check_link:
+                for m in _LINK_LEAK_RE.finditer(text):
+                    self.link_hits.append(_match_snippet(text, m))
 
     def handle_data(self, data):
         if self.skip_depth != 0:
             return
-        if self.check_strong:
+        if self.check_strong or self.check_link:
             if self.blocks:
                 self.blocks[-1].append(data)
-            if self.strong_stack:
+            if self.check_strong and self.strong_stack:
                 self.strong_stack[-1][0].append(data)
         if self.check_math:
             for m in _DOLLAR_RE.finditer(data):
@@ -558,16 +571,17 @@ class _ProseLeakParser(HTMLParser):
 
 
 def _check_prose_leaks_page(f, where, text, public, content):
-    """Per-page check for unparsed `**`, nested `<strong>`, and math leaks."""
+    """Per-page check for unparsed `**`, nested `<strong>`, math, and link leaks."""
     want_strong = '**' in text or '<strong' in text
     want_math = '$$' in text or '\\' in text
-    if not want_strong and not want_math:
-        return None, None, None
-    parser = _ProseLeakParser(check_strong=want_strong, check_math=want_math)
+    want_link = '](' in text
+    if not want_strong and not want_math and not want_link:
+        return None, None, None, None
+    parser = _ProseLeakParser(check_strong=want_strong, check_math=want_math, check_link=want_link)
     parser.feed(text)
 
     raw = None
-    if parser.star_hits or parser.dollar_hits:
+    if parser.star_hits or parser.dollar_hits or parser.link_hits:
         raw = _source_markdown_prose(public, content, f)
 
     nested = f'{where} ({parser.nested_hits[0]!r})' if parser.nested_hits else None
@@ -584,7 +598,13 @@ def _check_prose_leaks_page(f, where, text, public, content):
         if len(parser.dollar_hits) > escaped:
             math_hits = parser.dollar_hits + math_hits
     math_off = f'{where} ({math_hits[0]!r})' if math_hits else None
-    return strong_off, nested, math_off
+
+    link_off = None
+    if parser.link_hits:
+        escaped = len(re.findall(r'\\\]\(', raw)) if raw else 0
+        if len(parser.link_hits) > escaped:
+            link_off = f'{where} ({parser.link_hits[0]!r})'
+    return strong_off, nested, math_off, link_off
 
 
 _LD_RE = re.compile(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', re.S | re.I)
@@ -937,6 +957,7 @@ def _empty_html_stats():
         'nav_checked': 0, 'nav_wrong': [], 'nav_unmarked': [],
         'strong_offenders': [], 'nested_offenders': [],
         'math_offenders': [],
+        'link_offenders': [],
         'ld_pages': 0, 'ld_blocks': 0, 'ld_issues': [],
         'math_total': 0, 'math_wide': [],
         'meta_double_escaped': [],
@@ -959,13 +980,15 @@ def _scan_html_chunk(task):
             out['nav_wrong'].extend(wrong)
             out['nav_unmarked'].extend(unmarked)
 
-        strong_off, nested, math_off = _check_prose_leaks_page(f, where, text, public, content)
+        strong_off, nested, math_off, link_off = _check_prose_leaks_page(f, where, text, public, content)
         if strong_off:
             out['strong_offenders'].append(strong_off)
         if nested:
             out['nested_offenders'].append(nested)
         if math_off:
             out['math_offenders'].append(math_off)
+        if link_off:
+            out['link_offenders'].append(link_off)
 
         has_ld, blocks, issues = _check_schema_jsonld_page(where, text)
         if has_ld:
@@ -1036,6 +1059,13 @@ def check_html_pages(public, content=None, max_em=26.0, jobs=1, progress_mode='a
              f'{"; ".join(totals["math_offenders"][:5])}')
     else:
         notes.append(f'unparsed-math: {total_files} page(s) clean')
+
+    if totals['link_offenders']:
+        fail('unparsed-link',
+             f'{len(totals["link_offenders"])} page(s) have unparsed Markdown links or images in prose: '
+             f'{"; ".join(totals["link_offenders"][:5])}')
+    else:
+        notes.append(f'unparsed-link: {total_files} page(s) clean')
 
     if totals['ld_issues']:
         fail('schema-jsonld', f'{len(totals["ld_issues"])} issue(s) in JSON-LD structured data: {"; ".join(totals["ld_issues"][:5])}')
@@ -1509,6 +1539,7 @@ def main():
         notes.append('sitemap-robots: skipped (no --public)')
         notes.append('unparsed-strong: skipped (no --public)')
         notes.append('unparsed-math: skipped (no --public)')
+        notes.append('unparsed-link: skipped (no --public)')
         notes.append('schema-jsonld: skipped (no --public)')
         notes.append('display-math-width: skipped (no --public)')
         notes.append('meta-double-escape: skipped (no --public)')

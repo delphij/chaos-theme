@@ -273,8 +273,9 @@ python3 themes/chaos/tools/check.py --content content --fix
   `--public`)
 - every published versioned data API file under `/_data/v<N>/` conforms to
   the theme-owned schema contract in `assets/chaos_api.json` (needs `--public`)
-- no unparsed `**` (`unparsed-strong`), nested `<strong>` (`nested-strong`), or
-  math delimiters (`unparsed-math`) in rendered prose, and no KaTeX display
+- no unparsed `**` (`unparsed-strong`), nested `<strong>` (`nested-strong`),
+  math delimiters (`unparsed-math`), or Markdown links/images (`unparsed-link`)
+  in rendered prose, and no KaTeX display
   equations wider than `--max-math-em` (`display-math-width`, needs `--public`)
 - CSS and accessibility invariants (`css-a11y-invariants`), guarding `[hidden]`
   vs `display`, sidebar/TOC scroller overflow and hanging punctuation, and
