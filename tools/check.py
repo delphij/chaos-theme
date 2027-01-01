@@ -404,6 +404,42 @@ def check_search_links(public):
             notes.append(f'search-links: {f.name}, {len(docs)} result(s)')
 
 
+_URL_SOURCE_CACHE = {}
+_FM_URL_RE = re.compile(r'(?m)^url\s*[:=]\s*["\']?([^"\'\r\n]+)["\']?\s*$')
+
+
+def _source_by_frontmatter_url(content, rel_url):
+    """Lazily index Markdown files by explicit front-matter `url:` for custom permalinks."""
+    key = content.resolve()
+    table = _URL_SOURCE_CACHE.get(key)
+    if table is None:
+        table = {}
+        for md in content.rglob('*.md'):
+            try:
+                head = md.read_text(encoding='utf-8', errors='replace')[:2048]
+            except OSError:
+                continue
+            lines = head.splitlines()
+            if not lines:
+                continue
+            delim = lines[0].strip()
+            if delim not in ('---', '+++'):
+                continue
+            fm_lines = []
+            for ln in lines[1:]:
+                if ln.strip() == delim:
+                    break
+                fm_lines.append(ln)
+            m = _FM_URL_RE.search('\n'.join(fm_lines))
+            if not m:
+                continue
+            raw_url = m.group(1).strip().replace('\\"', '"').replace('\\\\', '\\')
+            norm = '/' + raw_url.strip('/') + '/' if raw_url.strip('/') else '/'
+            table[norm] = md
+        _URL_SOURCE_CACHE[key] = table
+    return table.get(rel_url)
+
+
 def _source_markdown_prose(public, content, html_file):
     """Return Markdown source text for `html_file` with code blocks/spans stripped."""
     if not content:
@@ -418,6 +454,11 @@ def _source_markdown_prose(public, content, html_file):
     md_file = base.with_suffix('.md') if parts else None
     if md_file and md_file.is_file():
         candidates.append(md_file)
+    if not candidates and parts:
+        rel_url = '/' + '/'.join(parts) + '/'
+        mapped = _source_by_frontmatter_url(content, rel_url)
+        if mapped and mapped.is_file():
+            candidates.append(mapped)
     chunks = []
     for src in candidates:
         if not src.is_file():
