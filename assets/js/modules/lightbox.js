@@ -10,8 +10,9 @@ import { addLightDismissFallback } from './dialog-dismiss.js';
  * Left-clicking an image opens a native `<dialog>` overlay supporting gallery
  * navigation (prev/next buttons, ArrowLeft/ArrowRight/Home/End, Shift+Arrow
  * and PageUp/PageDown fast stepping, touch swipe when unzoomed, adjacent
- * preloading, and inline video playback with auto-pause on step or close),
- * a uniform-height desktop thumbnail filmstrip for galleries with 5+ items,
+ * preloading, and inline video playback scaled to fit the stage with
+ * reduced-motion-aware autoplay and auto-pause on step or close),
+ * a uniform-height thumbnail filmstrip for galleries with 5+ items,
  * flat panorama Fit Height mode with an interactive minimap,
  * wheel / pinch zoom anchored at the pointer, drag-to-pan when
  * zoomed, double-click zoom toggle, keyboard zoom (+ / - / 0), Esc / backdrop
@@ -24,6 +25,12 @@ export function initLightbox() {
   const MIN_SCALE = 1;
   const MAX_SCALE = 8;
   const MAX_AUTO_UPSCALE = 3;
+  // Mirror render-image.html's build-time rule (and so its corner badge) for
+  // images the build could not measure: aspect ratio >= e and width >= 1000px.
+  const PANO_MIN_RATIO = Math.E;
+  const PANO_MIN_WIDTH = 1000;
+  // Smallest Fit Height gain worth offering as a mode of its own.
+  const PANO_MIN_FIT_GAIN = 1.1;
   const STRIP_MIN_ITEMS = 5;
   const STRIP_PAGE_STEP = 10;
   const THUMB_TALL_RATIO = 1.5;
@@ -178,18 +185,39 @@ export function initLightbox() {
   const stopActiveVideo = () => {
     if (!videoEl) return;
     videoEl.pause();
+    videoEl.muted = false;
     if (videoEl.hasAttribute('src')) {
       videoEl.removeAttribute('src');
       videoEl.load();
     }
+    videoEl.style.maxWidth = '';
+    videoEl.style.maxHeight = '';
+    videoEl.style.width = '';
+    videoEl.style.height = '';
     videoEl.style.transform = '';
     videoEl.hidden = true;
+  };
+
+  const fitVideo = () => {
+    if (!dialog?.open || !isOnVideo()) return;
+    const natW = videoEl.videoWidth;
+    const natH = videoEl.videoHeight;
+    if (!natW || !natH) return;
+    const { availW, availH } = getStageAvailSize();
+    if (availW <= 0 || availH <= 0) return;
+    const fitScale = Math.min(availW / natW, availH / natH);
+    videoEl.style.maxWidth = 'none';
+    videoEl.style.maxHeight = 'none';
+    videoEl.style.width = `${natW * fitScale}px`;
+    videoEl.style.height = `${natH * fitScale}px`;
   };
 
   const refit = () => {
     if (!dialog?.open) return;
     hydrateStripVideos();
-    if (!isOnVideo()) {
+    if (isOnVideo()) {
+      fitVideo();
+    } else {
       computeFitSize();
       applyTransform();
     }
@@ -203,21 +231,36 @@ export function initLightbox() {
     };
   };
 
+  // Fit Height targets the stage as it will be once the filmstrip makes way
+  // for the minimap, and may upscale lower-resolution panoramas like any other
+  // small raster (MAX_AUTO_UPSCALE), so a panorama that carries the badge
+  // always has a Fit Height view to offer.
   const getFitHeightScale = () => {
     if (!dialog?.open || !baseH || !imgEl?.naturalHeight) return 1;
-    const { availH } = getStageAvailSize();
+    const stripH = stripEl && !stripEl.hidden ? stripEl.offsetHeight : 0;
+    const availH = getStageAvailSize().availH + stripH;
     if (availH <= 0) return 1;
-    const targetH = Math.min(availH, imgEl.naturalHeight);
+    const targetH = Math.min(availH, imgEl.naturalHeight * MAX_AUTO_UPSCALE);
     return Math.min(getMaxScale(), Math.max(1, targetH / baseH));
   };
 
-  const isPanoramaView = () => {
-    if (isVector || isPanoDisabled || !baseW || !baseH || !imgEl?.naturalWidth || !imgEl?.naturalHeight) return false;
-    const ratio = imgEl.naturalWidth / imgEl.naturalHeight;
-    return (isPanoMarked || ratio >= Math.E) && getFitHeightScale() >= 1.5;
+  const isPanoramaItem = () => {
+    if (isVector || isPanoDisabled) return false;
+    if (isPanoMarked) return true;
+    const w = imgEl?.naturalWidth || 0;
+    const h = imgEl?.naturalHeight || 0;
+    return h > 0 && w >= PANO_MIN_WIDTH && w / h >= PANO_MIN_RATIO;
   };
 
-  const canPanX = () => Boolean(stage && baseW && baseW * scale > stage.clientWidth + 2);
+  const overflowsX = (w) => Boolean(stage && w > stage.clientWidth + 2);
+
+  const isPanoramaView = () => {
+    if (!baseW || !baseH || !isPanoramaItem()) return false;
+    const fitScale = getFitHeightScale();
+    return fitScale >= PANO_MIN_FIT_GAIN && overflowsX(baseW * fitScale);
+  };
+
+  const canPanX = () => Boolean(baseW) && overflowsX(baseW * scale);
   const canPanY = () => Boolean(stage && baseH && baseH * scale > stage.clientHeight + 2);
 
   const setStripHidden = (hidden) => {
@@ -247,7 +290,7 @@ export function initLightbox() {
     if (panoHintBtn) {
       panoHintBtn.hidden = !(pano && !expanded);
     }
-    const showMap = pano && scale > 1.01 && canPanX();
+    const showMap = isPanoramaItem() && scale > 1.01 && canPanX();
     if (minimapEl && minimapViewport && minimapTrack) {
       if (!showMap && document.activeElement === minimapTrack) {
         (fitHeightBtn && !fitHeightBtn.hidden ? fitHeightBtn : closeBtn)?.focus({ preventScroll: true });
@@ -623,11 +666,20 @@ export function initLightbox() {
 
       const vSrc = getVideoSrc(item);
       videoEl.hidden = false;
+      videoEl.dataset.loadToken = String(token);
       videoEl.src = vSrc;
       if (cap) videoEl.setAttribute('aria-label', cap);
       else videoEl.removeAttribute('aria-label');
       captionEl.textContent = cap;
       openLink.href = vSrc;
+      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        videoEl.play()?.catch((err) => {
+          if (err?.name === 'NotAllowedError' && Number(videoEl.dataset.loadToken) === loadToken && isOnVideo()) {
+            videoEl.muted = true;
+            videoEl.play()?.catch(() => {});
+          }
+        });
+      }
     } else {
       stopActiveVideo();
       imgEl.hidden = false;
@@ -738,6 +790,11 @@ export function initLightbox() {
     videoEl.playsInline = true;
     videoEl.preload = 'metadata';
     videoEl.hidden = true;
+    for (const ev of ['loadedmetadata', 'resize']) {
+      videoEl.addEventListener(ev, () => {
+        if (Number(videoEl.dataset.loadToken) === loadToken) fitVideo();
+      });
+    }
 
     minimapEl = document.createElement('div');
     minimapEl.className = 'image-lightbox-minimap';
@@ -873,7 +930,7 @@ export function initLightbox() {
       if (scale > 1.05) {
         resetZoom();
       } else if (isPanoramaView()) {
-        zoomTo(getFitHeightScale(), x, y);
+        toggleFitHeight(x, y);
       } else {
         zoomTo(2.5, x, y);
       }

@@ -580,11 +580,11 @@
     transition: none;
   }
 
-  /* Uniform-height thumbnail filmstrip for multi-image desktop galleries (>= 5 items).
+  /* Uniform-height thumbnail filmstrip for multi-image galleries (>= 5 items).
      Regular photos scale to match a shared row height while ultra-tall portraits
      and ultra-wide panoramas crop centered inside fixed frames (35mm contact-sheet
-     style); SVGs keep full containment. The filmstrip hides while panning a panorama
-     so the minimap owns the bottom edge without stacking two strips. */
+     style); SVGs keep full containment. Tucks away on short landscape viewports
+     (<= 539px tall) or while panning a panorama so the minimap owns the bottom edge. */
   .image-lightbox-strip {
     --scrollbar-thumb: var(--muted);
     --scrollbar-track: var(--ground);
@@ -605,6 +605,14 @@
 
     &[hidden] {
       display: none;
+    }
+
+    @media (pointer: coarse) {
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
     }
 
     @media (prefers-contrast: more) {
@@ -749,14 +757,15 @@
     }
   }
 
-  @media screen and (max-width: 768px), screen and (max-height: 539px) {
+  @media screen and (max-height: 539px) {
     .image-lightbox-strip {
       display: none;
     }
   }
 
-  /* Mobile / touch lightbox: full-viewport canvas with 44px touch targets;
-     pinch-to-zoom and double-tap replace the desktop +/- step buttons. */
+  /* Mobile / touch lightbox: full-viewport canvas with 44px touch targets and
+     a compact bottom filmstrip in portrait; pinch-to-zoom and double-tap
+     replace the desktop +/- step buttons. */
   @media screen and (max-width: 768px) {
     dialog.image-lightbox {
       width: 100dvw;
@@ -802,6 +811,49 @@
         calc(0.5rem + env(safe-area-inset-right, 0px))
         calc(0.5rem + env(safe-area-inset-bottom, 0px))
         calc(0.5rem + env(safe-area-inset-left, 0px));
+    }
+
+    .image-lightbox-strip {
+      gap: 0.375rem;
+      padding: 0.4rem
+        calc(0.625rem + env(safe-area-inset-right, 0px))
+        calc(0.4rem + env(safe-area-inset-bottom, 0px))
+        calc(0.625rem + env(safe-area-inset-left, 0px));
+    }
+
+    .image-lightbox-thumb {
+      min-width: 2.75rem;
+      height: 3.125rem;
+      padding: 2px;
+
+      &.is-tall .image-lightbox-thumb-clip {
+        width: 2.125rem;
+      }
+
+      &.is-wide .image-lightbox-thumb-clip {
+        width: 5.25rem;
+      }
+    }
+
+    .image-lightbox-thumb-clip {
+      min-width: 2.125rem;
+      height: 2.75rem;
+    }
+
+    .image-lightbox-thumb-img {
+      max-width: 5.25rem;
+    }
+
+    @media screen and (min-height: 540px) {
+      dialog.image-lightbox:has(> .image-lightbox-strip:not([hidden])) {
+        .image-lightbox-stage {
+          padding-bottom: 0.5rem;
+        }
+
+        .image-lightbox-pano-hint {
+          inset-block-end: 0.75rem;
+        }
+      }
     }
 
     .image-lightbox-nav {
