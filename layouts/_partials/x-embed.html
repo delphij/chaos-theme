@@ -16,17 +16,18 @@ with it, has no counterpart here.
 {{- $ctx := .ctx -}}
 {{- $pc := site.Config.Privacy.X -}}
 {{- if not $pc.Disable -}}
-  {{- $id := or ($ctx.Get "id") "" -}}
-  {{- $user := or ($ctx.Get "user") "" -}}
+  {{- $id := strings.TrimSpace (printf "%v" (or ($ctx.Get "id") "")) -}}
+  {{- $user := strings.TrimPrefix "@" (strings.TrimSpace (printf "%v" (or ($ctx.Get "user") ""))) -}}
   {{- if not (and $id $user) -}}
     {{- errorf "The %q shortcode requires two named parameters: user and id. See %s" $ctx.Name $ctx.Position -}}
   {{- end -}}
+  {{- $tweetUrl := printf "https://x.com/%v/status/%v" $user $id -}}
   {{- $content := "" -}}
   {{- $cachedFile := printf "data/x_embeds/%s.html" $id -}}
   {{- if fileExists $cachedFile -}}
     {{- $content = readFile $cachedFile -}}
   {{- else -}}
-    {{- $query := dict "url" (printf "https://x.com/%v/status/%v" $user $id) "dnt" $pc.EnableDNT -}}
+    {{- $query := dict "url" $tweetUrl "dnt" $pc.EnableDNT -}}
     {{- if .simple -}}
       {{- $query = merge $query (dict "omit_script" true) -}}
     {{- end -}}
@@ -36,11 +37,13 @@ with it, has no counterpart here.
       {{- else with .Value -}}
         {{- $content = (. | transform.Unmarshal).html -}}
       {{- else -}}
-        {{- warnidf "shortcode-x-getremote" "The %q shortcode was unable to retrieve the remote data. See %s" $ctx.Name $ctx.Position -}}
+        {{- warnidf "shortcode-x-getremote" "The %q shortcode received an empty oEmbed response. See %s" $ctx.Name $ctx.Position -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- with $content -}}
-    {{- partial "x-card.html" (dict "id" $id "user" $user "content" (. | safeHTML)) -}}
+  {{- if not $content -}}
+    {{- $safeUrl := $tweetUrl | htmlEscape -}}
+    {{- $content = printf `<p><a href="%s" target="_blank" rel="noopener noreferrer">%s</a></p>` $safeUrl $safeUrl -}}
   {{- end -}}
+  {{- partial "x-card.html" (dict "id" $id "user" $user "content" ($content | safeHTML)) -}}
 {{- end -}}

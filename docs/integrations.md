@@ -343,7 +343,7 @@ python3 themes/chaos/tools/fetch_x_embed.py --batch tweets.txt
 python3 themes/chaos/tools/fetch_x_embed.py --refresh 1234567890
 ```
 
-Cached files are stored in `data/x_embeds/` and automatically used by the shortcode when available. The tool sanitizes HTML by removing:
+Cached files are stored in `data/x_embeds/` and automatically used by the shortcode when available. When no cached file exists and live oEmbed retrieval fails (such as during offline builds), the `x` / `x_simple` shortcode logs a warning and renders a direct link to the X post inside the card rather than empty output. The tool sanitizes HTML by removing:
 - All `<script>` tags (no tracking, no external dependencies)
 - Event handlers (`onclick`, `onload`, etc.)
 - Iframes and embeds (marked as comments for review)
