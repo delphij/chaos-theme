@@ -21,15 +21,15 @@ def integrate_lorenz(steps=3600, dt=0.006, sigma=10.0, rho=28.0, beta=8.0 / 3.0)
     x, y, z = 0.1, 0.0, 0.0
     # Warm-up onto the attractor
     for _ in range(1200):
-        x, y, z = _rk4_step(x, y, z, dt, sigma, rho, beta)
+        x, y, z = rk4_step(x, y, z, dt, sigma, rho, beta)
     pts = []
     for _ in range(steps):
-        x, y, z = _rk4_step(x, y, z, dt, sigma, rho, beta)
+        x, y, z = rk4_step(x, y, z, dt, sigma, rho, beta)
         pts.append((x, y, z))
     return pts
 
 
-def _rk4_step(x, y, z, dt, s, r, b):
+def rk4_step(x, y, z, dt, s, r, b):
     def f(px, py, pz):
         return (s * (py - px), px * (r - pz) - py, px * py - b * pz)
 
@@ -224,7 +224,7 @@ def generate_icons(static_dir):
 
 def main():
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    theme_root = os.path.dirname(script_dir)
+    theme_root = os.path.dirname(os.path.dirname(script_dir))
     static_dir = os.path.join(theme_root, "exampleSite", "static")
     images_dir = os.path.join(static_dir, "images")
     os.makedirs(images_dir, exist_ok=True)

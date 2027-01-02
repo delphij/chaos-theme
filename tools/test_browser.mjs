@@ -162,8 +162,34 @@ function startStaticServer(rootDir, port = 0) {
           return;
         }
         const ext = extname(filePath).toLowerCase();
+        const contentType = MIME[ext] || 'application/octet-stream';
+        const { size } = statSync(filePath);
+        const range = req.headers.range;
+        if (range) {
+          const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+          if (m && (m[1] !== '' || m[2] !== '')) {
+            const start = m[1] === '' ? Math.max(0, size - Number(m[2])) : Number(m[1]);
+            const end = m[2] === '' ? size - 1 : Math.min(size - 1, Number(m[2]));
+            if (start <= end && start < size) {
+              resp.writeHead(206, {
+                'Content-Type': contentType,
+                'Content-Range': `bytes ${start}-${end}/${size}`,
+                'Content-Length': String(end - start + 1),
+                'Accept-Ranges': 'bytes',
+                'Cache-Control': 'no-cache',
+              });
+              createReadStream(filePath, { start, end }).pipe(resp);
+              return;
+            }
+          }
+          resp.writeHead(416, { 'Content-Range': `bytes */${size}` });
+          resp.end();
+          return;
+        }
         resp.writeHead(200, {
-          'Content-Type': MIME[ext] || 'application/octet-stream',
+          'Content-Type': contentType,
+          'Content-Length': String(size),
+          'Accept-Ranges': 'bytes',
           'Cache-Control': 'no-cache',
         });
         createReadStream(filePath).pipe(resp);
@@ -1123,7 +1149,11 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
     // 5. Vertical mirroring (prefers right / block-start and clears painted <rt>)
     const vRuby = findRubyByText('春', (r) => Boolean(r.closest('.vertical')) && Boolean(r.querySelector('rt')));
     if (!vRuby) return { found: true, missing: 'vRuby' };
-    vRuby.scrollIntoView({ block: 'center', behavior: 'instant' });
+    // Scroll vertically via window.scrollBy: in WebKit, scrollIntoView({ block: 'center' })
+    // on a vertical-rl element aligns the horizontal block axis and can leave it at the
+    // very bottom edge of the viewport.
+    const vPre = vRuby.getBoundingClientRect();
+    window.scrollBy({ top: vPre.top - window.innerHeight / 2, behavior: 'instant' });
     await wait(120);
     vRuby.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
     await wait(450);
@@ -1481,24 +1511,23 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
     JSON.stringify({ ...lbRes, errs: driver.errors })
   );
 
-  // 8a. Lightbox video integration (inline <video> joins chronological gallery + filmstrip)
+  // 8a. Lightbox video integration: the specimen's real page-bundle clip
+  // (tools/misc/generate_lorenz_clip.py) joins the gallery and filmstrip in
+  // article order, after every image.
   driver.clearErrors();
   await driver.navigate(`${origin}/posts/specimen/`);
   const lbVidRes = await driver.evalJSON(`
     const firstImgLink = document.querySelector('article.post a[data-lightbox="true"]');
-    if (!firstImgLink) return { found: false };
-    const anchor = firstImgLink.closest('figure, p') || firstImgLink;
-    const fig = document.createElement('figure');
-    fig.id = 'test-lb-vid-fig';
-    const vid = document.createElement('video');
-    vid.controls = true;
-    vid.playsInline = true;
-    vid.preload = 'metadata';
-    vid.src = '/media/test-clip.mp4';
-    const fc = document.createElement('figcaption');
-    fc.textContent = 'Test video caption';
-    fig.append(vid, fc);
-    anchor.after(fig);
+    const vid = document.querySelector('article.post video[controls]');
+    if (!firstImgLink || !vid) return { found: false };
+    const vp = vid.nextElementSibling;
+    const placeholderOk = Boolean(
+      vp?.matches('a.video-print[data-print-text]') &&
+      vp.textContent === '' &&
+      getComputedStyle(vp).display === 'none' &&
+      vp.href === new URL(vid.getAttribute('src'), location.href).href
+    );
+    const figcaption = vid.closest('figure')?.querySelector('figcaption')?.textContent || '';
 
     firstImgLink.scrollIntoView({ block: 'center', behavior: 'instant' });
     firstImgLink.click();
@@ -1507,12 +1536,13 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
     const dlg = document.querySelector('dialog.image-lightbox');
     const strip = dlg?.querySelector('.image-lightbox-strip');
     const thumbs = Array.from(strip?.querySelectorAll('.image-lightbox-thumb') || []);
-    const thumbIsVideo = Boolean(thumbs[1]?.classList.contains('is-video') && thumbs[1]?.querySelector('.image-lightbox-thumb-play'));
-    const thumbHydrated = Boolean(thumbs[1]?.querySelector('video')?.src.includes('#t=0.001'));
+    const lastThumb = thumbs[thumbs.length - 1];
+    const thumbIsVideo = Boolean(lastThumb?.classList.contains('is-video') && lastThumb.querySelector('.image-lightbox-thumb-play'));
+    const thumbHydrated = Boolean(lastThumb?.querySelector('video')?.src.includes('#t=0.001'));
 
     const zoomBtn = dlg?.querySelector('.image-lightbox-zoom');
     zoomBtn?.focus();
-    dlg?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    dlg?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
     await new Promise((r) => setTimeout(r, 100));
 
     const closeBtn = dlg?.querySelector('.image-lightbox-actions button:last-child');
@@ -1530,7 +1560,23 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
       stepBtns.every((b) => b.hidden && getComputedStyle(b).display === 'none')
     );
 
-    dlg?.querySelector('.image-lightbox-next')?.click();
+    for (let i = 0; i < 30 && !(lbVid?.readyState >= 1 && lbVid.videoWidth > 0); i++) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    await new Promise((r) => setTimeout(r, 80));
+    const stageEl = dlg?.querySelector('.image-lightbox-stage');
+    const stageCS = stageEl ? getComputedStyle(stageEl) : null;
+    const availW = stageEl ? stageEl.clientWidth - parseFloat(stageCS.paddingLeft) - parseFloat(stageCS.paddingRight) : 0;
+    const availH = stageEl ? stageEl.clientHeight - parseFloat(stageCS.paddingTop) - parseFloat(stageCS.paddingBottom) : 0;
+    const vRect = lbVid?.getBoundingClientRect();
+    const videoScaledToStage = Boolean(
+      vRect && lbVid.videoWidth > 0 &&
+      vRect.width > lbVid.videoWidth &&
+      (Math.abs(vRect.width - availW) <= 2 || Math.abs(vRect.height - availH) <= 2)
+    );
+    const videoAutoPlayed = Boolean(lbVid && (!lbVid.paused || lbVid.currentTime > 0));
+
+    dlg?.querySelector('.image-lightbox-prev')?.click();
     await new Promise((r) => setTimeout(r, 100));
 
     const afterStepVidHidden = Boolean(lbVid && lbVid.hidden && !lbVid.hasAttribute('src'));
@@ -1539,40 +1585,95 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
 
     closeBtn?.click();
     await new Promise((r) => setTimeout(r, 120));
-    fig.remove();
 
     return {
       found: true,
+      placeholderOk,
       thumbIsVideo,
       thumbHydrated,
       focusRescued,
       onVideoVisible,
       onVideoImgHidden,
       onVideoZoomHidden,
-      captionOk: caption === 'Test video caption',
-      hrefOk: openHref.endsWith('/media/test-clip.mp4'),
+      videoScaledToStage,
+      videoAutoPlayed,
+      captionOk: caption !== '' && caption === figcaption,
+      hrefOk: openHref === new URL(vid.getAttribute('src'), location.href).href,
       afterStepVidHidden,
       afterStepImgVisible,
       afterStepZoomVisible,
     };
   `);
+  let vidPrintOk = true;
+  if (driver.name === 'chrome') {
+    await driver.setMedia({ media: 'print' });
+    const vpRes = await driver.evalJSON(`
+      window.dispatchEvent(new Event('beforeprint'));
+      const vid = document.querySelector('article.post video[controls]');
+      const vp = vid?.nextElementSibling;
+      const hasNoteSup = Boolean(vp?.nextElementSibling?.classList.contains('print-note-ref'));
+      const label = vp ? getComputedStyle(vp, '::before').content : '';
+      const ok = Boolean(
+        vid && getComputedStyle(vid).display === 'none' &&
+        vp && getComputedStyle(vp).display === 'block' &&
+        label.includes('洛伦兹') &&
+        !hasNoteSup
+      );
+      window.dispatchEvent(new Event('afterprint'));
+      return ok;
+    `);
+    vidPrintOk = Boolean(vpRes);
+    await driver.setMedia({ media: '' });
+  }
   record(
     'feature:lightbox-video',
     lbVidRes.found &&
+      lbVidRes.placeholderOk &&
       lbVidRes.thumbIsVideo &&
       lbVidRes.thumbHydrated &&
       lbVidRes.focusRescued &&
       lbVidRes.onVideoVisible &&
       lbVidRes.onVideoImgHidden &&
       lbVidRes.onVideoZoomHidden &&
+      lbVidRes.videoScaledToStage &&
+      lbVidRes.videoAutoPlayed &&
       lbVidRes.captionOk &&
       lbVidRes.hrefOk &&
       lbVidRes.afterStepVidHidden &&
       lbVidRes.afterStepImgVisible &&
       lbVidRes.afterStepZoomVisible &&
+      vidPrintOk &&
       driver.errors.length === 0,
-    JSON.stringify({ ...lbVidRes, errs: driver.errors })
+    JSON.stringify({ ...lbVidRes, vidPrintOk, errs: driver.errors })
   );
+
+  // 8a'. Print-only text inside article content (YouTube card) stays out of
+  // the page text and meta description, and is drawn only in print.
+  if (driver.name === 'chrome') {
+    driver.clearErrors();
+    await driver.navigate(`${origin}/posts/external-embeds/`);
+    const ytScreen = await driver.evalJSON(`
+      const card = document.querySelector('.youtube-print');
+      const desc = document.querySelector('meta[name="description"]')?.content || '';
+      return {
+        found: Boolean(card),
+        noText: Boolean(card) && card.textContent.trim() === '',
+        descClean: !desc.includes('youtu.be'),
+      };
+    `);
+    await driver.setMedia({ media: 'print' });
+    const ytPrint = await driver.evalJSON(`
+      const spans = Array.from(document.querySelectorAll('.youtube-print [data-print-text]'));
+      const drawn = spans.map((el) => getComputedStyle(el, '::before').content);
+      return drawn.length === 2 && drawn[1].includes('youtu.be');
+    `);
+    await driver.setMedia({ media: '' });
+    record(
+      'feature:print-generated-text',
+      ytScreen.found && ytScreen.noText && ytScreen.descClean && ytPrint && driver.errors.length === 0,
+      JSON.stringify({ ...ytScreen, ytPrint, errs: driver.errors })
+    );
+  }
 
   // 8b. Lightbox flat panorama mode (e ratio + 1000px threshold), #nopano guard, Fit Height, pan, minimap, justified gallery
   driver.clearErrors();
@@ -1685,6 +1786,50 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
     await wait(150);
     pano.dataset.panorama = 'true';
 
+    // 6b. Badge and viewer agree for panoramas the build measured: a marked
+    // 1558x504 panorama (as badged) gets Fit Height + minimap on desktop, while
+    // an unmarked 900x300 image (ratio >= e but under 1000px, so unbadged) does not.
+    const addSynthetic = (w, h, marked) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const url = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = url;
+      link.dataset.lightbox = 'true';
+      if (marked) link.dataset.panorama = 'true';
+      const img = document.createElement('img');
+      img.src = url;
+      img.width = w;
+      img.height = h;
+      link.append(img);
+      pano.closest('figure')?.after(link);
+      return link;
+    };
+    const medLink = addSynthetic(1558, 504, true);
+    medLink.click();
+    await wait(150);
+    await waitForImg(dlg);
+    const medBtnVisible = Boolean(panoBtn && !panoBtn.hidden);
+    const medHintVisible = Boolean(panoHint && !panoHint.hidden);
+    panoHint?.click();
+    await wait(100);
+    const medFitZoomed = Boolean(stage?.classList.contains('is-zoomed'));
+    const medFitMapVisible = Boolean(minimap && !minimap.hidden);
+    const medFitStripHidden = Boolean(strip?.hidden);
+    dlg?.querySelector('.image-lightbox-actions button:last-child')?.click();
+    await wait(150);
+    medLink.remove();
+
+    const smallLink = addSynthetic(900, 300, false);
+    smallLink.click();
+    await wait(150);
+    await waitForImg(dlg);
+    const smallBtnHidden = Boolean(panoBtn?.hidden && panoHint?.hidden);
+    dlg?.querySelector('.image-lightbox-actions button:last-child')?.click();
+    await wait(150);
+    smallLink.remove();
+
     return {
       ok: true,
       gridDisplay,
@@ -1719,10 +1864,16 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
       resetStripVisible,
       noPanoBtnHidden,
       noPanoHintHidden,
+      medBtnVisible,
+      medHintVisible,
+      medFitZoomed,
+      medFitMapVisible,
+      medFitStripHidden,
+      smallBtnHidden,
       closed: !dlg?.open,
     };
   `);
-  // 7. Mobile viewport (390x844) panorama flow
+  // 7. Mobile viewport (390x844 portrait + 844x390 landscape) filmstrip & panorama flow
   await driver.setViewport(390, 844);
   const mobilePanoRes = await driver.evalJSON(`
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1742,18 +1893,54 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
     const panoBtn = dlg?.querySelector('.image-lightbox-pano-btn');
     const minimap = dlg?.querySelector('.image-lightbox-minimap');
     const stage = dlg?.querySelector('.image-lightbox-stage');
+    const strip = dlg?.querySelector('.image-lightbox-strip');
+    const thumbs = Array.from(strip?.querySelectorAll('.image-lightbox-thumb') || []);
+    const portraitStripVisible = Boolean(strip && !strip.hidden && getComputedStyle(strip).display !== 'none');
+    const thumbTouchTargetsOk = thumbs.length >= 5 && thumbs.every((b) => {
+      const r = b.getBoundingClientRect();
+      return r.width >= 43.5 && r.height >= 43.5;
+    });
     const initHintVisible = Boolean(hint && !hint.hidden);
     hint?.click();
     await wait(100);
     const zoomed = Boolean(stage?.classList.contains('is-zoomed'));
     const mapVisible = Boolean(minimap && !minimap.hidden);
+    const stripHiddenInPano = Boolean(strip?.hidden);
     const hintHidden = Boolean(hint?.hidden);
     panoBtn?.click();
     await wait(100);
-    const resetOk = !stage?.classList.contains('is-zoomed') && Boolean(hint && !hint.hidden);
+    const resetOk = !stage?.classList.contains('is-zoomed') &&
+      Boolean(hint && !hint.hidden) &&
+      Boolean(strip && !strip.hidden && getComputedStyle(strip).display !== 'none');
     dlg?.querySelector('.image-lightbox-actions button:last-child')?.click();
     await wait(150);
-    return { ok: true, initHintVisible, zoomed, mapVisible, hintHidden, resetOk, closed: !dlg?.open };
+    return {
+      ok: true,
+      portraitStripVisible,
+      thumbTouchTargetsOk,
+      initHintVisible,
+      zoomed,
+      mapVisible,
+      stripHiddenInPano,
+      hintHidden,
+      resetOk,
+      closed: !dlg?.open,
+    };
+  `);
+  await driver.setViewport(844, 390);
+  const landscapeStripHidden = await driver.evalJSON(`
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const a = document.querySelector('a[data-lightbox="true"]');
+    if (!a) return false;
+    a.scrollIntoView({ block: 'center', behavior: 'instant' });
+    a.click();
+    await wait(150);
+    const dlg = document.querySelector('dialog.image-lightbox');
+    const strip = dlg?.querySelector('.image-lightbox-strip');
+    const hiddenByMedia = Boolean(strip && getComputedStyle(strip).display === 'none');
+    dlg?.querySelector('.image-lightbox-actions button:last-child')?.click();
+    await wait(150);
+    return hiddenByMedia;
   `);
   await driver.setViewport(1440, 900);
   record(
@@ -1792,16 +1979,26 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
       panoRes.resetStripVisible &&
       panoRes.noPanoBtnHidden &&
       panoRes.noPanoHintHidden &&
+      panoRes.medBtnVisible &&
+      panoRes.medHintVisible &&
+      panoRes.medFitZoomed &&
+      panoRes.medFitMapVisible &&
+      panoRes.medFitStripHidden &&
+      panoRes.smallBtnHidden &&
       panoRes.closed &&
       mobilePanoRes.ok &&
+      mobilePanoRes.portraitStripVisible &&
+      mobilePanoRes.thumbTouchTargetsOk &&
       mobilePanoRes.initHintVisible &&
       mobilePanoRes.zoomed &&
       mobilePanoRes.mapVisible &&
+      mobilePanoRes.stripHiddenInPano &&
       mobilePanoRes.hintHidden &&
       mobilePanoRes.resetOk &&
       mobilePanoRes.closed &&
+      landscapeStripHidden &&
       driver.errors.length === 0,
-    JSON.stringify({ ...panoRes, mobile: mobilePanoRes, errs: driver.errors })
+    JSON.stringify({ ...panoRes, mobile: mobilePanoRes, landscapeStripHidden, errs: driver.errors })
   );
 
   // 9. Vertical typesetting
