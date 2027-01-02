@@ -1,0 +1,54 @@
+{{- /*
+Parses a Markdown image/video destination for render-image.html and feed/image.html.
+
+Strips trailing #raw, #pano, and #nopano directives, splits any remaining query
+or media-fragment suffix (such as #t=5) for local page-bundle lookup, resolves
+any matching page resource, and classifies video destinations.
+
+@param {page}   page The page context.
+@param {string} dest Raw Markdown destination.
+@returns {dict} Parsed media destination fields.
+*/ -}}
+{{- $dest := .dest -}}
+{{- $isRaw := false -}}
+{{- $forcePano := false -}}
+{{- $noPano := false -}}
+{{- $cleanDest := $dest -}}
+{{- if not (hasPrefix $dest "data:") -}}
+  {{- with findRE `(?:#(?:raw|pano|nopano))+$` $dest 1 -}}
+    {{- $frag := index . 0 -}}
+    {{- $cleanDest = strings.TrimSuffix $frag $dest -}}
+    {{- range after 1 (split $frag "#") -}}
+      {{- if eq . "raw" -}}{{- $isRaw = true -}}
+      {{- else if eq . "pano" -}}{{- $forcePano = true -}}
+      {{- else if eq . "nopano" -}}{{- $noPano = true -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $isRemote := gt (len (findRE `^([A-Za-z][A-Za-z0-9+.-]*:|//)` $cleanDest 1)) 0 -}}
+{{- $resPath := $cleanDest -}}
+{{- $mediaSuffix := "" -}}
+{{- if not $isRemote -}}
+  {{- $resPath = replaceRE `[?#].*$` "" $cleanDest -}}
+  {{- $mediaSuffix = strings.TrimPrefix $resPath $cleanDest -}}
+{{- end -}}
+{{- $src := false -}}
+{{- if and (not $isRemote) $resPath -}}
+  {{- $lookupPath := strings.TrimPrefix "./" $resPath -}}
+  {{- if $lookupPath -}}
+    {{- $src = or (.page.Resources.Get $lookupPath) (.page.Resources.GetMatch $lookupPath) -}}
+  {{- end -}}
+{{- end -}}
+{{- $isVideo := or (and $src (eq $src.MediaType.MainType "video")) (hasPrefix $cleanDest "data:video/") (and (not $src) (gt (len (findRE `(?i)\.(?:mp4|webm|ogv|mov|m4v)(?:[?#].*)?$` $cleanDest 1)) 0)) -}}
+{{- return (dict
+  "cleanDest" $cleanDest
+  "resPath" $resPath
+  "mediaSuffix" $mediaSuffix
+  "isRemote" $isRemote
+  "isRaw" $isRaw
+  "forcePano" $forcePano
+  "noPano" $noPano
+  "src" $src
+  "isVideo" $isVideo
+) -}}

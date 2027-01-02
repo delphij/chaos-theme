@@ -1,5 +1,13 @@
 {{- /*
-Renders a Markdown image.
+Renders a Markdown image (or self-hosted video referenced via image syntax).
+
+Video destinations (`video/*` page resources, `data:video/` URIs, or
+`.mp4`/`.webm`/`.ogv`/`.mov`/`.m4v` paths/URLs) render as
+`<video controls playsinline loading="lazy" preload="metadata">` without an
+inline `<a data-lightbox>` wrapper so native controls work directly.
+Page-bundle videos are fingerprinted for `build.publishResources = false`
+compatibility, and standalone titled videos render inside `<figure>` with
+`<figcaption>` without a duplicate `aria-label`.
 
 A page resource becomes a responsive WebP <img> (GIF stays GIF, as resizing
 would flatten its animation): 1x and 2x derivatives of each breakpoint the
@@ -21,36 +29,37 @@ Breakpoints follow the article column (max 1280px, ~1232px of it content):
 
 A remote URL, data URI or static file is rendered as given.
 */ -}}
-{{- $dest := .Destination -}}
 {{- $alt := .PlainText -}}
 {{- $hasCaption := and .IsBlock (ne .Title "") -}}
 {{- $titleAttr := "" -}}
 {{- if and .Title (not $hasCaption) -}}
   {{- $titleAttr = printf ` title="%s"` (htmlEscape .Title) -}}
 {{- end -}}
-{{- $isRaw := false -}}
-{{- $forcePano := false -}}
-{{- $noPano := false -}}
-{{- $cleanDest := $dest -}}
-{{- if not (hasPrefix $dest "data:") -}}
-  {{- with findRE `(?:#(?:raw|pano|nopano))+$` $dest 1 -}}
-    {{- $frag := index . 0 -}}
-    {{- $cleanDest = strings.TrimSuffix $frag $dest -}}
-    {{- range after 1 (split $frag "#") -}}
-      {{- if eq . "raw" -}}{{- $isRaw = true -}}
-      {{- else if eq . "pano" -}}{{- $forcePano = true -}}
-      {{- else if eq . "nopano" -}}{{- $noPano = true -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-{{- end -}}
+{{- $m := partial "_funcs/resolve-media-dest.html" (dict "page" .Page "dest" .Destination) -}}
+{{- $cleanDest := $m.cleanDest -}}
+{{- $resPath := $m.resPath -}}
+{{- $mediaSuffix := $m.mediaSuffix -}}
+{{- $isRemote := $m.isRemote -}}
+{{- $isRaw := $m.isRaw -}}
+{{- $forcePano := $m.forcePano -}}
+{{- $noPano := $m.noPano -}}
+{{- $src := $m.src -}}
+{{- $isVideo := $m.isVideo -}}
 {{- $isPanorama := $forcePano -}}
-{{- $src := .Page.Resources.GetMatch $cleanDest -}}
+{{- $videoSrc := "" -}}
 {{- $imgSrc := "" -}}
 {{- $href := "" -}}
 {{- $extraAttrs := "" -}}
 {{- $arAttr := "" -}}
-{{- if findRE `^([A-Za-z][A-Za-z0-9+.-]*:|//)` $cleanDest -}}
+{{- if $isVideo -}}
+  {{- if $isRemote -}}
+    {{- $videoSrc = $cleanDest -}}
+  {{- else if $src -}}
+    {{- $videoSrc = printf "%s%s" ($src | fingerprint).RelPermalink $mediaSuffix -}}
+  {{- else if $resPath -}}
+    {{- $videoSrc = printf "%s%s" (strings.TrimPrefix "/" $resPath | relURL) $mediaSuffix -}}
+  {{- end -}}
+{{- else if $isRemote -}}
   {{- $imgSrc = $cleanDest -}}
   {{- if not (hasPrefix $cleanDest "data:") -}}
     {{- $href = $cleanDest -}}
@@ -177,11 +186,20 @@ A remote URL, data URI or static file is rendered as given.
     {{- $isPanorama = or $forcePano (and (not $noPano) (ge $src.Width 1000) (gt $src.Height 0) (ge (div (float $src.Width) (float $src.Height)) 2.718281828)) -}}
     {{- $extraAttrs = printf ` srcset="%s" sizes="%s" width="%d" height="%d"` (delimit $srcset ", ") (delimit $sizes ", ") $src.Width $src.Height -}}
   {{- end -}}
-{{- else if $cleanDest -}}
-  {{- $imgSrc = strings.TrimPrefix "/" $cleanDest | relURL -}}
+{{- else if $resPath -}}
+  {{- $imgSrc = printf "%s%s" (strings.TrimPrefix "/" $resPath | relURL) $mediaSuffix -}}
   {{- $href = $imgSrc -}}
 {{- end -}}
-{{- if $imgSrc -}}
+{{- if $videoSrc -}}
+  {{- $videoLabel := or $alt (cond (not $hasCaption) .Title "") -}}
+  {{- $videoAria := "" -}}
+  {{- if and (ne $videoLabel "") (or (not $hasCaption) (ne $videoLabel .Title)) -}}
+    {{- $videoAria = printf ` aria-label="%s"` (htmlEscape $videoLabel) -}}
+  {{- end -}}
+  {{- if $hasCaption -}}<figure>{{- else if .IsBlock -}}<p>{{- end -}}
+  <video controls playsinline loading="lazy" preload="metadata" src="{{ $videoSrc | safeURL }}"{{ $videoAria | safeHTMLAttr }}{{ $titleAttr | safeHTMLAttr }}></video>
+  {{- if $hasCaption -}}<figcaption>{{ .Title }}</figcaption></figure>{{- else if .IsBlock -}}</p>{{- end -}}
+{{- else if $imgSrc -}}
   {{- if $hasCaption -}}<figure>{{- else if .IsBlock -}}<p>{{- end -}}
   {{- if $href -}}<a href="{{ $href }}" data-lightbox="true"{{ if $isPanorama }} data-panorama="true"{{ else if $noPano }} data-panorama="false"{{ end }}{{ $arAttr | safeHTMLAttr }}>{{- end -}}
   <img src="{{ $imgSrc | safeURL }}"{{ $extraAttrs | safeHTMLAttr }} alt="{{ $alt }}"{{ $titleAttr | safeHTMLAttr }} loading="lazy" decoding="async">

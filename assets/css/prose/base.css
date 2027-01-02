@@ -701,6 +701,7 @@
     margin: 1.85em 0;
 
     > :is(img, picture, video, audio, svg) {
+      display: block;
       margin: 0 auto;
     }
 
@@ -737,7 +738,14 @@
   }
 
   video {
+    display: block;
+    height: auto;
+    margin-inline: auto;
     border-radius: var(--radius-card);
+  }
+
+  p > video:only-child {
+    margin-block: 0;
   }
 
   audio {

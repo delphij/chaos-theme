@@ -1,5 +1,10 @@
 {{- /*
-Renders an image for the feed output formats.
+Renders an image (or self-hosted video) for the feed output formats.
+
+Video destinations (`video/*` page resources, `data:video/` URIs, or
+`.mp4`/`.webm`/`.ogv`/`.mov`/`.m4v` paths/URLs) degrade to a direct link
+(fingerprinted when in a page bundle for `build.publishResources = false`
+compatibility).
 
 The HTML hook builds a width-descriptor srcset and a sizes attribute - most
 of a kilobyte of markup per image, and wasted on a feed reader, which has no
@@ -16,41 +21,50 @@ published.
 
 @example: {{ partial "feed/image.html" . }}
 */ -}}
-{{- $dest := .Destination -}}
-{{- if not (hasPrefix $dest "data:") -}}
-  {{- $dest = replaceRE `(?:#(?:raw|pano|nopano))+$` "" $dest -}}
-{{- end -}}
+{{- $m := partial "_funcs/resolve-media-dest.html" (dict "page" .Page "dest" .Destination) -}}
 {{- $alt := .PlainText -}}
-{{- $hasCaption := and .IsBlock (ne .Title "") -}}
-{{- $isRemote := or (hasPrefix $dest "//") (findRE `^[A-Za-z][A-Za-z0-9+.-]*:` $dest) -}}
-{{- $src := .Page.Resources.GetMatch ($dest | safeURL) -}}
-{{- $inner := "" -}}
-
-{{- if $isRemote -}}
-  {{- $inner = printf `<img src="%s" alt="%s">` (htmlEscape $dest) (htmlEscape $alt) -}}
-{{- else if $src -}}
-  {{- if eq $src.MediaType.SubType "svg" -}}
-    {{- $svg := $src | fingerprint -}}
-    {{- $inner = printf `<a href="%s"><img src="%s" alt="%s"></a>` (htmlEscape $svg.Permalink) (htmlEscape $svg.Permalink) (htmlEscape $alt) -}}
-  {{- else -}}
-    {{- $isGif := eq $src.MediaType.SubType "gif" -}}
-    {{- $isWebp := eq $src.MediaType.SubType "webp" -}}
-    {{- $src = partial "_funcs/auto-orient-image.html" $src -}}
-    {{- $img := $src -}}
-    {{- if and $isWebp (le $src.Width 1232) -}}
-      {{- $img = $src | fingerprint -}}
-    {{- else -}}
-      {{- $width := cond (le $src.Width 1232) $src.Width 1232 -}}
-      {{- $format := cond $isGif "" "webp" -}}
-      {{- $img = $src.Resize (printf "%dx %s" $width $format) -}}
-    {{- end -}}
-    {{- $inner = printf `<a href="%s"><img src="%s" width="%d" height="%d" alt="%s"></a>` (htmlEscape $img.Permalink) (htmlEscape $img.Permalink) $img.Width $img.Height (htmlEscape $alt) -}}
+{{- if $m.isVideo -}}
+  {{- $videoUrl := "" -}}
+  {{- if $m.isRemote -}}
+    {{- $videoUrl = $m.cleanDest -}}
+  {{- else if $m.src -}}
+    {{- $videoUrl = printf "%s%s" ($m.src | fingerprint).Permalink $m.mediaSuffix -}}
+  {{- else if $m.resPath -}}
+    {{- $videoUrl = printf "%s%s" (strings.TrimPrefix "/" $m.resPath | absURL) $m.mediaSuffix -}}
   {{- end -}}
-{{- else if $dest -}}
-  {{- $inner = printf `<img src="%s" alt="%s">` (htmlEscape (strings.TrimPrefix "/" $dest | absURL)) (htmlEscape $alt) -}}
-{{- end -}}
-{{- if $inner -}}
-  {{- if $hasCaption -}}<figure>{{- else if .IsBlock -}}<p>{{- end -}}
-  {{- $inner | safeHTML -}}
-  {{- if $hasCaption -}}<figcaption>{{ .Title }}</figcaption></figure>{{- else if .IsBlock -}}</p>{{- end -}}
+  {{- if $videoUrl -}}
+    {{- $label := or .Title $alt $videoUrl -}}
+    {{- if .IsBlock -}}<p>{{- end -}}<a href="{{ htmlEscape $videoUrl }}">{{ htmlEscape $label }}</a>{{- if .IsBlock -}}</p>{{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- $hasCaption := and .IsBlock (ne .Title "") -}}
+  {{- $inner := "" -}}
+  {{- if $m.isRemote -}}
+    {{- $inner = printf `<img src="%s" alt="%s">` (htmlEscape $m.cleanDest) (htmlEscape $alt) -}}
+  {{- else if $m.src -}}
+    {{- if eq $m.src.MediaType.SubType "svg" -}}
+      {{- $svg := $m.src | fingerprint -}}
+      {{- $inner = printf `<a href="%s"><img src="%s" alt="%s"></a>` (htmlEscape $svg.Permalink) (htmlEscape $svg.Permalink) (htmlEscape $alt) -}}
+    {{- else -}}
+      {{- $isGif := eq $m.src.MediaType.SubType "gif" -}}
+      {{- $isWebp := eq $m.src.MediaType.SubType "webp" -}}
+      {{- $src := partial "_funcs/auto-orient-image.html" $m.src -}}
+      {{- $img := $src -}}
+      {{- if and $isWebp (le $src.Width 1232) -}}
+        {{- $img = $src | fingerprint -}}
+      {{- else -}}
+        {{- $width := cond (le $src.Width 1232) $src.Width 1232 -}}
+        {{- $format := cond $isGif "" "webp" -}}
+        {{- $img = $src.Resize (printf "%dx %s" $width $format) -}}
+      {{- end -}}
+      {{- $inner = printf `<a href="%s"><img src="%s" width="%d" height="%d" alt="%s"></a>` (htmlEscape $img.Permalink) (htmlEscape $img.Permalink) $img.Width $img.Height (htmlEscape $alt) -}}
+    {{- end -}}
+  {{- else if $m.resPath -}}
+    {{- $inner = printf `<img src="%s" alt="%s">` (htmlEscape (printf "%s%s" (strings.TrimPrefix "/" $m.resPath | absURL) $m.mediaSuffix)) (htmlEscape $alt) -}}
+  {{- end -}}
+  {{- if $inner -}}
+    {{- if $hasCaption -}}<figure>{{- else if .IsBlock -}}<p>{{- end -}}
+    {{- $inner | safeHTML -}}
+    {{- if $hasCaption -}}<figcaption>{{ .Title }}</figcaption></figure>{{- else if .IsBlock -}}</p>{{- end -}}
+  {{- end -}}
 {{- end -}}

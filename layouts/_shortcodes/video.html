@@ -1,8 +1,0 @@
-{{- $src := .Get "src" | default (.Get 0) -}}
-{{- $poster := .Get "poster" | default "" -}}
-{{- $title := .Get "title" | default "" -}}
-{{- with $src -}}
-{{- if $title -}}<figure>{{- end -}}
-<video controls playsinline preload="metadata" src="{{ . | relURL }}"{{ with $poster }} poster="{{ . | relURL }}"{{ end }}></video>
-{{- if $title -}}<figcaption>{{ $title }}</figcaption></figure>{{- end -}}
-{{- end -}}
