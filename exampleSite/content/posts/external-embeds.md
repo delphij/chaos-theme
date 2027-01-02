@@ -59,7 +59,7 @@ Chaos为YouTube与X（Twitter）分别设计了兼顾屏幕阅读、打印与订
 ![视频说明](/media/2023/12/clip.mp4 "视频说明")
 ```
 
-Page Bundle内的视频会自动附加内容哈希指纹以兼容`build.publishResources = false`。HTML端渲染为带`controls`、`playsinline`、`loading="lazy"`、`preload="metadata"`的`<video>`（正文不外包`<a>`链接以保持原生播放控件可用，也不参与等高画廊排版）；独占一段且提供标题时自动包入`<figure>`与`<figcaption>`并避免输出重复的`aria-label`；在RSS/Atom订阅源中则平滑降级为直达链接（优先取标题或替代文字作为链接文字）。
+Page Bundle内的视频会自动附加内容哈希指纹以兼容`build.publishResources = false`。HTML端渲染为带`controls`、`playsinline`、`loading="lazy"`、`preload="metadata"`的`<video>`（正文不外包`<a>`链接以保持原生播放控件可用，也不参与等高画廊排版；打开文章灯箱后会按正文顺序一并纳入画廊翻页与胶片缩略图条，并带`▶`标记、翻页或关闭时自动暂停）；独占一段且提供标题时自动包入`<figure>`与`<figcaption>`并避免输出重复的`aria-label`；在RSS/Atom订阅源中则平滑降级为直达链接（优先取标题或替代文字作为链接文字）。
 
 ## X（Twitter）静态卡片（`x`）
 

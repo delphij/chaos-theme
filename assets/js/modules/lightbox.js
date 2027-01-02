@@ -5,16 +5,20 @@
 import { addLightDismissFallback } from './dialog-dismiss.js';
 
 /**
- * Progressive-enhancement lightbox for article images (`a[data-lightbox]`).
+ * Progressive-enhancement lightbox for article images (`a[data-lightbox]`)
+ * and inline videos (`article.post video[controls]`).
  * Left-clicking an image opens a native `<dialog>` overlay supporting gallery
  * navigation (prev/next buttons, ArrowLeft/ArrowRight/Home/End, Shift+Arrow
  * and PageUp/PageDown fast stepping, touch swipe when unzoomed, adjacent
- * preloading), a uniform-height desktop thumbnail filmstrip for galleries
- * with 5+ images, flat panorama Fit Height mode with an interactive minimap,
+ * preloading, and inline video playback with auto-pause on step or close),
+ * a uniform-height desktop thumbnail filmstrip for galleries with 5+ items,
+ * flat panorama Fit Height mode with an interactive minimap,
  * wheel / pinch zoom anchored at the pointer, drag-to-pan when
  * zoomed, double-click zoom toggle, keyboard zoom (+ / - / 0), Esc / backdrop
  * dismiss, and a direct original-file link.
  * Middle-click, modifier-click, and no-JS environments retain the plain `<a href>`.
+ * Inline `<video controls>` stays unwrapped in the article body so direct
+ * playback continues to work natively.
  */
 export function initLightbox() {
   const MIN_SCALE = 1;
@@ -43,13 +47,16 @@ export function initLightbox() {
   let dialog = null;
   let stage = null;
   let imgEl = null;
+  let videoEl = null;
   let stripEl = null;
   let thumbButtons = [];
   let activeThumbIndex = -1;
   let counterEl = null;
   let captionEl = null;
   let liveEl = null;
+  let zoomOutBtn = null;
   let zoomResetBtn = null;
+  let zoomInBtn = null;
   let fitHeightBtn = null;
   let panoHintBtn = null;
   let minimapEl = null;
@@ -133,8 +140,56 @@ export function initLightbox() {
     return true;
   };
 
+  const isVideoItem = (el) => el instanceof HTMLVideoElement;
+
+  const getVideoSrc = (el) => (
+    (el.getAttribute('src') ? el.src : '') ||
+    el.currentSrc ||
+    el.querySelector('source[src]')?.src ||
+    ''
+  );
+
+  const setZoomControlsHidden = (hidden) => {
+    if (
+      hidden &&
+      (document.activeElement === zoomOutBtn ||
+        document.activeElement === zoomResetBtn ||
+        document.activeElement === zoomInBtn)
+    ) {
+      closeBtn?.focus({ preventScroll: true });
+    }
+    if (zoomOutBtn) zoomOutBtn.hidden = hidden;
+    if (zoomResetBtn) zoomResetBtn.hidden = hidden;
+    if (zoomInBtn) zoomInBtn.hidden = hidden;
+  };
+
+  const getItemCaption = (el) => {
+    if (!el) return '';
+    const figCap = el.closest('figure')?.querySelector('figcaption')?.textContent?.trim() || '';
+    if (isVideoItem(el)) {
+      return figCap || el.getAttribute('aria-label') || el.getAttribute('title') || '';
+    }
+    const thumb = el.querySelector('img');
+    return thumb?.alt || figCap;
+  };
+
+  const isOnVideo = () => Boolean(videoEl && !videoEl.hidden);
+
+  const stopActiveVideo = () => {
+    if (!videoEl) return;
+    videoEl.pause();
+    if (videoEl.hasAttribute('src')) {
+      videoEl.removeAttribute('src');
+      videoEl.load();
+    }
+    videoEl.style.transform = '';
+    videoEl.hidden = true;
+  };
+
   const refit = () => {
-    if (dialog?.open) {
+    if (!dialog?.open) return;
+    hydrateStripVideos();
+    if (!isOnVideo()) {
       computeFitSize();
       applyTransform();
     }
@@ -323,10 +378,14 @@ export function initLightbox() {
 
   const collectItems = (clickedLink) => {
     const scope = clickedLink.closest('article.post') || document;
-    return Array.from(scope.querySelectorAll('a[data-lightbox]')).filter((el) => {
-      if (!el.querySelector('img')) return false;
+    return Array.from(scope.querySelectorAll('a[data-lightbox], video[controls]')).filter((el) => {
+      if (isVideoItem(el)) {
+        if (!getVideoSrc(el)) return false;
+      } else if (!el.querySelector('img')) {
+        return false;
+      }
       if (el === clickedLink) return true;
-      if (el.closest('details:not([open]), .tab-panel[hidden]')) return false;
+      if (el.closest('dialog, details:not([open]), .tab-panel[hidden]')) return false;
       return true;
     });
   };
@@ -401,10 +460,24 @@ export function initLightbox() {
 
   const clearStrip = () => {
     if (!stripEl) return;
+    for (const v of stripEl.querySelectorAll('video')) {
+      if (v.hasAttribute('src')) {
+        v.removeAttribute('src');
+        v.load();
+      }
+    }
     stripEl.hidden = true;
     stripEl.replaceChildren();
     thumbButtons = [];
     activeThumbIndex = -1;
+  };
+
+  const hydrateStripVideos = () => {
+    if (!stripEl || stripEl.hidden || getComputedStyle(stripEl).display === 'none') return;
+    for (const v of stripEl.querySelectorAll('video[data-src]')) {
+      v.src = v.dataset.src;
+      delete v.dataset.src;
+    }
   };
 
   const buildStrip = () => {
@@ -414,36 +487,83 @@ export function initLightbox() {
       return;
     }
     const frag = document.createDocumentFragment();
-    thumbButtons = items.map((link, i) => {
-      const thumb = link.querySelector('img');
-      const alt = thumb?.alt || '';
+    thumbButtons = items.map((item, i) => {
+      const cap = getItemCaption(item);
+      const isVid = isVideoItem(item);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'image-lightbox-thumb';
+      btn.className = isVid ? 'image-lightbox-thumb is-video' : 'image-lightbox-thumb';
       btn.dataset.index = String(i);
       btn.tabIndex = -1;
-      btn.title = alt || `${i + 1} / ${items.length}`;
-      btn.setAttribute('aria-label', `${i + 1} / ${items.length}${alt ? `: ${alt}` : ''}`);
+      btn.title = cap || `${i + 1} / ${items.length}`;
+      btn.setAttribute('aria-label', `${i + 1} / ${items.length}${cap ? `: ${cap}` : ''}`);
 
       const clip = document.createElement('span');
       clip.className = 'image-lightbox-thumb-clip';
 
-      const thumbImg = document.createElement('img');
-      thumbImg.className = 'image-lightbox-thumb-img';
-      thumbImg.alt = '';
-      thumbImg.loading = 'lazy';
-      thumbImg.decoding = 'async';
-      if (thumb) {
-        if (thumb.classList.contains('svg-adapt')) {
-          thumbImg.classList.add('svg-adapt');
+      if (isVid) {
+        const playBadge = document.createElement('span');
+        playBadge.className = 'image-lightbox-thumb-play';
+        playBadge.setAttribute('aria-hidden', 'true');
+        playBadge.textContent = '▶';
+        const poster = item.getAttribute('poster') ? item.poster : '';
+        if (poster) {
+          const thumbImg = document.createElement('img');
+          thumbImg.className = 'image-lightbox-thumb-img';
+          thumbImg.alt = '';
+          thumbImg.loading = 'lazy';
+          thumbImg.decoding = 'async';
+          thumbImg.src = poster;
+          thumbImg.addEventListener('load', () => {
+            const w = thumbImg.naturalWidth || 0;
+            const h = thumbImg.naturalHeight || 0;
+            if (w > 0 && h > 0) {
+              btn.classList.toggle('is-tall', h / w > THUMB_TALL_RATIO);
+              btn.classList.toggle('is-wide', w / h > THUMB_WIDE_RATIO);
+            }
+          }, { once: true });
+          clip.append(thumbImg, playBadge);
+        } else {
+          const thumbVid = document.createElement('video');
+          thumbVid.className = 'image-lightbox-thumb-img';
+          thumbVid.muted = true;
+          thumbVid.playsInline = true;
+          thumbVid.preload = 'metadata';
+          thumbVid.tabIndex = -1;
+          thumbVid.setAttribute('aria-hidden', 'true');
+          const vSrc = getVideoSrc(item);
+          if (vSrc) {
+            thumbVid.dataset.src = vSrc.includes('#') ? vSrc : `${vSrc}#t=0.001`;
+          }
+          thumbVid.addEventListener('loadedmetadata', () => {
+            const w = thumbVid.videoWidth || 0;
+            const h = thumbVid.videoHeight || 0;
+            if (w > 0 && h > 0) {
+              btn.classList.toggle('is-tall', h / w > THUMB_TALL_RATIO);
+              btn.classList.toggle('is-wide', w / h > THUMB_WIDE_RATIO);
+            }
+          }, { once: true });
+          clip.append(thumbVid, playBadge);
         }
-        thumbImg.src = getThumbSrc(thumb);
-        if (!updateThumbShape(btn, thumbImg, thumb)) {
-          thumbImg.addEventListener('load', () => updateThumbShape(btn, thumbImg, thumb), { once: true });
+      } else {
+        const thumb = item.querySelector('img');
+        const thumbImg = document.createElement('img');
+        thumbImg.className = 'image-lightbox-thumb-img';
+        thumbImg.alt = '';
+        thumbImg.loading = 'lazy';
+        thumbImg.decoding = 'async';
+        if (thumb) {
+          if (thumb.classList.contains('svg-adapt')) {
+            thumbImg.classList.add('svg-adapt');
+          }
+          thumbImg.src = getThumbSrc(thumb);
+          if (!updateThumbShape(btn, thumbImg, thumb)) {
+            thumbImg.addEventListener('load', () => updateThumbShape(btn, thumbImg, thumb), { once: true });
+          }
         }
+        clip.append(thumbImg);
       }
 
-      clip.append(thumbImg);
       btn.append(clip);
       frag.append(btn);
       return btn;
@@ -451,6 +571,7 @@ export function initLightbox() {
     stripEl.replaceChildren(frag);
     stripEl.hidden = false;
     activeThumbIndex = -1;
+    hydrateStripVideos();
   };
 
   const syncStrip = (index, { instant = false } = {}) => {
@@ -479,38 +600,67 @@ export function initLightbox() {
 
   const showAt = (index, { announce = true, instantStrip = false } = {}) => {
     if (index < 0 || index >= items.length || index === currentIndex) return;
-    const link = items[index];
-    const thumb = link?.querySelector('img');
-    if (!thumb) return;
+    const item = items[index];
+    const isVid = isVideoItem(item);
+    const thumb = isVid ? null : item?.querySelector('img');
+    if (isVid ? !getVideoSrc(item) : !thumb) return;
 
     currentIndex = index;
     const token = ++loadToken;
     clearSwipe();
 
-    isVector = thumb.classList.contains('svg-adapt') || /\.svg(?:$|[?#])/i.test(link.href);
-    isPanoMarked = link.dataset.panorama === 'true';
-    isPanoDisabled = link.dataset.panorama === 'false';
-    thumbW = thumb.getBoundingClientRect().width;
-    baseW = 0;
-    baseH = 0;
-    imgEl.dataset.loadToken = String(token);
-    imgEl.src = link.href;
-    imgEl.alt = thumb.alt || '';
-    imgEl.classList.toggle('svg-adapt', thumb.classList.contains('svg-adapt'));
-    if (minimapImg) minimapImg.src = getThumbSrc(thumb);
-    captionEl.textContent = thumb.alt || '';
-    openLink.href = link.href;
+    const cap = getItemCaption(item);
+    if (isVid) {
+      stopActiveVideo();
+      imgEl.hidden = true;
+      imgEl.removeAttribute('src');
+      isVector = false;
+      isPanoMarked = false;
+      isPanoDisabled = true;
+      stage.classList.remove('is-dragging');
+      setZoomControlsHidden(true);
+      resetZoom();
 
-    resetZoom();
+      const vSrc = getVideoSrc(item);
+      videoEl.hidden = false;
+      videoEl.src = vSrc;
+      if (cap) videoEl.setAttribute('aria-label', cap);
+      else videoEl.removeAttribute('aria-label');
+      captionEl.textContent = cap;
+      openLink.href = vSrc;
+    } else {
+      stopActiveVideo();
+      imgEl.hidden = false;
+      setZoomControlsHidden(false);
+
+      isVector = thumb.classList.contains('svg-adapt') || /\.svg(?:$|[?#])/i.test(item.href);
+      isPanoMarked = item.dataset.panorama === 'true';
+      isPanoDisabled = item.dataset.panorama === 'false';
+      thumbW = thumb.getBoundingClientRect().width;
+      baseW = 0;
+      baseH = 0;
+      imgEl.dataset.loadToken = String(token);
+      imgEl.src = item.href;
+      imgEl.alt = thumb.alt || '';
+      imgEl.classList.toggle('svg-adapt', thumb.classList.contains('svg-adapt'));
+      if (minimapImg) minimapImg.src = getThumbSrc(thumb);
+      captionEl.textContent = cap;
+      openLink.href = item.href;
+
+      resetZoom();
+    }
+
     updateNavControls();
     syncStrip(index, { instant: instantStrip });
 
     if (items.length > 1) {
-      preloadUrl(items[index - 1]?.href);
-      preloadUrl(items[index + 1]?.href);
+      const prevItem = items[index - 1];
+      const nextItem = items[index + 1];
+      if (prevItem && !isVideoItem(prevItem)) preloadUrl(prevItem.href);
+      if (nextItem && !isVideoItem(nextItem)) preloadUrl(nextItem.href);
       if (announce && liveEl) {
-        const alt = thumb.alt ? ` ${thumb.alt}` : '';
-        liveEl.textContent = `${index + 1} / ${items.length}${alt}`;
+        const suffix = cap ? ` ${cap}` : '';
+        liveEl.textContent = `${index + 1} / ${items.length}${suffix}`;
       }
     }
   };
@@ -541,9 +691,9 @@ export function initLightbox() {
     setIconButtonLabel(fitHeightBtn, '⇕', labels.fitHeight);
     fitHeightBtn.hidden = true;
 
-    const zoomOutBtn = makeBtn('−', labels.zoomOut, () => zoomTo(scale / 1.35), 'image-lightbox-step');
+    zoomOutBtn = makeBtn('−', labels.zoomOut, () => zoomTo(scale / 1.35), 'image-lightbox-step');
     zoomResetBtn = makeBtn('100%', labels.reset, toggleActualSize, 'image-lightbox-zoom');
-    const zoomInBtn = makeBtn('+', labels.zoomIn, () => zoomTo(scale * 1.35), 'image-lightbox-step');
+    zoomInBtn = makeBtn('+', labels.zoomIn, () => zoomTo(scale * 1.35), 'image-lightbox-step');
 
     openLink = document.createElement('a');
     openLink.className = 'image-lightbox-btn';
@@ -581,7 +731,13 @@ export function initLightbox() {
     imgEl.addEventListener('load', () => {
       if (Number(imgEl.dataset.loadToken) === loadToken) refit();
     });
-    stage.append(prevBtn, imgEl, nextBtn);
+
+    videoEl = document.createElement('video');
+    videoEl.className = 'image-lightbox-video';
+    videoEl.controls = true;
+    videoEl.playsInline = true;
+    videoEl.preload = 'metadata';
+    videoEl.hidden = true;
 
     minimapEl = document.createElement('div');
     minimapEl.className = 'image-lightbox-minimap';
@@ -651,7 +807,7 @@ export function initLightbox() {
     setIconButtonLabel(panoHintBtn, '⇕', labels.fitHeight);
     panoHintBtn.hidden = true;
 
-    stage.append(prevBtn, imgEl, nextBtn, panoHintBtn, minimapEl);
+    stage.append(prevBtn, imgEl, videoEl, nextBtn, panoHintBtn, minimapEl);
 
     stripEl = document.createElement('nav');
     stripEl.className = 'image-lightbox-strip';
@@ -690,6 +846,10 @@ export function initLightbox() {
           return;
         }
         if (e.target instanceof Element && e.target.closest('.image-lightbox-minimap')) {
+          e.preventDefault();
+          return;
+        }
+        if (isOnVideo()) {
           e.preventDefault();
           return;
         }
@@ -746,6 +906,7 @@ export function initLightbox() {
     // Multi-touch pinch-to-zoom, single-pointer drag-to-pan, touch swipe, and touch double-tap.
     stage.addEventListener('pointerdown', (e) => {
       if (e.target instanceof Element && e.target.closest('.image-lightbox-nav, .image-lightbox-minimap, .image-lightbox-pano-hint')) return;
+      if (e.target === videoEl || (e.target instanceof Element && videoEl?.contains(e.target))) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (e.pointerType === 'touch' || scale > 1) {
@@ -757,6 +918,7 @@ export function initLightbox() {
       }
 
       if (activePointers.size === 2) {
+        if (isOnVideo()) return;
         const { dist, midX, midY } = getPinch();
         pinching = true;
         dragging = false;
@@ -823,7 +985,8 @@ export function initLightbox() {
           swipeRawDx = dx;
           const atEdge = (dx > 0 && currentIndex <= 0) || (dx < 0 && currentIndex >= items.length - 1);
           const offset = atEdge ? dx * 0.3 : dx;
-          imgEl.style.transform = `translateX(${offset}px)`;
+          const mediaEl = isOnVideo() ? videoEl : imgEl;
+          mediaEl.style.transform = `translateX(${offset}px)`;
         }
         return;
       }
@@ -863,7 +1026,8 @@ export function initLightbox() {
           if (shouldStep && nextIdx >= 0 && nextIdx < items.length) {
             showAt(nextIdx);
           } else {
-            imgEl.style.transform = '';
+            const mediaEl = isOnVideo() ? videoEl : imgEl;
+            mediaEl.style.transform = '';
           }
           return;
         }
@@ -902,6 +1066,12 @@ export function initLightbox() {
     // Keyboard gallery navigation, panning when zoomed, and zoom shortcuts while open.
     dialog.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        document.activeElement === videoEl &&
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')
+      ) {
+        return;
+      }
       if (e.key === 'ArrowLeft') {
         if (scale > 1.01 && canPanX() && !e.shiftKey) {
           e.preventDefault();
@@ -979,13 +1149,13 @@ export function initLightbox() {
       } else if ((e.key === 'f' || e.key === 'F') && isPanoramaView()) {
         e.preventDefault();
         toggleFitHeight();
-      } else if (e.key === '+' || e.key === '=') {
+      } else if ((e.key === '+' || e.key === '=') && !isOnVideo()) {
         e.preventDefault();
         zoomTo(scale * 1.35);
-      } else if (e.key === '-' || e.key === '_') {
+      } else if ((e.key === '-' || e.key === '_') && !isOnVideo()) {
         e.preventDefault();
         zoomTo(scale / 1.35);
-      } else if (e.key === '0') {
+      } else if (e.key === '0' && !isOnVideo()) {
         e.preventDefault();
         resetZoom();
       }
@@ -1006,7 +1176,7 @@ export function initLightbox() {
     addLightDismissFallback(dialog);
 
     dialog.addEventListener('close', () => {
-      const returnLink = items[currentIndex];
+      const returnItem = items[currentIndex];
       const navigated = currentIndex !== openedIndex;
       currentIndex = -1;
       activePointers.clear();
@@ -1019,7 +1189,10 @@ export function initLightbox() {
       clearSwipe();
       lastTapTime = 0;
       stage.classList.remove('is-dragging');
+      stopActiveVideo();
+      imgEl.hidden = false;
       imgEl.removeAttribute('src');
+      setZoomControlsHidden(false);
       if (minimapEl) minimapEl.hidden = true;
       if (minimapImg) minimapImg.removeAttribute('src');
       if (fitHeightBtn) fitHeightBtn.hidden = true;
@@ -1027,9 +1200,9 @@ export function initLightbox() {
       clearStrip();
       if (liveEl) liveEl.textContent = '';
       resetZoom();
-      if (navigated && returnLink) {
-        returnLink.scrollIntoView({ block: 'nearest' });
-        returnLink.focus({ preventScroll: true });
+      if (navigated && returnItem) {
+        returnItem.scrollIntoView({ block: 'nearest' });
+        returnItem.focus({ preventScroll: true });
       }
     });
 
@@ -1050,6 +1223,10 @@ export function initLightbox() {
     if (!thumb) return;
 
     e.preventDefault();
+    const scope = link.closest('article.post') || document;
+    for (const v of scope.querySelectorAll('video[controls]')) {
+      if (!v.closest('dialog')) v.pause();
+    }
     const dlg = ensureDialog();
     items = collectItems(link);
     openedIndex = Math.max(0, items.indexOf(link));

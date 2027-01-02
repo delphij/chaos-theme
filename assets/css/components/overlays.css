@@ -250,7 +250,8 @@
       border-color: Highlight;
     }
 
-    .panorama-badge {
+    .panorama-badge,
+    .image-lightbox-thumb-play {
       border: 1px solid CanvasText;
       background-color: Canvas;
       color: CanvasText;
@@ -269,7 +270,7 @@
 
   /* ==========================================================================
      IMAGE LIGHTBOX
-     Native <dialog> overlay for inspecting article images and SVG diagrams.
+     Native <dialog> overlay for inspecting article images, SVG diagrams, and inline videos.
      ========================================================================== */
 
   dialog.image-lightbox {
@@ -348,6 +349,10 @@
     &:focus-visible {
       background-color: var(--paper);
       color: var(--heading);
+    }
+
+    &[hidden] {
+      display: none;
     }
   }
 
@@ -542,7 +547,8 @@
     right: 0.75rem;
   }
 
-  .image-lightbox-img {
+  .image-lightbox-img,
+  .image-lightbox-video {
     display: block;
     flex-shrink: 0;
     max-width: 100%;
@@ -550,15 +556,27 @@
     width: auto;
     height: auto;
     object-fit: contain;
-    user-select: none;
-    -webkit-user-drag: none;
 
     @media (prefers-reduced-motion: no-preference) {
       transition: transform 0.16s ease-out;
     }
+
+    &[hidden] {
+      display: none;
+    }
   }
 
-  .image-lightbox-stage:is(.is-dragging, .is-swiping, .is-zoomed) .image-lightbox-img {
+  .image-lightbox-img {
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .image-lightbox-video {
+    border-radius: var(--radius-card);
+    touch-action: manipulation;
+  }
+
+  .image-lightbox-stage:is(.is-dragging, .is-swiping, .is-zoomed) :is(.image-lightbox-img, .image-lightbox-video) {
     transition: none;
   }
 
@@ -684,13 +702,36 @@
   }
 
   .image-lightbox-thumb-clip {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 2.5rem;
     height: 3.25rem;
     overflow: hidden;
     border-radius: 2px;
     background-color: var(--bg);
+  }
+
+  video.image-lightbox-thumb-img {
+    pointer-events: none;
+  }
+
+  .image-lightbox-thumb-play {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border: var(--border);
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--bg) 82%, transparent);
+    color: var(--heading);
+    font-size: 0.55rem;
+    line-height: 1;
+    padding-inline-start: 1px;
+    pointer-events: none;
   }
 
   .image-lightbox-thumb-img {
@@ -775,10 +816,6 @@
 
     .image-lightbox-next {
       right: calc(0.5rem + env(safe-area-inset-right, 0px));
-    }
-
-    .image-lightbox-img {
-      max-height: 100%;
     }
   }
 

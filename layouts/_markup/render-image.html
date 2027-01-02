@@ -4,10 +4,12 @@ Renders a Markdown image (or self-hosted video referenced via image syntax).
 Video destinations (`video/*` page resources, `data:video/` URIs, or
 `.mp4`/`.webm`/`.ogv`/`.mov`/`.m4v` paths/URLs) render as
 `<video controls playsinline loading="lazy" preload="metadata">` without an
-inline `<a data-lightbox>` wrapper so native controls work directly.
-Page-bundle videos are fingerprinted for `build.publishResources = false`
-compatibility, and standalone titled videos render inside `<figure>` with
-`<figcaption>` without a duplicate `aria-label`.
+inline `<a data-lightbox>` wrapper so native controls work directly, while
+`lightbox.js` includes article `<video>` elements in chronological
+gallery navigation. Page-bundle videos are fingerprinted for
+`build.publishResources = false` compatibility, and standalone titled
+videos render inside `<figure>` with `<figcaption>` without a duplicate
+`aria-label`.
 
 A page resource becomes a responsive WebP <img> (GIF stays GIF, as resizing
 would flatten its animation): 1x and 2x derivatives of each breakpoint the

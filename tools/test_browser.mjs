@@ -49,6 +49,8 @@ const MIME = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.gif': 'image/gif',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
@@ -1477,6 +1479,99 @@ async function runBrowserSuite(driver, origin, screenshotsDir) {
       lbRes.cleaned &&
       driver.errors.length === 0,
     JSON.stringify({ ...lbRes, errs: driver.errors })
+  );
+
+  // 8a. Lightbox video integration (inline <video> joins chronological gallery + filmstrip)
+  driver.clearErrors();
+  await driver.navigate(`${origin}/posts/specimen/`);
+  const lbVidRes = await driver.evalJSON(`
+    const firstImgLink = document.querySelector('article.post a[data-lightbox="true"]');
+    if (!firstImgLink) return { found: false };
+    const anchor = firstImgLink.closest('figure, p') || firstImgLink;
+    const fig = document.createElement('figure');
+    fig.id = 'test-lb-vid-fig';
+    const vid = document.createElement('video');
+    vid.controls = true;
+    vid.playsInline = true;
+    vid.preload = 'metadata';
+    vid.src = '/media/test-clip.mp4';
+    const fc = document.createElement('figcaption');
+    fc.textContent = 'Test video caption';
+    fig.append(vid, fc);
+    anchor.after(fig);
+
+    firstImgLink.scrollIntoView({ block: 'center', behavior: 'instant' });
+    firstImgLink.click();
+    await new Promise((r) => setTimeout(r, 150));
+
+    const dlg = document.querySelector('dialog.image-lightbox');
+    const strip = dlg?.querySelector('.image-lightbox-strip');
+    const thumbs = Array.from(strip?.querySelectorAll('.image-lightbox-thumb') || []);
+    const thumbIsVideo = Boolean(thumbs[1]?.classList.contains('is-video') && thumbs[1]?.querySelector('.image-lightbox-thumb-play'));
+    const thumbHydrated = Boolean(thumbs[1]?.querySelector('video')?.src.includes('#t=0.001'));
+
+    const zoomBtn = dlg?.querySelector('.image-lightbox-zoom');
+    zoomBtn?.focus();
+    dlg?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    await new Promise((r) => setTimeout(r, 100));
+
+    const closeBtn = dlg?.querySelector('.image-lightbox-actions button:last-child');
+    const focusRescued = document.activeElement === closeBtn;
+    const lbVid = dlg?.querySelector('.image-lightbox-video');
+    const lbImg = dlg?.querySelector('.image-lightbox-img');
+    const stepBtns = Array.from(dlg?.querySelectorAll('.image-lightbox-step') || []);
+    const caption = dlg?.querySelector('.image-lightbox-caption')?.textContent || '';
+    const openHref = dlg?.querySelector('.image-lightbox-actions a.image-lightbox-btn')?.href || '';
+
+    const onVideoVisible = Boolean(lbVid && !lbVid.hidden && getComputedStyle(lbVid).display !== 'none');
+    const onVideoImgHidden = Boolean(lbImg && lbImg.hidden && getComputedStyle(lbImg).display === 'none');
+    const onVideoZoomHidden = Boolean(
+      zoomBtn && zoomBtn.hidden && getComputedStyle(zoomBtn).display === 'none' &&
+      stepBtns.every((b) => b.hidden && getComputedStyle(b).display === 'none')
+    );
+
+    dlg?.querySelector('.image-lightbox-next')?.click();
+    await new Promise((r) => setTimeout(r, 100));
+
+    const afterStepVidHidden = Boolean(lbVid && lbVid.hidden && !lbVid.hasAttribute('src'));
+    const afterStepImgVisible = Boolean(lbImg && !lbImg.hidden && getComputedStyle(lbImg).display !== 'none');
+    const afterStepZoomVisible = Boolean(zoomBtn && !zoomBtn.hidden && getComputedStyle(zoomBtn).display !== 'none');
+
+    closeBtn?.click();
+    await new Promise((r) => setTimeout(r, 120));
+    fig.remove();
+
+    return {
+      found: true,
+      thumbIsVideo,
+      thumbHydrated,
+      focusRescued,
+      onVideoVisible,
+      onVideoImgHidden,
+      onVideoZoomHidden,
+      captionOk: caption === 'Test video caption',
+      hrefOk: openHref.endsWith('/media/test-clip.mp4'),
+      afterStepVidHidden,
+      afterStepImgVisible,
+      afterStepZoomVisible,
+    };
+  `);
+  record(
+    'feature:lightbox-video',
+    lbVidRes.found &&
+      lbVidRes.thumbIsVideo &&
+      lbVidRes.thumbHydrated &&
+      lbVidRes.focusRescued &&
+      lbVidRes.onVideoVisible &&
+      lbVidRes.onVideoImgHidden &&
+      lbVidRes.onVideoZoomHidden &&
+      lbVidRes.captionOk &&
+      lbVidRes.hrefOk &&
+      lbVidRes.afterStepVidHidden &&
+      lbVidRes.afterStepImgVisible &&
+      lbVidRes.afterStepZoomVisible &&
+      driver.errors.length === 0,
+    JSON.stringify({ ...lbVidRes, errs: driver.errors })
   );
 
   // 8b. Lightbox flat panorama mode (e ratio + 1000px threshold), #nopano guard, Fit Height, pan, minimap, justified gallery

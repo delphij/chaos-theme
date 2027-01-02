@@ -312,7 +312,7 @@ Embed YouTube videos (lazy-loaded 16:9 player on screen, automatically replaced 
 {{< youtube id="bzkRVzciAZg" title="Talk Title" start=42 >}}
 ```
 
-Embed self-hosted video files via standard Markdown image syntax (handled by `render-image.html` rather than a custom shortcode — renders `<video controls playsinline loading="lazy" preload="metadata">`, fingerprints page-bundle videos for `build.publishResources = false`, wraps standalone titled videos in `<figure>`/`<figcaption>` without a duplicate `aria-label`, and degrades to a direct link in RSS/Atom feeds):
+Embed self-hosted video files via standard Markdown image syntax (handled by `render-image.html` rather than a custom shortcode — renders `<video controls playsinline loading="lazy" preload="metadata">`, fingerprints page-bundle videos for `build.publishResources = false`, wraps standalone titled videos in `<figure>`/`<figcaption>` without a duplicate `aria-label`, includes them in chronological lightbox gallery navigation and the filmstrip, and degrades to a direct link in RSS/Atom feeds):
 
 ```markdown
 ![Clip description](/media/clip.mp4)
