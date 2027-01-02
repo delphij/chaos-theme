@@ -204,7 +204,8 @@ docs/development-and-tools.md for the full list.
   `post_build.sh` (which runs `strip_xsl_space.sh` and
   `render_xsl_companions.sh`), and `check.py`
 - **Content tooling**, run by hand while writing: `fetch_x_embed.py`,
-  `auxmark.py`, `generate_default_card.py`
+  `auxmark.py`, and in `misc/` the generators of `exampleSite`'s committed
+  assets, `generate_default_card.py` and `generate_lorenz_clip.py`
 - **Diagnostics and maintenance**, never in a build: `search_harness.mjs`,
   `check_chroma.py` after a Hugo upgrade (see `assets/css/syntax-upgrade.md`),
   `test_vertical.mjs` (CDP vertical typesetting regression harness),

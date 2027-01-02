@@ -30,6 +30,50 @@ here.
 
 ### Added
 
+- **Flat panorama viewer**: raster images with aspect ratio `>= e` (`~2.718:1`,
+  the Hasselblad XPan frame) and width `>= 1000px` are marked
+  `data-panorama="true"` at build time (`#pano` / `#nopano` override) and carry
+  a small corner badge on screen. The lightbox opens them at full width and
+  offers Fit Height (toolbar, bottom hint, double-click or `F`) whenever it
+  fills more of the stage and overflows it sideways, upscaling lower-resolution
+  panoramas up to `3×` like other small rasters, so every badged panorama has a
+  panorama view. A `role="slider"` minimap replaces the filmstrip while a
+  zoomed panorama pans, with trackpad, `Shift`+wheel and keyboard panning.
+  Images the build could not measure follow the same rule in the lightbox.
+- **Self-hosted video through image syntax**: `![Alt](clip.mp4 "Caption")`
+  with a page-bundle, static or remote `.mp4` / `.webm` / `.ogv` / `.mov` /
+  `.m4v` renders `<video controls playsinline loading="lazy"
+  preload="metadata">`, fingerprinted in page bundles for
+  `build.publishResources = false`, wrapped in `<figure>` / `<figcaption>` when
+  titled, with media fragments (`#t=5`) kept and a direct link in RSS / Atom.
+  Videos join the lightbox gallery and filmstrip in article order (`▶` badge,
+  scaled to fit the stage, auto-playing unless `prefers-reduced-motion` is set,
+  and paused on step or close). On paper each video gives way to one framed,
+  localized line (`videoPrint` / `videoPrintTitled`) that links to the file in
+  exported PDFs. The specimen carries a 10-second, ~60 KB Lorenz attractor
+  clip rendered by `tools/misc/generate_lorenz_clip.py` (Pillow and `ffmpeg`),
+  so the example site and the browser tests exercise a real video.
+- **`place` shortcode**: an address with Schema.org `Place` microdata
+  (optional `GeoCoordinates`) linking to Google Maps or Apple Maps
+  (`[params.place]`); a map-pin button opens a popover with Google Maps, Apple
+  Maps, the system map app (`geo:`) and address copy, remembering the
+  reader's choice locally.
+- **Persistent task lists**: checking items in an article's GFM task list is
+  remembered per page in `localStorage` as deltas from the Markdown, written
+  only after interaction and dropped once back at the defaults, synced across
+  tabs, with a status bar and sidebar card offering Reset, Undo and Revert
+  session. `taskListPersist` (site or page, default `true`) and
+  `{.task-nopersist}` / `{.task-persist}` control it.
+- **`assets/css/custom.css` and extension hooks**: an optional site
+  stylesheet loaded after the theme's (bundled with SRI in production), and
+  empty `head/extend.html` / `foot/extend.html` partials for site additions
+  such as analytics, so sites no longer copy theme templates to extend them.
+- **`postDate` and `showRevisionCount`**: `[params] postDate = "header"`
+  (default), `"footer"` or `"none"` places the creation date, and
+  `showRevisionCount = true` adds the Git revision number beside the
+  last-modified date (needs `enableGitInfo`).
+- **Per-page `showTime`**: front matter `showTime: false` hides the time of
+  day on a page (for archival posts without one) while the site keeps it.
 - **Opt-in build-time backlinks (`showBacklinks`)**: set `[params]
   showBacklinks = true` to render a "Referenced by" card below `series` on
   main-section articles listing other main-section articles that link to the
@@ -37,16 +81,57 @@ here.
   navigation card to avoid duplication), computed in one cached pass
   (`_funcs/get-backlinks-map.html`), localized across all 5 languages, and
   omitted in print.
-- **`css-calc-spacing` check in `tools/check.py`**: scans built CSS and
-  XSLT `<style>` blocks for missing whitespace around binary `+`/`-` inside
-  `calc()`, `min()`, `max()`, and `clamp()`, preventing regressions of the
-  `tdewolff/minify` nested at-rule quirk.
-- **Selection-share browser regression test**: `tools/test_browser.mjs` now
-  covers desktop placement and touch (`pointer: coarse`) bottom-centre docking
-  in production minified builds.
+- **Single-bracket stage directions**: `*〔……*`, the open-bracket form of
+  period Chinese playscripts, is styled as a stage direction like `*〔……〕*`.
+- **New `tools/check.py` checks**: `css-calc-spacing` (missing spaces around
+  binary `+` / `-` in `calc()`, `min()`, `max()` and `clamp()` of built CSS,
+  the `tdewolff/minify` nested at-rule quirk), `meta-double-escape`,
+  `url-whitespace` (unencoded whitespace in `href` / `src`),
+  `css-border-token` (`--border` used where a single colour is expected),
+  `partial-single-return` (while the minimum Hugo is below 0.166.0),
+  `unparsed-link` (raw Markdown link or image syntax leaked into HTML) and a
+  non-fatal `series-order` warning (duplicate dates or inverted order within a
+  series).
+- **Browser regression tests**: `tools/test_browser.mjs` covers selection-share
+  placement on desktop and touch, the panorama viewer at desktop and phone
+  sizes, lightbox video, the phone filmstrip, and video print output.
+
+### Changed
+
+- **Image strips are justified rows**: two or more lightbox images in one
+  paragraph lay out as equal-height rows from each image's build-time aspect
+  ratio (`--ar`) instead of a fixed two-column grid, so mixed portrait and
+  landscape photos align without gaps; panoramas take a full row, and phones
+  stack them in one column.
+- **Lightbox filmstrip**: thumbnails use one height with centred crops for
+  very wide and very tall images (35mm contact-sheet framing; SVGs uncropped),
+  and the strip now also shows in phone portrait, with 44px touch targets and
+  the bottom safe area moved onto it. It still steps aside on short landscape
+  viewports (`<= 539px` tall) and while a panorama pans.
+- **Image pipeline**: WebP sources pass through fingerprinted at full
+  resolution instead of being re-encoded; JPEG and other photos are
+  auto-oriented from EXIF before resizing (`_funcs/auto-orient-image.html`,
+  shared by the HTML, feed and social-card paths); titled standalone images
+  become `<figure>` / `<figcaption>` in feeds as on the page when the site sets
+  `wrapStandAloneImageWithinParagraph = false`; GIF social-card fallbacks are
+  fingerprinted.
+- **YAML front matter by default**: the archetype and the primary examples in
+  the docs use YAML (`---`), with TOML (`+++`) equivalents kept alongside.
+- **Neutral archive summary in Chinese**: `archivesSummary` in `zh-cn` and
+  `zh-tw` no longer speaks of technical posts, matching the other languages.
+- **`generate_default_card.py` moved to `tools/misc/`**, beside the new clip
+  generator: both only regenerate `exampleSite` assets.
+
+### Deprecated
+
+- **`hidePostDate`**: still honoured as `postDate = "none"`; use `postDate`.
 
 ### Fixed
 
+- **Print-only text leaking into page text**: the YouTube print card's caption
+  and short link were real text in the article, so they reached auto-generated
+  summaries, meta descriptions and word counts. Print-only text inside article
+  content is now drawn by print.css from a `data-print-text` attribute.
 - **Selection share popover off-screen on touch screens**: Hugo's CSS minifier
   reads bare declarations directly inside a nested `@media` as raw text and
   strips the spaces around `+` in `calc()`, which voids the declaration. The
@@ -55,6 +140,22 @@ here.
   directions next to `dl.dialogue` was dropped the same way. Both now sit in a
   `& { ... }` block inside their `@media`, which the minifier parses as rules,
   as the dialogue print rule already did.
+- **Builds on Hugo before 0.166.0**: `_funcs/blend-rgb.html` returned from
+  more than one place, which those versions reject; it now returns once.
+- **CJK spacing pass altering attributes and entities**: opening tags with
+  attributes are held aside while spaces are adjusted, and `&entity;`
+  prefixes no longer trigger the comma / semicolon space restoration, so URL
+  query strings such as `&amp;destination=` survive intact.
+- **Long percent-encoded URLs**: bare URL link text may now break between
+  `%XX` octets, so such links no longer tear justified CJK lines apart.
+- **`x` shortcode blank without a cache**: when no cached embed exists and the
+  live fetch fails, the card links to the post, as documented.
+- **Duplicate-HTML-entity escaping**: titles and descriptions in
+  `render-blockquote.html`, RSS, the meta title and OpenGraph no longer show
+  double-escaped entities.
+- **`tools/check.py` false positives on custom `url`**: the prose leak check
+  finds the source of pages whose front matter sets `url`, so intentional
+  escapes there are recognised.
 
 ## [1.9.0] - 2026-12-25
 

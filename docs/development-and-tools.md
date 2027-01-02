@@ -223,10 +223,13 @@ not work without them:
   right after `hugo`
 
 **Content tooling**, run by hand while writing rather than by a build:
-`fetch_x_embed.py` caches an X embed into `data/x_embeds/`, `auxmark.py`
-preprocesses and expands Markdown under git control, and
-`generate_default_card.py` renders `exampleSite`'s blueprint social sharing
-card and raster favicons.
+`fetch_x_embed.py` caches an X embed into `data/x_embeds/`, and `auxmark.py`
+preprocesses and expands Markdown under git control. `tools/misc/` holds the
+generators of `exampleSite`'s own assets, whose output is committed:
+`generate_default_card.py` renders the blueprint social sharing card and
+raster favicons (needs `rsvg-convert` and ImageMagick), and
+`generate_lorenz_clip.py` renders the specimen's 10-second Lorenz attractor
+video, about 60 KB of H.264 (needs Pillow and `ffmpeg`).
 
 **Diagnostics and maintenance**, never part of a build: `search_harness.mjs`,
 `check_chroma.py`, `test_browser.mjs`, `test_vertical.mjs`, and
