@@ -1131,8 +1131,11 @@
 
   /* .sr-only lives in prose/base.css so HTML and XSLT-rendered pages share one rule. */
 
-  /* Print-only content - Hidden on screen, visible in print */
-  .print-only {
+  /* Print-only content - Hidden on screen, visible in print. The video
+     placeholder is kept apart from .print-only because it is empty by design
+     (its text is generated), and print.css hides an empty .print-only. */
+  .print-only,
+  .video-print {
     display: none;
   }
 

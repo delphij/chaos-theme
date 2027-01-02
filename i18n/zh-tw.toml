@@ -181,6 +181,8 @@ searchDeprecated = '已過時'
 xPostFrom = '來自X（Twitter）'
 youtubeVideo = 'YouTube影片'
 youtubeVideoTitled = 'YouTube影片：{{ .Title }}'
+videoPrint = '影片（詳見線上版）'
+videoPrintTitled = '影片：{{ .Title }}（詳見線上版）'
 
 # Image lightbox
 lightboxPreview = '圖片預覽'

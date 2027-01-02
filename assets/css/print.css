@@ -523,6 +523,13 @@
       margin: 16px 0;
     }
 
+    /* Print-only text inside article content (the YouTube and video cards)
+       is carried in data-print-text on empty elements and drawn here, so it
+       never reaches .Plain, .Summary, meta descriptions or word counts. */
+    [data-print-text]::before {
+      content: attr(data-print-text);
+    }
+
     /* YouTube embeds swap the live player iframe for a QR reference card */
     .youtube-embed {
       display: none;
@@ -533,6 +540,27 @@
       padding: 0.6em 0.85em;
       border: var(--border);
       border-radius: var(--radius-sm);
+    }
+
+    /* Self-hosted videos: paper cannot play the player, so it gives way to
+       one framed line, like .youtube-print (render-image.html). */
+    video {
+      display: none;
+    }
+
+    .video-print {
+      display: block;
+      padding: 0.45em 0.75em;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      font-size: var(--small-size);
+      break-inside: avoid;
+
+      &::before {
+        content: "▶\2002" attr(data-print-text);
+        content: "▶\2002" attr(data-print-text) / attr(data-print-text);
+      }
     }
 
     /* Code block containers on paper: drop box borders and background tint so

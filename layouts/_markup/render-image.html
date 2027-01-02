@@ -9,7 +9,11 @@ inline `<a data-lightbox>` wrapper so native controls work directly, while
 gallery navigation. Page-bundle videos are fingerprinted for
 `build.publishResources = false` compatibility, and standalone titled
 videos render inside `<figure>` with `<figcaption>` without a duplicate
-`aria-label`.
+`aria-label`. Each video is followed by an empty print-only
+`<a class="video-print">` whose localized label lives in
+`data-print-text` and is drawn by print.css, so paper shows one linked
+line in place of the unplayable player while the label never reaches
+.Plain, .Summary, meta descriptions or word counts.
 
 A page resource becomes a responsive WebP <img> (GIF stays GIF, as resizing
 would flatten its animation): 1x and 2x derivatives of each breakpoint the
@@ -181,7 +185,8 @@ A remote URL, data URI or static file is rendered as given.
     {{- /* Auto-detect flat panoramas: aspect ratio >= e (~2.718, matching Hasselblad
            XPan 65:24) filters out 21:9/CinemaScope/collages; width >= 1000px preserves
            mobile-era panoramas (like 1042×226 on phones), while lightbox.js enables
-           Fit Height dynamically whenever the active viewport offers >= 1.5x lossless zoom. */ -}}
+           Fit Height (up to MAX_AUTO_UPSCALE) whenever expanding fills more height and
+           overflows horizontally, and shows the minimap whenever a panorama pans. */ -}}
     {{- if gt $src.Height 0 -}}
       {{- $arAttr = printf ` style="--ar:%.4f"` (div (float $src.Width) (float $src.Height)) -}}
     {{- end -}}
@@ -193,13 +198,21 @@ A remote URL, data URI or static file is rendered as given.
   {{- $href = $imgSrc -}}
 {{- end -}}
 {{- if $videoSrc -}}
+  {{- /* A label the <figcaption> already prints is not repeated. */ -}}
   {{- $videoLabel := or $alt (cond (not $hasCaption) .Title "") -}}
-  {{- $videoAria := "" -}}
-  {{- if and (ne $videoLabel "") (or (not $hasCaption) (ne $videoLabel .Title)) -}}
-    {{- $videoAria = printf ` aria-label="%s"` (htmlEscape $videoLabel) -}}
+  {{- if and $hasCaption (eq $videoLabel .Title) -}}
+    {{- $videoLabel = "" -}}
   {{- end -}}
+  {{- $videoAria := "" -}}
+  {{- $printLabel := T "videoPrint" -}}
+  {{- with $videoLabel -}}
+    {{- $videoAria = printf ` aria-label="%s"` (htmlEscape .) -}}
+    {{- $printLabel = T "videoPrintTitled" (dict "Title" .) -}}
+  {{- end -}}
+  {{- /* Absolute, so the line stays a working link in an exported PDF. */ -}}
+  {{- $printHref := cond (hasPrefix $videoSrc "data:") "" ($videoSrc | absURL) -}}
   {{- if $hasCaption -}}<figure>{{- else if .IsBlock -}}<p>{{- end -}}
-  <video controls playsinline loading="lazy" preload="metadata" src="{{ $videoSrc | safeURL }}"{{ $videoAria | safeHTMLAttr }}{{ $titleAttr | safeHTMLAttr }}></video>
+  <video controls playsinline loading="lazy" preload="metadata" src="{{ $videoSrc | safeURL }}"{{ $videoAria | safeHTMLAttr }}{{ $titleAttr | safeHTMLAttr }}></video>{{- if and .IsBlock $printHref -}}<a class="video-print" href="{{ $printHref | safeURL }}" data-print-text="{{ $printLabel }}"></a>{{- else -}}<span class="video-print" data-print-text="{{ $printLabel }}"></span>{{- end -}}
   {{- if $hasCaption -}}<figcaption>{{ .Title }}</figcaption></figure>{{- else if .IsBlock -}}</p>{{- end -}}
 {{- else if $imgSrc -}}
   {{- if $hasCaption -}}<figure>{{- else if .IsBlock -}}<p>{{- end -}}

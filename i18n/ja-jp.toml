@@ -181,6 +181,8 @@ searchDeprecated = '古い情報'
 xPostFrom = 'X（Twitter）より'
 youtubeVideo = 'YouTube動画'
 youtubeVideoTitled = 'YouTube動画：{{ .Title }}'
+videoPrint = '動画（オンライン版を参照）'
+videoPrintTitled = '動画：{{ .Title }}（オンライン版を参照）'
 
 # Image lightbox
 lightboxPreview = '画像プレビュー'

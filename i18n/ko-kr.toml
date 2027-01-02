@@ -181,6 +181,8 @@ searchDeprecated = '오래됨'
 xPostFrom = 'X (Twitter) 출처'
 youtubeVideo = 'YouTube 동영상'
 youtubeVideoTitled = 'YouTube 동영상: {{ .Title }}'
+videoPrint = '동영상 (온라인 판 참조)'
+videoPrintTitled = '동영상: {{ .Title }} (온라인 판 참조)'
 
 # Image lightbox
 lightboxPreview = '이미지 미리보기'

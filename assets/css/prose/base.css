@@ -744,7 +744,9 @@
     border-radius: var(--radius-card);
   }
 
-  p > video:only-child {
+  /* A video alone in its paragraph; the render hook's print-only link after
+     it does not count. */
+  p > video:is(:only-child, :first-child:has(+ .video-print:last-child)) {
     margin-block: 0;
   }
 

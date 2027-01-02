@@ -181,6 +181,8 @@ searchDeprecated = 'Deprecated'
 xPostFrom = 'From X (Twitter)'
 youtubeVideo = 'YouTube video'
 youtubeVideoTitled = 'YouTube video: {{ .Title }}'
+videoPrint = 'Video (see online version)'
+videoPrintTitled = 'Video: {{ .Title }} (see online version)'
 
 # Image lightbox
 lightboxPreview = 'Image preview'
